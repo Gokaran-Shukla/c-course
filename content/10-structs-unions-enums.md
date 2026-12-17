@@ -637,11 +637,11 @@ int main(void) {
 }
 ```
 - **L1–L2** `<math.h>` provides `sqrt`. `M_PI` is a POSIX extension that strict `-std=c17` hides, so we define π ourselves.
-- **L10** Dispatch on the tag. This is the only safe way to read a tagged union.
-- **L11–L12** Circle: πr².
-- **L13–L14** Rectangle: w·h. The starter read `u.rect` for every kind, which gives garbage for circles and triangles.
-- **L15–L19** Triangle: braces open a block so that local variables can be declared inside a `case`. Heron's formula uses only the side lengths.
-- **L21** Unknown tag: an error value.
+- **L11** Dispatch on the tag. This is the only safe way to read a tagged union.
+- **L12–L13** Circle: πr².
+- **L14–L15** Rectangle: w·h. The starter read `u.rect` for every kind, which gives garbage for circles and triangles.
+- **L16–L20** Triangle: braces open a block so that local variables can be declared inside a `case`. Heron's formula uses only the side lengths.
+- **L22** Unknown tag: an error value.
 :::
 
 ## 10.6 Bit-fields and flexible array members
