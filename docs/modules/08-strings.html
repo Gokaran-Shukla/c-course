@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strings: Characters, Terminators and Text Processing · C Mastery</title>
+<meta name="claude:search" content="An interactive C programming course from beginner to systems level, with tutorials, diagrams and step-by-step memory visualizations, single- and multiple-answer quizzes and an auto-graded exercise for every concept, and an ambitious project after every module, all with line-by-line solutions. Readers compile and run C in the browser. Similar to an online textbook or tutorial site.">
+<meta name="description" content="Learn C from the bits up: memory, pointers, data structures and systems programming">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232856b6'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>C</text></svg>">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">C</span> <span>C Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-how-c-works.html" data-mod="01-how-c-works"><span class="mnum">1</span><span class="mtitle">How C Works: From Source Code to a Running Program</span><span class="mprog" data-mod="01-how-c-works"></span></a></li><li class=""><a href="../modules/02-types-and-data.html" data-mod="02-types-and-data"><span class="mnum">2</span><span class="mtitle">Data in Memory: Integers, Floating Point and Characters</span><span class="mprog" data-mod="02-types-and-data"></span></a></li><li class=""><a href="../modules/03-operators-and-expressions.html" data-mod="03-operators-and-expressions"><span class="mnum">3</span><span class="mtitle">Operators, Expressions and Bit Manipulation</span><span class="mprog" data-mod="03-operators-and-expressions"></span></a></li><li class=""><a href="../modules/04-control-flow.html" data-mod="04-control-flow"><span class="mnum">4</span><span class="mtitle">Control Flow: Decisions and Loops</span><span class="mprog" data-mod="04-control-flow"></span></a></li><li class=""><a href="../modules/05-functions-and-the-stack.html" data-mod="05-functions-and-the-stack"><span class="mnum">5</span><span class="mtitle">Functions and the Call Stack</span><span class="mprog" data-mod="05-functions-and-the-stack"></span></a></li><li class="side-part">Part II · Memory and Pointers</li><li class=""><a href="../modules/06-arrays.html" data-mod="06-arrays"><span class="mnum">6</span><span class="mtitle">Arrays: Contiguous Memory</span><span class="mprog" data-mod="06-arrays"></span></a></li><li class=""><a href="../modules/07-pointers.html" data-mod="07-pointers"><span class="mnum">7</span><span class="mtitle">Pointers: Addresses You Can Hold</span><span class="mprog" data-mod="07-pointers"></span></a></li><li class="active"><a href="../modules/08-strings.html" data-mod="08-strings"><span class="mnum">8</span><span class="mtitle">Strings: Characters, Terminators and Text Processing</span><span class="mprog" data-mod="08-strings"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="08-strings">
+  <div class="module-hero">
+    <div class="kicker">Module 08 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 9 h</span><span class="pill">12 quizzes</span><span class="pill">6 exercises</span><span class="pill">1 memory diagrams</span></div>
+    <h1>Strings: Characters, Terminators and Text Processing</h1>
+    <p class="lede">C strings as NUL-terminated char arrays; literals vs arrays; strlen vs sizeof; the string.h toolbox and its traps (strcpy, strncpy, strcat); safe copying with snprintf and size-bounded APIs; buffer overflows; traversing and transforming strings in place; tokenising with strtok and parsing numbers with strtol; UTF-8 bytes vs characters. Project: a text-statistics tool with word frequencies.</p>
+    <div class="mod-score" data-mod="08-strings"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#8-1-what-a-c-string-really-is">8.1 What a C string really is</a></li><li><a href="#8-2-the-string-h-toolbox-and-its-traps">8.2 The string.h toolbox, and its traps</a></li><li><a href="#8-3-buffer-overflows">8.3 Buffer overflows</a></li><li><a href="#8-4-traversing-and-transforming-strings-in-place">8.4 Traversing and transforming strings in place</a></li><li><a href="#8-5-tokenising-and-parsing-numbers">8.5 Tokenising and parsing numbers</a></li><li><a href="#8-6-text-encodings-bytes-are-not-characters">8.6 Text encodings: bytes are not characters</a></li><li><a href="#module-project-a-text-statistics-tool">Module project: a text-statistics tool</a></li></ol></details>
+  <p>C has no string type. A <strong>string</strong> is a sequence of <code>char</code> ending with a <strong>NUL byte</strong> (<code>'\0'</code>, value 0). Every string function relies on that terminator to know where the text ends, and every string bug involves a missing terminator or a buffer too small to hold the text plus its terminator.</p>
+<h2 id="8-1-what-a-c-string-really-is"><a class="anchor" href="#8-1-what-a-c-string-really-is">#</a>8.1 What a C string really is</h2>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">word</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"hello"</span><span class="p">;</span><span class="w">               </span><span class="cm">/* 6 bytes: h e l l o \0 */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buffer</span><span class="p">[</span><span class="mi">16</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"hi"</span><span class="p">;</span><span class="w">              </span><span class="cm">/* 16 bytes, the rest zero-filled */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">lit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"literal"</span><span class="p">;</span><span class="w">         </span><span class="cm">/* pointer to a read-only literal */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"sizeof word = %zu, strlen(word) = %zu</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">word</span><span class="p">,</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">word</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"sizeof buffer = %zu, strlen(buffer) = %zu</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buffer</span><span class="p">,</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">buffer</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"sizeof lit = %zu (a pointer!), strlen(lit) = %zu</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">lit</span><span class="p">,</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">lit</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">word</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'j'</span><span class="p">;</span><span class="w">                       </span><span class="cm">/* arrays are writable */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">word</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span><span class="w">                      </span><span class="cm">/* truncate by moving the terminator */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"word is now </span><span class="se">\"</span><span class="s">%s</span><span class="se">\"\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">word</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lit</span><span class="p">;</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">)</span><span class="w">   </span><span class="cm">/* walk until the terminator */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"[%c]"</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+int main(void) {
+    char word[] = &quot;hello&quot;;               /* 6 bytes: h e l l o \0 */
+    char buffer[16] = &quot;hi&quot;;              /* 16 bytes, the rest zero-filled */
+    const char *lit = &quot;literal&quot;;         /* pointer to a read-only literal */
+    printf(&quot;sizeof word = %zu, strlen(word) = %zu\n&quot;, sizeof word, strlen(word));
+    printf(&quot;sizeof buffer = %zu, strlen(buffer) = %zu\n&quot;, sizeof buffer, strlen(buffer));
+    printf(&quot;sizeof lit = %zu (a pointer!), strlen(lit) = %zu\n&quot;, sizeof lit, strlen(lit));
+    word[0] = &#x27;j&#x27;;                       /* arrays are writable */
+    word[3] = &#x27;\0&#x27;;                      /* truncate by moving the terminator */
+    printf(&quot;word is now \&quot;%s\&quot;\n&quot;, word);
+    for (const char *p = lit; *p != &#x27;\0&#x27;; p++)   /* walk until the terminator */
+        printf(&quot;[%c]&quot;, *p);
+    printf(&quot;\n&quot;);
+    return 0;
+}</textarea></div>
+<figure class="diagram dg-cells"><div class="svgbox"><svg class="dg" viewBox="0 0 486 118" width="486" role="img"><defs><marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pahead"/></marker></defs><text class="dnote" x="70" y="14">char word[6] · 1 byte per element</text><text class="dlabel" x="8" y="60">word</text><rect class="cell" x="70" y="34" width="66" height="40"/><text class="cellv" x="103.0" y="60" text-anchor="middle">&#x27;h&#x27;</text><text class="idx" x="103.0" y="26" text-anchor="middle">[0]</text><text class="addr" x="103.0" y="92" text-anchor="middle">0x7ffc5000</text><rect class="cell" x="136" y="34" width="66" height="40"/><text class="cellv" x="169.0" y="60" text-anchor="middle">&#x27;e&#x27;</text><text class="idx" x="169.0" y="26" text-anchor="middle">[1]</text><text class="addr" x="169.0" y="92" text-anchor="middle">0x7ffc5001</text><rect class="cell" x="202" y="34" width="66" height="40"/><text class="cellv" x="235.0" y="60" text-anchor="middle">&#x27;l&#x27;</text><text class="idx" x="235.0" y="26" text-anchor="middle">[2]</text><text class="addr" x="235.0" y="92" text-anchor="middle">0x7ffc5002</text><rect class="cell" x="268" y="34" width="66" height="40"/><text class="cellv" x="301.0" y="60" text-anchor="middle">&#x27;l&#x27;</text><text class="idx" x="301.0" y="26" text-anchor="middle">[3]</text><text class="addr" x="301.0" y="92" text-anchor="middle">0x7ffc5003</text><rect class="cell" x="334" y="34" width="66" height="40"/><text class="cellv" x="367.0" y="60" text-anchor="middle">&#x27;o&#x27;</text><text class="idx" x="367.0" y="26" text-anchor="middle">[4]</text><text class="addr" x="367.0" y="92" text-anchor="middle">0x7ffc5004</text><rect class="cell hl" x="400" y="34" width="66" height="40"/><text class="cellv" x="433.0" y="60" text-anchor="middle">&#x27;\0&#x27;</text><text class="idx" x="433.0" y="26" text-anchor="middle">[5]</text><text class="addr" x="433.0" y="92" text-anchor="middle">0x7ffc5005</text></svg></div><figcaption><code>char word[] = "hello"</code> occupies 6 bytes. <code>strlen</code> counts characters up to, not including, the NUL (5); <code>sizeof</code> counts the array's bytes (6)</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>sizeof s</code></th>
+<th><code>strlen(s)</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>what it measures</td>
+<td>the bytes of the <strong>array</strong> (or pointer)</td>
+<td>the characters before the first <code>'\0'</code></td>
+</tr>
+<tr>
+<td>computed</td>
+<td>at compile time</td>
+<td>at run time, by scanning: <strong>O(n)</strong></td>
+</tr>
+<tr>
+<td><code>char s[16] = "hi";</code></td>
+<td>16</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>const char *s = "hi";</code></td>
+<td>8</td>
+<td>2</td>
+</tr>
+</tbody>
+</table>
+<div class="quiz" data-qid="08-strings-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How many bytes does <code>char s[] = "C99";</code> occupy?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-strings-q1"><span class="opt-text">3</span></label><label class="opt" data-correct="1"><input type="radio" name="08-strings-q1"><span class="opt-text">4</span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q1"><span class="opt-text">8</span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q1"><span class="opt-text">It depends on the platform</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>3 characters plus the terminating <code>'\0'</code>.</p></div></div>
+<div class="quiz" data-qid="08-strings-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q2"><span class="opt-text"><code>strlen</code> stops at the first <code>'\0'</code>, so <code>strlen("ab\0cd")</code> is 2</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q2"><span class="opt-text"><code>strlen</code> takes time proportional to the length</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-strings-q2"><span class="opt-text"><code>sizeof</code> on a <code>char *</code> gives the string length</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q2"><span class="opt-text">A <code>char</code> array without a terminator is not a valid string for <code>printf("%s")</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Without the terminator, <code>%s</code> and <code>strlen</code> keep reading past the end of the array (undefined behaviour).</p></div></div>
+<div class="exercise" data-eid="08-strings-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Your own strlen</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>size_t my_strlen(const char *s)</code> that returns the number of characters before the terminating <code>'\0'</code>. Use pointer arithmetic: advance a pointer to the terminator and return the distance.</p></div><textarea class="ex-starter" hidden>#include &lt;stddef.h&gt;
+
+size_t my_strlen(const char *s) {
+    return sizeof s;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_UINT(my_strlen(&quot;&quot;), 0);
+    CHECK_UINT(my_strlen(&quot;a&quot;), 1);
+    CHECK_UINT(my_strlen(&quot;hello, world&quot;), 12);
+    char buf[32] = &quot;abc&quot;;
+    CHECK_UINT(my_strlen(buf), 3);
+    CHECK_UINT(my_strlen(&quot;ab\0cd&quot;), 2);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(my_strlen(&quot;&quot;), 0);</code></li><li><code>CHECK_UINT(my_strlen(&quot;a&quot;), 1);</code></li><li><code>CHECK_UINT(my_strlen(&quot;hello, world&quot;), 12);</code></li><li><code>CHECK_UINT(my_strlen(buf), 3);</code></li><li><code>CHECK_UINT(my_strlen(&quot;ab\0cd&quot;), 2);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">my_strlen</span><span class="p">(</span><span class="s">""</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">my_strlen</span><span class="p">(</span><span class="s">"a"</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">my_strlen</span><span class="p">(</span><span class="s">"hello, world"</span><span class="p">),</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">32</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"abc"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">my_strlen</span><span class="p">(</span><span class="n">buf</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">my_strlen</span><span class="p">(</span><span class="s">"ab</span><span class="se">\0</span><span class="s">cd"</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_UINT(my_strlen(&quot;&quot;), 0);
+    CHECK_UINT(my_strlen(&quot;a&quot;), 1);
+    CHECK_UINT(my_strlen(&quot;hello, world&quot;), 12);
+    char buf[32] = &quot;abc&quot;;
+    CHECK_UINT(my_strlen(buf), 3);
+    CHECK_UINT(my_strlen(&quot;ab\0cd&quot;), 2);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">size_t</span><span class="w"> </span><span class="nf">my_strlen</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">p</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="p">)(</span><span class="n">p</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stddef.h&gt;
+
+size_t my_strlen(const char *s) {
+    const char *p = s;
+    while (*p != &#x27;\0&#x27;)
+        p++;
+    return (size_t)(p - s);
+}</textarea></div><ul>
+<li><strong>L4</strong> A second pointer that will travel to the end, while <code>s</code> stays at the start.</li>
+<li><strong>L5–L6</strong> Advance until the terminator. The loop never reads past it, so the function is only safe if the input really is terminated, a contract that every C string function relies on.</li>
+<li><strong>L7</strong> Pointer subtraction gives the number of characters between them (a <code>ptrdiff_t</code>). It's never negative here, so convert it to <code>size_t</code>. The starter returned <code>sizeof s</code>, the size of a pointer (8), not the length.</li>
+</ul></div></details></div>
+<h2 id="8-2-the-string-h-toolbox-and-its-traps"><a class="anchor" href="#8-2-the-string-h-toolbox-and-its-traps">#</a>8.2 The string.h toolbox, and its traps</h2>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Does</th>
+<th>Danger</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>strlen(s)</code></td>
+<td>length</td>
+<td>O(n), and needs the terminator</td>
+</tr>
+<tr>
+<td><code>strcpy(d, s)</code></td>
+<td>copies s into d</td>
+<td><strong>no size check: overflows d</strong></td>
+</tr>
+<tr>
+<td><code>strncpy(d, s, n)</code></td>
+<td>copies at most n bytes</td>
+<td><strong>does not terminate if s has ≥ n characters</strong>; pads with zeros</td>
+</tr>
+<tr>
+<td><code>strcat(d, s)</code></td>
+<td>appends</td>
+<td>no size check</td>
+</tr>
+<tr>
+<td><code>strcmp(a, b)</code></td>
+<td>compares: &lt;0, 0, &gt;0</td>
+<td>compares bytes, so "B" &lt; "a"</td>
+</tr>
+<tr>
+<td><code>strncmp(a, b, n)</code></td>
+<td>compares the first n characters</td>
+<td></td>
+</tr>
+<tr>
+<td><code>strchr(s, c)</code> / <code>strrchr</code></td>
+<td>first / last occurrence</td>
+<td>returns NULL if absent</td>
+</tr>
+<tr>
+<td><code>strstr(h, n)</code></td>
+<td>substring search</td>
+<td>returns NULL if absent</td>
+</tr>
+<tr>
+<td><code>snprintf(d, size, fmt, …)</code></td>
+<td><strong>formatted, bounded write</strong></td>
+<td>always terminates (if size &gt; 0); returns the length it <em>wanted</em></td>
+</tr>
+</tbody>
+</table>
+<p>The safe default for building strings is <strong><code>snprintf</code></strong>. Its return value tells you whether the output was truncated:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">name</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">needed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">snprintf</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="s">"%s-%d"</span><span class="p">,</span><span class="w"> </span><span class="s">"sensor"</span><span class="p">,</span><span class="w"> </span><span class="mi">1234</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"stored </span><span class="se">\"</span><span class="s">%s</span><span class="se">\"</span><span class="s"> (needed %d chars, buffer %zu) %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">needed</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">name</span><span class="p">,</span>
+</span><span class="ln"><span class="w">           </span><span class="n">needed</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="k">sizeof</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"TRUNCATED"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"ok"</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">a</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"apple"</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"apricot"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"strcmp(apple, apricot) = %d (negative: apple sorts first)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">strcmp</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">-1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"strncmp first 2 chars equal? %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">strncmp</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"path/to/file.txt"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"extension: %s, basename: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">strrchr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="sc">'.'</span><span class="p">),</span><span class="w"> </span><span class="n">strrchr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="sc">'/'</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"contains </span><span class="se">\"</span><span class="s">to/</span><span class="se">\"</span><span class="s">? %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">strstr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">"to/"</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">strncpy</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="s">"abcdef"</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">t</span><span class="p">);</span><span class="w">          </span><span class="cm">/* copies "abcd": NO terminator! */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">t</span><span class="p">[</span><span class="k">sizeof</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span><span class="w">                  </span><span class="cm">/* you must terminate it yourself */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"strncpy result after manual termination: </span><span class="se">\"</span><span class="s">%s</span><span class="se">\"\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+int main(void) {
+    char name[8];
+    int needed = snprintf(name, sizeof name, &quot;%s-%d&quot;, &quot;sensor&quot;, 1234);
+    printf(&quot;stored \&quot;%s\&quot; (needed %d chars, buffer %zu) %s\n&quot;, name, needed, sizeof name,
+           needed &gt;= (int)sizeof name ? &quot;TRUNCATED&quot; : &quot;ok&quot;);
+
+    char a[] = &quot;apple&quot;, b[] = &quot;apricot&quot;;
+    printf(&quot;strcmp(apple, apricot) = %d (negative: apple sorts first)\n&quot;, strcmp(a, b) &lt; 0 ? -1 : 1);
+    printf(&quot;strncmp first 2 chars equal? %s\n&quot;, strncmp(a, b, 2) == 0 ? &quot;yes&quot; : &quot;no&quot;);
+    const char *s = &quot;path/to/file.txt&quot;;
+    printf(&quot;extension: %s, basename: %s\n&quot;, strrchr(s, &#x27;.&#x27;), strrchr(s, &#x27;/&#x27;) + 1);
+    printf(&quot;contains \&quot;to/\&quot;? %s\n&quot;, strstr(s, &quot;to/&quot;) ? &quot;yes&quot; : &quot;no&quot;);
+
+    char t[4];
+    strncpy(t, &quot;abcdef&quot;, sizeof t);          /* copies &quot;abcd&quot;: NO terminator! */
+    t[sizeof t - 1] = &#x27;\0&#x27;;                  /* you must terminate it yourself */
+    printf(&quot;strncpy result after manual termination: \&quot;%s\&quot;\n&quot;, t);
+    return 0;
+}</textarea></div>
+<aside class="callout warn"><div class="callout-title">Compare strings with strcmp, never ==</div><p><code>if (s == "yes")</code> compares two <strong>addresses</strong> (and GCC warns about it). It is almost always false. Use <code>strcmp(s, "yes") == 0</code>.</p></aside>
+<div class="quiz" data-qid="08-strings-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>char d[5]; strncpy(d, "hello", 5);</code> What does <code>d</code> contain?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-strings-q3"><span class="opt-text"><code>"hell"</code> followed by <code>'\0'</code></span></label><label class="opt" data-correct="1"><input type="radio" name="08-strings-q3"><span class="opt-text"><code>'h' 'e' 'l' 'l' 'o'</code>, with no terminator</span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q3"><span class="opt-text"><code>"hello"</code> followed by <code>'\0'</code> (6 bytes)</span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q3"><span class="opt-text">A compile error</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>strncpy</code> writes at most n bytes and adds no terminator when the source is that long. Printing <code>d</code> with <code>%s</code> would read past the end.</p></div></div>
+<div class="quiz" data-qid="08-strings-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are correct ways to check whether the string <code>cmd</code> equals <code>"quit"</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q4"><span class="opt-text"><code>strcmp(cmd, "quit") == 0</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-strings-q4"><span class="opt-text"><code>cmd == "quit"</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q4"><span class="opt-text"><code>!strcmp(cmd, "quit")</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-strings-q4"><span class="opt-text"><code>strcmp(cmd, "quit")</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>strcmp</code> returns 0 when the strings are equal, so the last option is true when they are <strong>different</strong>.</p></div></div>
+<div class="exercise" data-eid="08-strings-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Bounded copy (strlcpy)</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>size_t safe_copy(char *dst, size_t size, const char *src)</code> that copies as much of <code>src</code> as fits into <code>dst</code> (whose capacity is <code>size</code> bytes), <strong>always</strong> terminates <code>dst</code> when <code>size &gt; 0</code>, and returns <code>strlen(src)</code>, so callers can detect truncation by checking <code>return value &gt;= size</code>. This is the semantics of BSD's <code>strlcpy</code>.</p></div><textarea class="ex-starter" hidden>#include &lt;string.h&gt;
+
+size_t safe_copy(char *dst, size_t size, const char *src) {
+    strcpy(dst, src);
+    return strlen(src);
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    char b[8];
+    CHECK_UINT(safe_copy(b, sizeof b, &quot;hi&quot;), 2);              CHECK_STR(b, &quot;hi&quot;);
+    CHECK_UINT(safe_copy(b, sizeof b, &quot;exactly&quot;), 7);         CHECK_STR(b, &quot;exactly&quot;);
+    CHECK_UINT(safe_copy(b, sizeof b, &quot;overflowing!&quot;), 12);   CHECK_STR(b, &quot;overflo&quot;);
+    char one[1] = {&#x27;x&#x27;};
+    CHECK_UINT(safe_copy(one, 1, &quot;abc&quot;), 3);                  CHECK_INT(one[0], &#x27;\0&#x27;);
+    char z[2] = {&#x27;q&#x27;, &#x27;q&#x27;};
+    CHECK_UINT(safe_copy(z, 0, &quot;abc&quot;), 3);                    CHECK_INT(z[0], &#x27;q&#x27;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(safe_copy(b, sizeof b, &quot;hi&quot;), 2);              CHECK_STR(b, &quot;hi&quot;);</code></li><li><code>CHECK_UINT(safe_copy(b, sizeof b, &quot;exactly&quot;), 7);         CHECK_STR(b, &quot;exactly&quot;);</code></li><li><code>CHECK_UINT(safe_copy(b, sizeof b, &quot;overflowing!&quot;), 12);   CHECK_STR(b, &quot;overflo&quot;);</code></li><li><code>CHECK_UINT(safe_copy(one, 1, &quot;abc&quot;), 3);                  CHECK_INT(one[0], &#x27;\0&#x27;);</code></li><li><code>CHECK_UINT(safe_copy(z, 0, &quot;abc&quot;), 3);                    CHECK_INT(z[0], &#x27;q&#x27;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">safe_copy</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"hi"</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span><span class="w">              </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"hi"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">safe_copy</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"exactly"</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span><span class="w">         </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"exactly"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">safe_copy</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"overflowing!"</span><span class="p">),</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span><span class="w">   </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"overflo"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">one</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="sc">'x'</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">safe_copy</span><span class="p">(</span><span class="n">one</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"abc"</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span><span class="w">                  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">one</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">z</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="sc">'q'</span><span class="p">,</span><span class="w"> </span><span class="sc">'q'</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">safe_copy</span><span class="p">(</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">"abc"</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span><span class="w">                    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">z</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="sc">'q'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    char b[8];
+    CHECK_UINT(safe_copy(b, sizeof b, &quot;hi&quot;), 2);              CHECK_STR(b, &quot;hi&quot;);
+    CHECK_UINT(safe_copy(b, sizeof b, &quot;exactly&quot;), 7);         CHECK_STR(b, &quot;exactly&quot;);
+    CHECK_UINT(safe_copy(b, sizeof b, &quot;overflowing!&quot;), 12);   CHECK_STR(b, &quot;overflo&quot;);
+    char one[1] = {&#x27;x&#x27;};
+    CHECK_UINT(safe_copy(one, 1, &quot;abc&quot;), 3);                  CHECK_INT(one[0], &#x27;\0&#x27;);
+    char z[2] = {&#x27;q&#x27;, &#x27;q&#x27;};
+    CHECK_UINT(safe_copy(z, 0, &quot;abc&quot;), 3);                    CHECK_INT(z[0], &#x27;q&#x27;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">size_t</span><span class="w"> </span><span class="nf">safe_copy</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">dst</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">src</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">src</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">size</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">len</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="n">dst</span><span class="p">,</span><span class="w"> </span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">dst</span><span class="p">[</span><span class="n">n</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">len</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;string.h&gt;
+
+size_t safe_copy(char *dst, size_t size, const char *src) {
+    size_t len = strlen(src);
+    if (size == 0)
+        return len;
+    size_t n = len &lt; size - 1 ? len : size - 1;
+    memcpy(dst, src, n);
+    dst[n] = &#x27;\0&#x27;;
+    return len;
+}</textarea></div><ul>
+<li><strong>L4</strong> Measure the source once.</li>
+<li><strong>L5–L6</strong> A zero-size destination has no room even for the terminator: write nothing, but still report the length.</li>
+<li><strong>L7</strong> Copy at most <code>size − 1</code> characters, keeping one byte for <code>'\0'</code>.</li>
+<li><strong>L8</strong> <code>memcpy</code> copies exactly <code>n</code> bytes. We already know the length, so there's no need to scan again.</li>
+<li><strong>L9</strong> Terminate: whatever happened, <code>dst</code> is now a valid string.</li>
+<li><strong>L10</strong> Return the length that <strong>would</strong> have been needed. <code>safe_copy(b, 8, "overflowing!")</code> returns 12 ≥ 8, which tells the caller the copy was truncated.</li>
+</ul></div></details></div>
+<h2 id="8-3-buffer-overflows"><a class="anchor" href="#8-3-buffer-overflows">#</a>8.3 Buffer overflows</h2>
+<p>When text is copied into a buffer that is too small, the excess bytes overwrite whatever follows the buffer in memory. On the stack, that includes other variables and the <strong>return address</strong>. Attackers have exploited exactly this since the 1988 Morris worm.</p>
+<div class="code runnable" data-lang="c" data-mode="error"><div class="code-head"><span class="code-label">C · buggy on purpose (sanitizers on)</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">password_ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buffer</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"this input is far too long"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">strcpy</span><span class="p">(</span><span class="n">buffer</span><span class="p">,</span><span class="w"> </span><span class="n">input</span><span class="p">);</span><span class="w">              </span><span class="cm">/* writes 27 bytes into an 8-byte buffer */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"buffer = %s, password_ok = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">buffer</span><span class="p">,</span><span class="w"> </span><span class="n">password_ok</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+int main(void) {
+    char password_ok = 0;
+    char buffer[8];
+    const char *input = &quot;this input is far too long&quot;;
+    strcpy(buffer, input);              /* writes 27 bytes into an 8-byte buffer */
+    printf(&quot;buffer = %s, password_ok = %d\n&quot;, buffer, password_ok);
+    return 0;
+}</textarea></div>
+<figure class="diagram custom"><div class="svgbox"><svg class="dg" viewBox="0 0 680 220" width="680" role="img">
+<text x="20" y="20" class="sm t-mut">lower addresses →                                                                    higher addresses</text>
+<rect class="boxa" x="20" y="34" width="200" height="44"/><text x="120" y="61" text-anchor="middle" class="mono">char buffer[8]</text>
+<rect class="box" x="220" y="34" width="110" height="44"/><text x="275" y="61" text-anchor="middle" class="mono sm">password_ok</text>
+<rect class="box" x="330" y="34" width="130" height="44"/><text x="395" y="61" text-anchor="middle" class="mono sm">saved frame ptr</text>
+<rect class="boxr" x="460" y="34" width="150" height="44"/><text x="535" y="61" text-anchor="middle" class="mono sm">return address</text>
+<rect class="boxr" x="20" y="110" width="590" height="34" rx="4" style="opacity:.55"/><text x="315" y="132" text-anchor="middle" class="mono sm">t h i s _ i n p u t _ i s _ f a r _ t o o _ l o n g \0</text>
+<line class="lnR" x1="20" y1="160" x2="610" y2="160"/><text x="20" y="178" class="sm t-bad">strcpy writes 27 bytes starting at buffer</text>
+<text x="20" y="200" class="sm">The layout varies by compiler and flags. With a stack protector a "canary" sits before the return address, and the program aborts with "*** stack smashing detected ***".</text>
+</svg></div><figcaption>Stack smashing: an unbounded copy runs past the buffer and overwrites what sits next to it, up to the saved return address</figcaption></figure>
+<p>Rules for safe string code:</p>
+<ol>
+<li><strong>Never</strong> use <code>gets</code> (removed from C11) or <code>scanf("%s")</code> without a width. Read lines with <strong><code>fgets(buf, sizeof buf, stdin)</code></strong> (Module 13).</li>
+<li>Prefer <strong><code>snprintf</code></strong>, or size-tracking helpers like <code>safe_copy</code>, to <code>strcpy</code>/<code>strcat</code>.</li>
+<li>Every buffer has a capacity. Pass it along with the pointer, as in <code>(char *buf, size_t size)</code>.</li>
+<li>Size buffers for the text <strong>plus 1</strong> for the terminator.</li>
+</ol>
+<div class="quiz" data-qid="08-strings-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A buffer must hold user names of up to 20 characters. What is the minimum array size?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-strings-q5"><span class="opt-text">20</span></label><label class="opt" data-correct="1"><input type="radio" name="08-strings-q5"><span class="opt-text">21</span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q5"><span class="opt-text">19</span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q5"><span class="opt-text">22</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>20 characters plus one byte for the <code>'\0'</code>.</p></div></div>
+<div class="quiz" data-qid="08-strings-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which functions can overflow the destination buffer if used carelessly?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q6"><span class="opt-text"><code>strcpy</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q6"><span class="opt-text"><code>strcat</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q6"><span class="opt-text"><code>sprintf</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-strings-q6"><span class="opt-text"><code>snprintf</code> with the correct buffer size</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q6"><span class="opt-text"><code>scanf("%s", buf)</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>scanf("%15s", buf)</code> with an explicit width (buffer size minus 1) is bounded.</p></div></div>
+<div class="exercise" data-eid="08-strings-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Case-insensitive comparison</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int equal_ignore_case(const char *a, const char *b)</code> that returns 1 if the strings are equal when ASCII case is ignored (<code>"Hello"</code> equals <code>"hELLO"</code>), otherwise 0. Use <code>tolower</code> from <code>&lt;ctype.h&gt;</code>, casting each character to <code>unsigned char</code> first.</p></div><textarea class="ex-starter" hidden>#include &lt;string.h&gt;
+
+int equal_ignore_case(const char *a, const char *b) {
+    return strcmp(a, b) == 0;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(equal_ignore_case(&quot;Hello&quot;, &quot;hELLO&quot;), 1);
+    CHECK_INT(equal_ignore_case(&quot;&quot;, &quot;&quot;), 1);
+    CHECK_INT(equal_ignore_case(&quot;abc&quot;, &quot;abd&quot;), 0);
+    CHECK_INT(equal_ignore_case(&quot;abc&quot;, &quot;abcd&quot;), 0);
+    CHECK_INT(equal_ignore_case(&quot;abcd&quot;, &quot;ABC&quot;), 0);
+    CHECK_INT(equal_ignore_case(&quot;C-99!&quot;, &quot;c-99!&quot;), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(equal_ignore_case(&quot;Hello&quot;, &quot;hELLO&quot;), 1);</code></li><li><code>CHECK_INT(equal_ignore_case(&quot;&quot;, &quot;&quot;), 1);</code></li><li><code>CHECK_INT(equal_ignore_case(&quot;abc&quot;, &quot;abd&quot;), 0);</code></li><li><code>CHECK_INT(equal_ignore_case(&quot;abc&quot;, &quot;abcd&quot;), 0);</code></li><li><code>CHECK_INT(equal_ignore_case(&quot;abcd&quot;, &quot;ABC&quot;), 0);</code></li><li><code>CHECK_INT(equal_ignore_case(&quot;C-99!&quot;, &quot;c-99!&quot;), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">equal_ignore_case</span><span class="p">(</span><span class="s">"Hello"</span><span class="p">,</span><span class="w"> </span><span class="s">"hELLO"</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">equal_ignore_case</span><span class="p">(</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">equal_ignore_case</span><span class="p">(</span><span class="s">"abc"</span><span class="p">,</span><span class="w"> </span><span class="s">"abd"</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">equal_ignore_case</span><span class="p">(</span><span class="s">"abc"</span><span class="p">,</span><span class="w"> </span><span class="s">"abcd"</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">equal_ignore_case</span><span class="p">(</span><span class="s">"abcd"</span><span class="p">,</span><span class="w"> </span><span class="s">"ABC"</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">equal_ignore_case</span><span class="p">(</span><span class="s">"C-99!"</span><span class="p">,</span><span class="w"> </span><span class="s">"c-99!"</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(equal_ignore_case(&quot;Hello&quot;, &quot;hELLO&quot;), 1);
+    CHECK_INT(equal_ignore_case(&quot;&quot;, &quot;&quot;), 1);
+    CHECK_INT(equal_ignore_case(&quot;abc&quot;, &quot;abd&quot;), 0);
+    CHECK_INT(equal_ignore_case(&quot;abc&quot;, &quot;abcd&quot;), 0);
+    CHECK_INT(equal_ignore_case(&quot;abcd&quot;, &quot;ABC&quot;), 0);
+    CHECK_INT(equal_ignore_case(&quot;C-99!&quot;, &quot;c-99!&quot;), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ctype.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">equal_ignore_case</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\0'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tolower</span><span class="p">((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="o">*</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">tolower</span><span class="p">((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="o">*</span><span class="n">b</span><span class="p">))</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">a</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">b</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;ctype.h&gt;
+
+int equal_ignore_case(const char *a, const char *b) {
+    while (*a != &#x27;\0&#x27; &amp;&amp; *b != &#x27;\0&#x27;) {
+        if (tolower((unsigned char)*a) != tolower((unsigned char)*b))
+            return 0;
+        a++;
+        b++;
+    }
+    return *a == *b;
+}</textarea></div><ul>
+<li><strong>L1</strong> <code>&lt;ctype.h&gt;</code> declares <code>tolower</code>.</li>
+<li><strong>L4</strong> Walk both strings while neither has ended.</li>
+<li><strong>L5–L6</strong> Compare case-folded characters. The <code>(unsigned char)</code> cast keeps negative <code>char</code> values (bytes ≥ 128 on platforms where <code>char</code> is signed) within <code>tolower</code>'s defined domain.</li>
+<li><strong>L7–L8</strong> Advance both cursors.</li>
+<li><strong>L10</strong> One string ended. They are equal only if <strong>both</strong> ended at the same position (both point to <code>'\0'</code>). Otherwise one is a prefix of the other.</li>
+</ul></div></details></div>
+<h2 id="8-4-traversing-and-transforming-strings-in-place"><a class="anchor" href="#8-4-traversing-and-transforming-strings-in-place">#</a>8.4 Traversing and transforming strings in place</h2>
+<p>Because a string is an array, you can rewrite it in place: change characters, move the terminator, or shift the contents. The pattern from Module 06 (a read index and a write index) works here too:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ctype.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">remove_spaces</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span><span class="w"> </span><span class="o">*</span><span class="n">r</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">r</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">' '</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="o">*</span><span class="n">w</span><span class="o">++</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span><span class="w">                       </span><span class="cm">/* re-terminate at the new end */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">to_title_case</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(;</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="o">*</span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="p">)(</span><span class="n">start</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">toupper</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">tolower</span><span class="p">(</span><span class="n">c</span><span class="p">));</span>
+</span><span class="ln"><span class="w">        </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">' '</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">a</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"a b  c   d"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">remove_spaces</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">b</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"hELLO wORLD from c"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">to_title_case</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"[%s] [%s]</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;ctype.h&gt;
+
+void remove_spaces(char *s) {
+    char *w = s;
+    for (const char *r = s; *r != &#x27;\0&#x27;; r++)
+        if (*r != &#x27; &#x27;)
+            *w++ = *r;
+    *w = &#x27;\0&#x27;;                       /* re-terminate at the new end */
+}
+
+void to_title_case(char *s) {
+    int start = 1;
+    for (; *s; s++) {
+        unsigned char c = (unsigned char)*s;
+        *s = (char)(start ? toupper(c) : tolower(c));
+        start = (c == &#x27; &#x27;);
+    }
+}
+
+int main(void) {
+    char a[] = &quot;a b  c   d&quot;;
+    remove_spaces(a);
+    char b[] = &quot;hELLO wORLD from c&quot;;
+    to_title_case(b);
+    printf(&quot;[%s] [%s]\n&quot;, a, b);
+    return 0;
+}</textarea></div>
+<div class="memviz" data-title="Removing spaces: the read pointer scans, the write pointer compacts, then the string is re-terminated"><script type="application/json">{"code": ["void remove_spaces(char *s) {", "    char *w = s;", "    for (const char *r = s; *r != '\\0'; r++)", "        if (*r != ' ')", "            *w++ = *r;", "    *w = '\\0';", "}"], "steps": [{"line": 2, "caption": "start: both pointers at s[0]; the input is \"a b c\"", "stack": [{"name": "main", "vars": [{"name": "s", "type": "char[6]", "items": [{"v": "'a'"}, {"v": "' '"}, {"v": "'b'"}, {"v": "' '"}, {"v": "'c'"}, {"v": "'\\0'"}]}]}, {"name": "remove_spaces", "vars": [{"name": "w", "type": "char*", "changed": true, "to": "main.s[0]", "dangling": false, "ptr": true}, {"name": "r", "type": "const char*", "changed": true, "to": "main.s[0]", "dangling": false, "ptr": true}]}], "heap": [], "static": []}, {"line": 5, "caption": "'a' is kept (copied onto itself); w advances to s[1]", "stack": [{"name": "main", "vars": [{"name": "s", "type": "char[6]", "items": [{"v": "'a'"}, {"v": "' '"}, {"v": "'b'"}, {"v": "' '"}, {"v": "'c'"}, {"v": "'\\0'"}]}]}, {"name": "remove_spaces", "vars": [{"name": "w", "type": "char*", "changed": true, "to": "main.s[1]", "dangling": false, "ptr": true}, {"name": "r", "type": "const char*", "to": "main.s[0]", "dangling": false, "ptr": true}]}], "heap": [], "static": []}, {"line": 5, "caption": "r skipped the space at s[1]; 'b' at s[2] is copied to s[1]", "stack": [{"name": "main", "vars": [{"name": "s", "type": "char[6]", "changed": true, "items": [{"v": "'a'"}, {"v": "'b'"}, {"v": "'b'"}, {"v": "' '"}, {"v": "'c'"}, {"v": "'\\0'"}]}]}, {"name": "remove_spaces", "vars": [{"name": "w", "type": "char*", "changed": true, "to": "main.s[2]", "dangling": false, "ptr": true}, {"name": "r", "type": "const char*", "changed": true, "to": "main.s[2]", "dangling": false, "ptr": true}]}], "heap": [], "static": []}, {"line": 5, "caption": "r skipped s[3]; 'c' is copied to s[2]", "stack": [{"name": "main", "vars": [{"name": "s", "type": "char[6]", "changed": true, "items": [{"v": "'a'"}, {"v": "'b'"}, {"v": "'c'"}, {"v": "' '"}, {"v": "'c'"}, {"v": "'\\0'"}]}]}, {"name": "remove_spaces", "vars": [{"name": "w", "type": "char*", "changed": true, "to": "main.s[3]", "dangling": false, "ptr": true}, {"name": "r", "type": "const char*", "changed": true, "to": "main.s[4]", "dangling": false, "ptr": true}]}], "heap": [], "static": []}, {"line": 6, "caption": "r reached '\\0'; terminate at w: the string now reads \"abc\" (the bytes after the new terminator are ignored)", "stack": [{"name": "main", "vars": [{"name": "s", "type": "char[6]", "changed": true, "items": [{"v": "'a'"}, {"v": "'b'"}, {"v": "'c'"}, {"v": "'\\0'"}, {"v": "'c'"}, {"v": "'\\0'"}]}]}, {"name": "remove_spaces", "vars": [{"name": "w", "type": "char*", "to": "main.s[3]", "dangling": false, "ptr": true}, {"name": "r", "type": "const char*", "to": "main.s[5]", "dangling": false, "ptr": true}]}], "heap": [], "static": []}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<div class="quiz" data-qid="08-strings-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>To truncate a string <code>s</code> (a writable array) to its first 3 characters, you write…</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-strings-q7"><span class="opt-text"><code>strlen(s) = 3;</code></span></label><label class="opt" data-correct="1"><input type="radio" name="08-strings-q7"><span class="opt-text"><code>s[3] = '\0';</code> (if the string has at least 3 characters)</span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q7"><span class="opt-text"><code>s = s + 3;</code></span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q7"><span class="opt-text"><code>free(s + 3);</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The terminator marks the end, so moving it shortens the string.</p></div></div>
+<div class="quiz" data-qid="08-strings-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which functions can operate on a string literal like <code>"abc"</code> passed directly as the argument?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q8"><span class="opt-text"><code>size_t len(const char *s)</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-strings-q8"><span class="opt-text"><code>void upcase(char *s)</code> (modifies the characters)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q8"><span class="opt-text"><code>int count_vowels(const char *s)</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-strings-q8"><span class="opt-text"><code>void remove_spaces(char *s)</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Modifying a string literal is undefined behaviour. Functions that modify text must receive a writable array.</p></div></div>
+<div class="exercise" data-eid="08-strings-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Trim whitespace in place</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void trim(char *s)</code> that removes leading and trailing whitespace (<code>isspace</code>) from <code>s</code> in place, shifting the remaining text to the start. For example <code>"  hi there \n"</code> → <code>"hi there"</code>. Use <code>memmove</code> for the shift (the regions overlap).</p></div><textarea class="ex-starter" hidden>void trim(char *s) {
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    char a[] = &quot;  hi there \n&quot;;  trim(a);  CHECK_STR(a, &quot;hi there&quot;);
+    char b[] = &quot;nochange&quot;;       trim(b);  CHECK_STR(b, &quot;nochange&quot;);
+    char c[] = &quot;   &quot;;            trim(c);  CHECK_STR(c, &quot;&quot;);
+    char d[] = &quot;&quot;;               trim(d);  CHECK_STR(d, &quot;&quot;);
+    char e[] = &quot;\t x \t&quot;;        trim(e);  CHECK_STR(e, &quot;x&quot;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">a</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"  hi there </span><span class="se">\n</span><span class="s">"</span><span class="p">;</span><span class="w">  </span><span class="n">trim</span><span class="p">(</span><span class="n">a</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="s">"hi there"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">b</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"nochange"</span><span class="p">;</span><span class="w">       </span><span class="n">trim</span><span class="p">(</span><span class="n">b</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"nochange"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"   "</span><span class="p">;</span><span class="w">            </span><span class="n">trim</span><span class="p">(</span><span class="n">c</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">d</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="p">;</span><span class="w">               </span><span class="n">trim</span><span class="p">(</span><span class="n">d</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">e</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"</span><span class="se">\t</span><span class="s"> x </span><span class="se">\t</span><span class="s">"</span><span class="p">;</span><span class="w">        </span><span class="n">trim</span><span class="p">(</span><span class="n">e</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="s">"x"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    char a[] = &quot;  hi there \n&quot;;  trim(a);  CHECK_STR(a, &quot;hi there&quot;);
+    char b[] = &quot;nochange&quot;;       trim(b);  CHECK_STR(b, &quot;nochange&quot;);
+    char c[] = &quot;   &quot;;            trim(c);  CHECK_STR(c, &quot;&quot;);
+    char d[] = &quot;&quot;;               trim(d);  CHECK_STR(d, &quot;&quot;);
+    char e[] = &quot;\t x \t&quot;;        trim(e);  CHECK_STR(e, &quot;x&quot;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ctype.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">trim</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">start</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\0'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">isspace</span><span class="p">((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="o">*</span><span class="n">start</span><span class="p">))</span>
+</span><span class="ln"><span class="w">        </span><span class="n">start</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">start</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">len</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">isspace</span><span class="p">((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="n">start</span><span class="p">[</span><span class="n">len</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]))</span>
+</span><span class="ln"><span class="w">        </span><span class="n">len</span><span class="o">--</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memmove</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">start</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">s</span><span class="p">[</span><span class="n">len</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;ctype.h&gt;
+#include &lt;string.h&gt;
+
+void trim(char *s) {
+    char *start = s;
+    while (*start != &#x27;\0&#x27; &amp;&amp; isspace((unsigned char)*start))
+        start++;
+    size_t len = strlen(start);
+    while (len &gt; 0 &amp;&amp; isspace((unsigned char)start[len - 1]))
+        len--;
+    memmove(s, start, len);
+    s[len] = &#x27;\0&#x27;;
+}</textarea></div><ul>
+<li><strong>L1–L2</strong> <code>isspace</code> comes from <code>&lt;ctype.h&gt;</code>; <code>strlen</code> and <code>memmove</code> from <code>&lt;string.h&gt;</code>.</li>
+<li><strong>L5–L7</strong> Find the first non-whitespace character, stopping at the terminator for an all-space string.</li>
+<li><strong>L8</strong> The length of the remaining text.</li>
+<li><strong>L9–L10</strong> Drop trailing whitespace by shrinking the length. <code>len &gt; 0</code> is checked first so that <code>start[len - 1]</code> is never evaluated with <code>len == 0</code> (which would read before the string).</li>
+<li><strong>L11</strong> Shift the kept characters to the front. The source and destination overlap whenever there was leading space, so <code>memmove</code> (not <code>memcpy</code>) is required.</li>
+<li><strong>L12</strong> Terminate at the new end.</li>
+</ul></div></details></div>
+<h2 id="8-5-tokenising-and-parsing-numbers"><a class="anchor" href="#8-5-tokenising-and-parsing-numbers">#</a>8.5 Tokenising and parsing numbers</h2>
+<p><strong>Parsing numbers:</strong> <code>atoi</code> cannot report errors (<code>atoi("abc")</code> returns 0, and so does <code>atoi("0")</code>). Use <strong><code>strtol</code></strong> (and <code>strtoul</code>, <code>strtod</code>): it tells you where parsing stopped, and sets <code>errno</code> to <code>ERANGE</code> on overflow.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;errno.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">parse_long</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">end</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">errno</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strtol</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">end</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">end</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">*</span><span class="n">end</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\0'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">errno</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ERANGE</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                            </span><span class="cm">/* nothing parsed, junk after the number, or overflow */</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">inputs</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"42"</span><span class="p">,</span><span class="w"> </span><span class="s">"-17"</span><span class="p">,</span><span class="w"> </span><span class="s">"12abc"</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="s">"99999999999999999999"</span><span class="p">,</span><span class="w"> </span><span class="s">"0x1F"</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">6</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">parse_long</span><span class="p">(</span><span class="n">inputs</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">))</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-22s -&gt; %ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">inputs</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">else</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-22s -&gt; invalid</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">inputs</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">line</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"red,green,,blue"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">tok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strtok</span><span class="p">(</span><span class="n">line</span><span class="p">,</span><span class="w"> </span><span class="s">","</span><span class="p">);</span><span class="w"> </span><span class="n">tok</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span><span class="w"> </span><span class="n">tok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strtok</span><span class="p">(</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="s">","</span><span class="p">))</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"token: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">tok</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;errno.h&gt;
+#include &lt;string.h&gt;
+
+int parse_long(const char *s, long *out) {
+    char *end;
+    errno = 0;
+    long v = strtol(s, &amp;end, 10);
+    if (end == s || *end != &#x27;\0&#x27; || errno == ERANGE)
+        return 0;                            /* nothing parsed, junk after the number, or overflow */
+    *out = v;
+    return 1;
+}
+
+int main(void) {
+    const char *inputs[] = {&quot;42&quot;, &quot;-17&quot;, &quot;12abc&quot;, &quot;&quot;, &quot;99999999999999999999&quot;, &quot;0x1F&quot;};
+    for (int i = 0; i &lt; 6; i++) {
+        long v;
+        if (parse_long(inputs[i], &amp;v))
+            printf(&quot;%-22s -&gt; %ld\n&quot;, inputs[i], v);
+        else
+            printf(&quot;%-22s -&gt; invalid\n&quot;, inputs[i]);
+    }
+    char line[] = &quot;red,green,,blue&quot;;
+    for (char *tok = strtok(line, &quot;,&quot;); tok != NULL; tok = strtok(NULL, &quot;,&quot;))
+        printf(&quot;token: %s\n&quot;, tok);
+    return 0;
+}</textarea></div>
+<aside class="callout warn"><div class="callout-title">strtok&#x27;s surprises</div><p><code>strtok</code> <strong>modifies</strong> its input (it writes <code>'\0'</code> over the delimiters), so it can't be used on literals. It keeps hidden static state (so it isn't re-entrant or thread-safe: use POSIX <code>strtok_r</code>). It also <strong>merges adjacent delimiters</strong>: <code>"green,,blue"</code> yields no empty field, which is wrong for CSV. For real CSV, write a small scanner with <code>strchr</code>.</p></aside>
+<div class="quiz" data-qid="08-strings-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>char *end; long v = strtol("123xyz", &amp;end, 10);</code>, what are <code>v</code> and <code>*end</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-strings-q9"><span class="opt-text">0 and <code>'1'</code></span></label><label class="opt" data-correct="1"><input type="radio" name="08-strings-q9"><span class="opt-text">123 and <code>'x'</code></span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q9"><span class="opt-text">123 and <code>'\0'</code></span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q9"><span class="opt-text">It sets <code>errno</code> to <code>EINVAL</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>strtol</code> parses as many digits as it can and stores in <code>end</code> the position where it stopped. Checking <code>*end != '\0'</code> detects trailing junk.</p></div></div>
+<div class="quiz" data-qid="08-strings-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>strtok</code> are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q10"><span class="opt-text">It writes <code>'\0'</code> bytes into the string it tokenises</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q10"><span class="opt-text">Later calls pass <code>NULL</code> to continue with the same string</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-strings-q10"><span class="opt-text">It returns empty tokens between consecutive delimiters</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q10"><span class="opt-text">It is not safe to use from two threads at once</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Use <code>strtok_r</code> (POSIX) or your own scanner when you need re-entrancy or empty fields.</p></div></div>
+<div class="exercise" data-eid="08-strings-ex5"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Count words</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int count_words(const char *s)</code> that returns the number of words, where a word is a maximal run of non-whitespace characters. Example: <code>"  the quick\tbrown\n fox "</code> has 4 words. Don't modify the input (it may be a literal).</p></div><textarea class="ex-starter" hidden>int count_words(const char *s) {
+    int n = 0;
+    for (; *s; s++)
+        if (*s == &#x27; &#x27;)
+            n++;
+    return n;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(count_words(&quot;  the quick\tbrown\n fox &quot;), 4);
+    CHECK_INT(count_words(&quot;&quot;), 0);
+    CHECK_INT(count_words(&quot;     &quot;), 0);
+    CHECK_INT(count_words(&quot;one&quot;), 1);
+    CHECK_INT(count_words(&quot;a,b c&quot;), 2);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(count_words(&quot;  the quick\tbrown\n fox &quot;), 4);</code></li><li><code>CHECK_INT(count_words(&quot;&quot;), 0);</code></li><li><code>CHECK_INT(count_words(&quot;     &quot;), 0);</code></li><li><code>CHECK_INT(count_words(&quot;one&quot;), 1);</code></li><li><code>CHECK_INT(count_words(&quot;a,b c&quot;), 2);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_words</span><span class="p">(</span><span class="s">"  the quick</span><span class="se">\t</span><span class="s">brown</span><span class="se">\n</span><span class="s"> fox "</span><span class="p">),</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_words</span><span class="p">(</span><span class="s">""</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_words</span><span class="p">(</span><span class="s">"     "</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_words</span><span class="p">(</span><span class="s">"one"</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_words</span><span class="p">(</span><span class="s">"a,b c"</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(count_words(&quot;  the quick\tbrown\n fox &quot;), 4);
+    CHECK_INT(count_words(&quot;&quot;), 0);
+    CHECK_INT(count_words(&quot;     &quot;), 0);
+    CHECK_INT(count_words(&quot;one&quot;), 1);
+    CHECK_INT(count_words(&quot;a,b c&quot;), 2);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ctype.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">count_words</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">in_word</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(;</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">isspace</span><span class="p">((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="o">*</span><span class="n">s</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">in_word</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">in_word</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">in_word</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">count</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">count</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;ctype.h&gt;
+
+int count_words(const char *s) {
+    int count = 0, in_word = 0;
+    for (; *s != &#x27;\0&#x27;; s++) {
+        if (isspace((unsigned char)*s)) {
+            in_word = 0;
+        } else if (!in_word) {
+            in_word = 1;
+            count++;
+        }
+    }
+    return count;
+}</textarea></div><ul>
+<li><strong>L4</strong> A tiny <strong>state machine</strong>: <code>in_word</code> remembers whether the previous character was part of a word.</li>
+<li><strong>L5</strong> Scan to the terminator.</li>
+<li><strong>L6–L7</strong> Whitespace ends any current word.</li>
+<li><strong>L8–L10</strong> A non-space character <em>after</em> whitespace (or at the start) begins a new word, so count it. The starter counted spaces, which is wrong for multiple, leading and trailing spaces, and for tabs.</li>
+</ul></div></details></div>
+<h2 id="8-6-text-encodings-bytes-are-not-characters"><a class="anchor" href="#8-6-text-encodings-bytes-are-not-characters">#</a>8.6 Text encodings: bytes are not characters</h2>
+<p>ASCII covers only 128 characters. Modern text is <strong>Unicode</strong>, almost always stored as <strong>UTF-8</strong>, which encodes each code point in 1–4 bytes:</p>
+<table>
+<thead>
+<tr>
+<th>Code points</th>
+<th>Bytes</th>
+<th>Byte pattern</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>U+0000–U+007F (ASCII)</td>
+<td>1</td>
+<td><code>0xxxxxxx</code></td>
+</tr>
+<tr>
+<td>U+0080–U+07FF (é, ß, Ω)</td>
+<td>2</td>
+<td><code>110xxxxx 10xxxxxx</code></td>
+</tr>
+<tr>
+<td>U+0800–U+FFFF (€, 中)</td>
+<td>3</td>
+<td><code>1110xxxx 10xxxxxx 10xxxxxx</code></td>
+</tr>
+<tr>
+<td>U+10000–U+10FFFF (😀)</td>
+<td>4</td>
+<td><code>11110xxx 10xxxxxx 10xxxxxx 10xxxxxx</code></td>
+</tr>
+</tbody>
+</table>
+<p>UTF-8 is ASCII-compatible and never contains a 0 byte except for U+0000, so C's NUL-terminated functions work on it. But <strong><code>strlen</code> counts bytes, not characters</strong>, and indexing <code>s[i]</code> can land in the middle of a character.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"café €5 😀"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"strlen = %zu bytes</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">s</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"bytes:"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">s</span><span class="p">;</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">" %02X"</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+int main(void) {
+    const char *s = &quot;café €5 😀&quot;;
+    printf(&quot;strlen = %zu bytes\n&quot;, strlen(s));
+    printf(&quot;bytes:&quot;);
+    for (const unsigned char *p = (const unsigned char *)s; *p; p++)
+        printf(&quot; %02X&quot;, *p);
+    printf(&quot;\n&quot;);
+    return 0;
+}</textarea></div>
+<div class="quiz" data-qid="08-strings-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How many bytes does the UTF-8 encoding of <code>"é"</code> (U+00E9) take?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-strings-q11"><span class="opt-text">1</span></label><label class="opt" data-correct="1"><input type="radio" name="08-strings-q11"><span class="opt-text">2</span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q11"><span class="opt-text">3</span></label><label class="opt" data-correct="0"><input type="radio" name="08-strings-q11"><span class="opt-text">4</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>U+0080…U+07FF take two bytes: <code>C3 A9</code>.</p></div></div>
+<div class="quiz" data-qid="08-strings-q12" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about UTF-8 are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q12"><span class="opt-text">Every ASCII string is also valid UTF-8 with the same bytes</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q12"><span class="opt-text">Continuation bytes always have the form <code>10xxxxxx</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-strings-q12"><span class="opt-text"><code>strlen</code> returns the number of characters a user sees</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-strings-q12"><span class="opt-text">A multi-byte character never contains a byte with value 0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>UTF-8 was designed to be safe for NUL-terminated C strings and byte-oriented tools.</p></div></div>
+<div class="exercise" data-eid="08-strings-ex6"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Count UTF-8 characters</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>size_t utf8_length(const char *s)</code> that returns the number of <strong>code points</strong> in a valid UTF-8 string. Hint: count every byte that is <strong>not</strong> a continuation byte (<code>(b &amp; 0xC0) != 0x80</code>).</p></div><textarea class="ex-starter" hidden>#include &lt;string.h&gt;
+
+size_t utf8_length(const char *s) {
+    return strlen(s);
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_UINT(utf8_length(&quot;&quot;), 0);
+    CHECK_UINT(utf8_length(&quot;abc&quot;), 3);
+    CHECK_UINT(utf8_length(&quot;caf\xC3\xA9&quot;), 4);
+    CHECK_UINT(utf8_length(&quot;\xE2\x82\xAC&quot; &quot;5&quot;), 2);
+    CHECK_UINT(utf8_length(&quot;\xF0\x9F\x98\x80!&quot;), 2);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(utf8_length(&quot;&quot;), 0);</code></li><li><code>CHECK_UINT(utf8_length(&quot;abc&quot;), 3);</code></li><li><code>CHECK_UINT(utf8_length(&quot;caf\xC3\xA9&quot;), 4);</code></li><li><code>CHECK_UINT(utf8_length(&quot;\xE2\x82\xAC&quot; &quot;5&quot;), 2);</code></li><li><code>CHECK_UINT(utf8_length(&quot;\xF0\x9F\x98\x80!&quot;), 2);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">utf8_length</span><span class="p">(</span><span class="s">""</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">utf8_length</span><span class="p">(</span><span class="s">"abc"</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">utf8_length</span><span class="p">(</span><span class="s">"caf</span><span class="se">\xC3\xA9</span><span class="s">"</span><span class="p">),</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">utf8_length</span><span class="p">(</span><span class="s">"</span><span class="se">\xE2\x82\xAC</span><span class="s">"</span><span class="w"> </span><span class="s">"5"</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">utf8_length</span><span class="p">(</span><span class="s">"</span><span class="se">\xF0\x9F\x98\x80</span><span class="s">!"</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_UINT(utf8_length(&quot;&quot;), 0);
+    CHECK_UINT(utf8_length(&quot;abc&quot;), 3);
+    CHECK_UINT(utf8_length(&quot;caf\xC3\xA9&quot;), 4);
+    CHECK_UINT(utf8_length(&quot;\xE2\x82\xAC&quot; &quot;5&quot;), 2);
+    CHECK_UINT(utf8_length(&quot;\xF0\x9F\x98\x80!&quot;), 2);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">size_t</span><span class="w"> </span><span class="nf">utf8_length</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">s</span><span class="p">;</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mh">0xC0u</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mh">0x80u</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">count</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">count</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stddef.h&gt;
+
+size_t utf8_length(const char *s) {
+    size_t count = 0;
+    for (const unsigned char *p = (const unsigned char *)s; *p != 0; p++) {
+        if ((*p &amp; 0xC0u) != 0x80u)
+            count++;
+    }
+    return count;
+}</textarea></div><ul>
+<li><strong>L1</strong> Only <code>size_t</code> is needed, from <code>&lt;stddef.h&gt;</code>.</li>
+<li><strong>L5</strong> Walk the bytes as <code>unsigned char</code>, so that bytes ≥ 0x80 are positive values and the masking is well defined.</li>
+<li><strong>L6–L7</strong> <code>b &amp; 0xC0</code> keeps the top two bits. A continuation byte has <code>10</code> there (0x80). Every other byte, an ASCII byte or a lead byte (<code>0</code>, <code>110</code>, <code>1110</code>, <code>11110</code>), starts a new code point, so count it. (The test strings use <code>\x</code> escapes. Adjacent literals like <code>"\xAC" "5"</code> are concatenated, which stops the hex escape from swallowing the <code>5</code>.)</li>
+</ul></div></details></div>
+<h2 id="module-project-a-text-statistics-tool"><a class="anchor" href="#module-project-a-text-statistics-tool">#</a>Module project: a text-statistics tool</h2>
+<p><strong>Goal.</strong> Analyse a passage of text and report:</p>
+<ul>
+<li>characters, letters, words, sentences and lines;</li>
+<li>average word length, and the longest word;</li>
+<li>the <strong>top 10 words</strong> by frequency (case-insensitive, punctuation stripped), with a bar chart.</li>
+</ul>
+<p>Store the words in an array of <code>struct { char word[32]; int count; }</code> with linear search. (Hash tables arrive in Module 15. Measuring how slow linear search gets is a good preview.)</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ctype.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define MAX_WORDS 512</span>
+</span><span class="ln"><span class="cp">#define WORD_LEN 32</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">entry</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">word</span><span class="p">[</span><span class="n">WORD_LEN</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="p">;</span>
+</span><span class="ln"><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">entry</span><span class="w"> </span><span class="n">table</span><span class="p">[</span><span class="n">MAX_WORDS</span><span class="p">];</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n_entries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">add_word</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">w</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n_entries</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">word</span><span class="p">,</span><span class="w"> </span><span class="n">w</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">table</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">count</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n_entries</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">MAX_WORDS</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">snprintf</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">n_entries</span><span class="p">].</span><span class="n">word</span><span class="p">,</span><span class="w"> </span><span class="n">WORD_LEN</span><span class="p">,</span><span class="w"> </span><span class="s">"%s"</span><span class="p">,</span><span class="w"> </span><span class="n">w</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">table</span><span class="p">[</span><span class="n">n_entries</span><span class="p">].</span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">n_entries</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">sort_by_count</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n_entries</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">struct</span><span class="w"> </span><span class="nc">entry</span><span class="w"> </span><span class="n">key</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">j</span><span class="p">].</span><span class="n">count</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">key</span><span class="p">.</span><span class="n">count</span><span class="w"> </span><span class="o">||</span>
+</span><span class="ln"><span class="w">                          </span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">j</span><span class="p">].</span><span class="n">count</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">key</span><span class="p">.</span><span class="n">count</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">strcmp</span><span class="p">(</span><span class="n">table</span><span class="p">[</span><span class="n">j</span><span class="p">].</span><span class="n">word</span><span class="p">,</span><span class="w"> </span><span class="n">key</span><span class="p">.</span><span class="n">word</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)))</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">table</span><span class="p">[</span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">[</span><span class="n">j</span><span class="p">];</span>
+</span><span class="ln"><span class="w">            </span><span class="n">j</span><span class="o">--</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">table</span><span class="p">[</span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">key</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">text</span><span class="w"> </span><span class="o">=</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"It was the best of times, it was the worst of times, it was the age of wisdom,</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"it was the age of foolishness, it was the epoch of belief, it was the epoch of</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"incredulity, it was the season of Light, it was the season of Darkness. It was</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"the spring of hope, it was the winter of despair! We had everything before us;</span><span class="se">\n</span><span class="s">"</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"we had nothing before us. Were we all going direct to Heaven?</span><span class="se">\n</span><span class="s">"</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">chars</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">letters</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">words</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">sentences</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">lines</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">total_word_len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">longest</span><span class="p">[</span><span class="n">WORD_LEN</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">current</span><span class="p">[</span><span class="n">WORD_LEN</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">text</span><span class="p">;</span><span class="w"> </span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="o">*</span><span class="n">p</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">chars</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'\n'</span><span class="p">)</span><span class="w"> </span><span class="n">lines</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'.'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'!'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'?'</span><span class="p">)</span><span class="w"> </span><span class="n">sentences</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">isalpha</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'\''</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">letters</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">isalpha</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">len</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">WORD_LEN</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span>
+</span><span class="ln"><span class="w">                </span><span class="n">current</span><span class="p">[</span><span class="n">len</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="p">)</span><span class="n">tolower</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">len</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">current</span><span class="p">[</span><span class="n">len</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">words</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">total_word_len</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">len</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">len</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">strlen</span><span class="p">(</span><span class="n">longest</span><span class="p">))</span>
+</span><span class="ln"><span class="w">                </span><span class="n">memcpy</span><span class="p">(</span><span class="n">longest</span><span class="p">,</span><span class="w"> </span><span class="n">current</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">len</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">add_word</span><span class="p">(</span><span class="n">current</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">break</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"characters %d, letters %d, words %d, sentences %d, lines %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">           </span><span class="n">chars</span><span class="p">,</span><span class="w"> </span><span class="n">letters</span><span class="p">,</span><span class="w"> </span><span class="n">words</span><span class="p">,</span><span class="w"> </span><span class="n">sentences</span><span class="p">,</span><span class="w"> </span><span class="n">lines</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"average word length %.2f, longest word </span><span class="se">\"</span><span class="s">%s</span><span class="se">\"</span><span class="s">, distinct words %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">           </span><span class="n">words</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">total_word_len</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">words</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">longest</span><span class="p">,</span><span class="w"> </span><span class="n">n_entries</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="n">sort_by_count</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">top</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n_entries</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">n_entries</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">maxc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">top</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">table</span><span class="p">[</span><span class="mi">0</span><span class="p">].</span><span class="n">count</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">Top %d words:</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">top</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">top</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-12s %3d "</span><span class="p">,</span><span class="w"> </span><span class="n">table</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">word</span><span class="p">,</span><span class="w"> </span><span class="n">table</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">count</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">bar</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">table</span><span class="p">[</span><span class="n">i</span><span class="p">].</span><span class="n">count</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">40</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">maxc</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">bar</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'#'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;ctype.h&gt;
+
+#define MAX_WORDS 512
+#define WORD_LEN 32
+
+struct entry {
+    char word[WORD_LEN];
+    int count;
+};
+
+static struct entry table[MAX_WORDS];
+static int n_entries = 0;
+
+static void add_word(const char *w) {
+    for (int i = 0; i &lt; n_entries; i++) {
+        if (strcmp(table[i].word, w) == 0) {
+            table[i].count++;
+            return;
+        }
+    }
+    if (n_entries &lt; MAX_WORDS) {
+        snprintf(table[n_entries].word, WORD_LEN, &quot;%s&quot;, w);
+        table[n_entries].count = 1;
+        n_entries++;
+    }
+}
+
+static void sort_by_count(void) {
+    for (int i = 1; i &lt; n_entries; i++) {
+        struct entry key = table[i];
+        int j = i - 1;
+        while (j &gt;= 0 &amp;&amp; (table[j].count &lt; key.count ||
+                          (table[j].count == key.count &amp;&amp; strcmp(table[j].word, key.word) &gt; 0))) {
+            table[j + 1] = table[j];
+            j--;
+        }
+        table[j + 1] = key;
+    }
+}
+
+int main(void) {
+    const char *text =
+        &quot;It was the best of times, it was the worst of times, it was the age of wisdom,\n&quot;
+        &quot;it was the age of foolishness, it was the epoch of belief, it was the epoch of\n&quot;
+        &quot;incredulity, it was the season of Light, it was the season of Darkness. It was\n&quot;
+        &quot;the spring of hope, it was the winter of despair! We had everything before us;\n&quot;
+        &quot;we had nothing before us. Were we all going direct to Heaven?\n&quot;;
+
+    int chars = 0, letters = 0, words = 0, sentences = 0, lines = 0, total_word_len = 0;
+    char longest[WORD_LEN] = &quot;&quot;;
+    char current[WORD_LEN];
+    int len = 0;
+
+    for (const char *p = text; ; p++) {
+        unsigned char c = (unsigned char)*p;
+        if (c != &#x27;\0&#x27;) {
+            chars++;
+            if (c == &#x27;\n&#x27;) lines++;
+            if (c == &#x27;.&#x27; || c == &#x27;!&#x27; || c == &#x27;?&#x27;) sentences++;
+        }
+        if (isalpha(c) || (c == &#x27;\&#x27;&#x27; &amp;&amp; len &gt; 0)) {
+            letters += isalpha(c) ? 1 : 0;
+            if (len &lt; WORD_LEN - 1)
+                current[len++] = (char)tolower(c);
+        } else if (len &gt; 0) {
+            current[len] = &#x27;\0&#x27;;
+            words++;
+            total_word_len += len;
+            if (len &gt; (int)strlen(longest))
+                memcpy(longest, current, (size_t)len + 1);
+            add_word(current);
+            len = 0;
+        }
+        if (c == &#x27;\0&#x27;)
+            break;
+    }
+
+    printf(&quot;characters %d, letters %d, words %d, sentences %d, lines %d\n&quot;,
+           chars, letters, words, sentences, lines);
+    printf(&quot;average word length %.2f, longest word \&quot;%s\&quot;, distinct words %d\n&quot;,
+           words ? (double)total_word_len / words : 0.0, longest, n_entries);
+
+    sort_by_count();
+    int top = n_entries &lt; 10 ? n_entries : 10;
+    int maxc = top &gt; 0 ? table[0].count : 1;
+    printf(&quot;\nTop %d words:\n&quot;, top);
+    for (int i = 0; i &lt; top; i++) {
+        printf(&quot;%-12s %3d &quot;, table[i].word, table[i].count);
+        int bar = table[i].count * 40 / maxc;
+        for (int b = 0; b &lt; bar; b++)
+            putchar(&#x27;#&#x27;);
+        putchar(&#x27;\n&#x27;);
+    }
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L5–L11</strong> Capacity constants and the record type: a fixed-size word buffer (31 characters + NUL) and a counter. <code>struct</code> is covered fully in Module 10. Here it simply groups the two fields.</li>
+<li><strong>L13–L14</strong> The table and its fill level, <code>static</code> at file scope (zero-initialised and private to this file).</li>
+<li><strong>L16–L28</strong> <code>add_word</code> does a linear search. If the word exists, increment its count and return. Otherwise append it, using <code>snprintf</code> as a bounded copy (it can never overflow <code>word</code>). The capacity check silently ignores new words once the table is full, which is acceptable for a demo; a real tool would grow the table (Module 09).</li>
+<li><strong>L30–L42</strong> <code>sort_by_count</code>: <strong>insertion sort</strong>, descending by count, with ties broken alphabetically by <code>strcmp</code>. Each <code>key</code> slides left past entries that should come after it. Struct assignment (<code>table[j + 1] = table[j]</code>) copies the whole record, including the char array. Arrays can't be assigned, but structs containing arrays can.</li>
+<li><strong>L45–L50</strong> The sample text. Adjacent string literals are concatenated by the compiler into one long string with embedded <code>\n</code>s.</li>
+<li><strong>L52–L55</strong> Counters, the longest word so far (initially empty) and a buffer for the word being read, with its current length.</li>
+<li><strong>L57</strong> An unbounded loop over the text. We process the terminating <code>'\0'</code> too (and <code>break</code> after it), so that a word ending exactly at the end of the text gets flushed by the same code path.</li>
+<li><strong>L58–L63</strong> Classify every non-NUL character: count it, and count newlines and sentence-ending punctuation.</li>
+<li><strong>L64–L67</strong> A letter, or an apostrophe inside a word (<code>it's</code>), extends the current word. It's lower-cased so that "It" and "it" count as the same word. The length check truncates absurdly long words instead of overflowing <code>current</code>.</li>
+<li><strong>L68–L76</strong> Any other character ends a non-empty word: terminate it, update the statistics, remember it if it is the longest so far (copying <code>len + 1</code> bytes to include the NUL), and record it in the table.</li>
+<li><strong>L77–L78</strong> Stop after handling the terminator.</li>
+<li><strong>L81–L84</strong> Print the summary. The conditional avoids dividing by zero for empty input.</li>
+<li><strong>L86–L95</strong> Sort, then print the top 10 with bars scaled so that the most frequent word gets 40 <code>#</code>s (multiply before dividing to keep integer precision).</li>
+</ul></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="08-strings">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="07-pointers.html">← 07. Pointers: Addresses You Can Hold</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/memviz.js" defer></script>
+<script src="../assets/widgets.js" defer></script>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>
