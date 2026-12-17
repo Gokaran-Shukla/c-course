@@ -25,7 +25,7 @@ Blocks
     :::layout struct Name      struct layout with offsets & padding (x86-64 sizes)
     :::memmap [caption]        process address-space diagram: "label | note"
     :::figure [caption]        raw SVG/HTML figure
-    :::widget name [args]      interactive widget (intbits, floatbits, endian, ptrarith, structpad, ascii, bitops, sortviz, bsearch, bigo, editdist, cachesim)
+    :::widget name [args]      interactive widget (intbits, floatbits, endian, ptrarith, structpad, ascii, bitops, sortviz, bsearch, bigo, editdist, cachesim, amdahl)
 """
 from __future__ import annotations
 
