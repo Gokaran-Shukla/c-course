@@ -438,3 +438,13 @@ figure.custom svg { max-width: 100%; height: auto; display: block; margin: 0 aut
 .ed-tab td { width: 34px; height: 30px; text-align: center; border: 1px solid var(--line); background: var(--card); }
 .ed-tab td.empty { background: var(--bg2); } .ed-tab td.dep { background: color-mix(in srgb, var(--accent2) 35%, var(--card)); }
 .ed-tab td.cur { background: var(--accent); color: #fff; font-weight: 800; } .ed-tab td.path { outline: 2.5px solid var(--good); outline-offset: -3px; font-weight: 800; }
+
+/* cache simulator */
+.cs-grid { display: grid; gap: 2px; margin: 10px 0; max-width: 640px; }
+.cs-c { aspect-ratio: 1; border-radius: 3px; border: 2px solid transparent; }
+.cs-c.b0 { background: color-mix(in srgb, var(--accent) 16%, var(--card)); } .cs-c.b1 { background: color-mix(in srgb, var(--accent2) 22%, var(--card)); }
+.cs-c.in { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.cs-c.hit { background: var(--good); } .cs-c.miss { background: var(--bad); }
+.cs-c.cur { outline: 3px solid var(--ink); outline-offset: 1px; }
+.cs-line { display: inline-block; font: 12px var(--mono); background: var(--bg2); border-radius: 4px; padding: 1px 6px; margin: 2px; }
+.t-good { color: var(--good); } .t-bad { color: var(--bad); }
