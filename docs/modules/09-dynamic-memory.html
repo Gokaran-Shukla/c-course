@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamic Memory: The Heap, Ownership and Leaks · C Mastery</title>
+<meta name="claude:search" content="An interactive C programming course from beginner to systems level, with tutorials, diagrams and step-by-step memory visualizations, single- and multiple-answer quizzes and an auto-graded exercise for every concept, and an ambitious project after every module, all with line-by-line solutions. Readers compile and run C in the browser. Similar to an online textbook or tutorial site.">
+<meta name="description" content="Learn C from the bits up: memory, pointers, data structures and systems programming">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232856b6'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>C</text></svg>">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">C</span> <span>C Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-how-c-works.html" data-mod="01-how-c-works"><span class="mnum">1</span><span class="mtitle">How C Works: From Source Code to a Running Program</span><span class="mprog" data-mod="01-how-c-works"></span></a></li><li class=""><a href="../modules/02-types-and-data.html" data-mod="02-types-and-data"><span class="mnum">2</span><span class="mtitle">Data in Memory: Integers, Floating Point and Characters</span><span class="mprog" data-mod="02-types-and-data"></span></a></li><li class=""><a href="../modules/03-operators-and-expressions.html" data-mod="03-operators-and-expressions"><span class="mnum">3</span><span class="mtitle">Operators, Expressions and Bit Manipulation</span><span class="mprog" data-mod="03-operators-and-expressions"></span></a></li><li class=""><a href="../modules/04-control-flow.html" data-mod="04-control-flow"><span class="mnum">4</span><span class="mtitle">Control Flow: Decisions and Loops</span><span class="mprog" data-mod="04-control-flow"></span></a></li><li class=""><a href="../modules/05-functions-and-the-stack.html" data-mod="05-functions-and-the-stack"><span class="mnum">5</span><span class="mtitle">Functions and the Call Stack</span><span class="mprog" data-mod="05-functions-and-the-stack"></span></a></li><li class="side-part">Part II · Memory and Pointers</li><li class=""><a href="../modules/06-arrays.html" data-mod="06-arrays"><span class="mnum">6</span><span class="mtitle">Arrays: Contiguous Memory</span><span class="mprog" data-mod="06-arrays"></span></a></li><li class=""><a href="../modules/07-pointers.html" data-mod="07-pointers"><span class="mnum">7</span><span class="mtitle">Pointers: Addresses You Can Hold</span><span class="mprog" data-mod="07-pointers"></span></a></li><li class=""><a href="../modules/08-strings.html" data-mod="08-strings"><span class="mnum">8</span><span class="mtitle">Strings: Characters, Terminators and Text Processing</span><span class="mprog" data-mod="08-strings"></span></a></li><li class="active"><a href="../modules/09-dynamic-memory.html" data-mod="09-dynamic-memory"><span class="mnum">9</span><span class="mtitle">Dynamic Memory: The Heap, Ownership and Leaks</span><span class="mprog" data-mod="09-dynamic-memory"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="09-dynamic-memory">
+  <div class="module-hero">
+    <div class="kicker">Module 09 <span class="pill focus">★★★ Core focus</span><span class="pill">⏱ 11 h</span><span class="pill">12 quizzes</span><span class="pill">6 exercises</span><span class="pill">2 memory diagrams</span></div>
+    <h1>Dynamic Memory: The Heap, Ownership and Leaks</h1>
+    <p class="lede">Why the heap exists; malloc, calloc, realloc and free; checking for failure; ownership and lifetime rules; the classic bugs (leaks, use-after-free, double free, buffer overruns, uninitialised reads) and how AddressSanitizer pinpoints them; growable arrays with amortised doubling; goto-based cleanup; how an allocator works inside. Project: build your own malloc/free with a free list.</p>
+    <div class="mod-score" data-mod="09-dynamic-memory"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#9-1-malloc-and-free">9.1 malloc and free</a></li><li><a href="#9-2-calloc-realloc-and-growing-arrays">9.2 calloc, realloc and growing arrays</a></li><li><a href="#9-3-ownership-who-frees-what">9.3 Ownership: who frees what</a></li><li><a href="#9-4-the-classic-heap-bugs-and-the-sanitizer-that-finds-them">9.4 The classic heap bugs, and the sanitizer that finds them</a></li><li><a href="#9-5-cleanup-on-error-paths-the-goto-pattern">9.5 Cleanup on error paths: the goto pattern</a></li><li><a href="#9-6-inside-malloc-how-an-allocator-works">9.6 Inside malloc: how an allocator works</a></li><li><a href="#module-project-your-own-malloc">Module project: your own malloc</a></li></ol></details>
+  <p>Local variables die when their function returns, and their size must be known in advance. The <strong>heap</strong> provides memory whose size is chosen <strong>at run time</strong> and whose lifetime <strong>you</strong> control: it exists from <code>malloc</code> until <code>free</code>. That power comes with responsibility, because C has no garbage collector. This module is about using the heap correctly, every time.</p>
+<h2 id="9-1-malloc-and-free"><a class="anchor" href="#9-1-malloc-and-free">#</a>9.1 malloc and free</h2>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">);</span><span class="w">       </span><span class="cm">/* room for n ints, uninitialised */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="cm">/* allocation can fail */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span><span class="w"> </span><span class="s">"out of memory</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">EXIT_FAILURE</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d "</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">a</span><span class="p">);</span><span class="w">                               </span><span class="cm">/* give the memory back */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span><span class="w">                              </span><span class="cm">/* defensive: no dangling pointer left behind */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+int main(void) {
+    int n = 5;
+    int *a = malloc(n * sizeof *a);       /* room for n ints, uninitialised */
+    if (a == NULL) {                       /* allocation can fail */
+        fprintf(stderr, &quot;out of memory\n&quot;);
+        return EXIT_FAILURE;
+    }
+    for (int i = 0; i &lt; n; i++)
+        a[i] = i * i;
+    for (int i = 0; i &lt; n; i++)
+        printf(&quot;%d &quot;, a[i]);
+    printf(&quot;\n&quot;);
+    free(a);                               /* give the memory back */
+    a = NULL;                              /* defensive: no dangling pointer left behind */
+    return 0;
+}</textarea></div>
+<ul>
+<li><code>void *malloc(size_t bytes)</code> returns a pointer to at least <code>bytes</code> bytes of <strong>uninitialised</strong> memory, suitably aligned for any type, or <code>NULL</code> on failure.</li>
+<li><code>void free(void *p)</code> returns the block. <code>free(NULL)</code> is a harmless no-op.</li>
+<li>Idiom: <code>T *p = malloc(n * sizeof *p);</code>. Writing <code>sizeof *p</code> instead of <code>sizeof(T)</code> keeps the size correct if <code>p</code>'s type ever changes. In C, don't cast the result of <code>malloc</code>: <code>void *</code> converts implicitly.</li>
+</ul>
+<div class="memviz" data-title="Stack pointer, heap block"><script type="application/json">{"code": ["#include <stdlib.h>", "", "int main(void) {", "    int *a = malloc(3 * sizeof *a);", "    a[0] = 10;", "    a[1] = 20;", "    a[2] = 30;", "    free(a);", "    a = NULL;", "    return 0;", "}"], "steps": [{"line": 4, "caption": "malloc reserves 12 bytes on the heap; only the POINTER a lives in main's frame. The contents are garbage", "stack": [{"name": "main", "vars": [{"name": "a", "type": "int*", "changed": true, "to": "#b1", "dangling": false, "ptr": true}]}], "heap": [{"name": "#b1", "type": "int[3]", "items": [{"v": "?"}, {"v": "?"}, {"v": "?"}]}], "static": []}, {"line": 7, "caption": "the elements are written through the pointer", "stack": [{"name": "main", "vars": [{"name": "a", "type": "int*", "to": "#b1", "dangling": false, "ptr": true}]}], "heap": [{"name": "#b1", "type": "int[3]", "changed": true, "items": [{"v": "10"}, {"v": "20"}, {"v": "30"}]}], "static": []}, {"line": 8, "caption": "free returns the block to the allocator. a still holds the old address: it now DANGLES", "stack": [{"name": "main", "vars": [{"name": "a", "type": "int*", "changed": true, "to": "#b1", "dangling": true, "ptr": true}]}], "heap": [{"name": "#b1", "type": "int[3]", "freed": true, "items": [{"v": "?"}, {"v": "?"}, {"v": "?"}]}], "static": []}, {"line": 9, "caption": "setting a = NULL removes the dangling pointer; a mistaken use now crashes loudly instead of corrupting memory", "stack": [{"name": "main", "vars": [{"name": "a", "type": "int*", "changed": true, "null": true, "ptr": true}]}], "heap": [{"name": "#b1", "type": "int[3]", "freed": true, "items": [{"v": "?"}, {"v": "?"}, {"v": "?"}]}], "static": []}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<figure class="diagram dg-memmap"><div class="svgbox"><svg class="dg" viewBox="0 0 720 366" width="720" role="img"><text class="addr" x="8" y="20">high addresses</text><rect class="seg" style="fill:#4c8bf5" x="120" y="24" width="230" height="46"/><text class="segt" x="235.0" y="52" text-anchor="middle">stack</text><text class="segnote" x="362" y="52">your local variables, including pointer variables like a</text><rect class="gapseg" x="120" y="72" width="230" height="26"/><text class="segnote" x="235.0" y="89" text-anchor="middle">unused address space</text><rect class="seg" style="fill:#21a6b8" x="120" y="100" width="230" height="46"/><text class="segt" x="235.0" y="128" text-anchor="middle">mmap</text><text class="segnote" x="362" y="128">large malloc blocks (≥ 128 KiB by default in glibc) and shared libraries</text><rect class="seg" style="fill:#3fb57a" x="120" y="148" width="230" height="46"/><text class="segt" x="235.0" y="176" text-anchor="middle">heap</text><text class="segnote" x="362" y="176">small and medium malloc blocks (the &quot;program break&quot; area)</text><rect class="seg" style="fill:#e0b356" x="120" y="196" width="230" height="46"/><text class="segt" x="235.0" y="224" text-anchor="middle">bss</text><text class="segnote" x="362" y="224">zero-initialised globals</text><rect class="seg" style="fill:#f2a93b" x="120" y="244" width="230" height="46"/><text class="segt" x="235.0" y="272" text-anchor="middle">data</text><text class="segnote" x="362" y="272">initialised globals</text><rect class="seg" style="fill:#8e6bd8" x="120" y="292" width="230" height="46"/><text class="segt" x="235.0" y="320" text-anchor="middle">text</text><text class="segnote" x="362" y="320">code</text><text class="addr" x="8" y="356">low addresses</text></svg></div><figcaption>The heap sits above the program's data and grows upward; huge blocks are mmap'd separately</figcaption></figure>
+<div class="quiz" data-qid="09-dynamic-memory-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>malloc(10 * sizeof(int))</code> return on success?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q1"><span class="opt-text">A pointer to 10 ints initialised to 0</span></label><label class="opt" data-correct="1"><input type="radio" name="09-dynamic-memory-q1"><span class="opt-text">A pointer to at least 40 bytes of uninitialised memory</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q1"><span class="opt-text">An array of 10 ints on the stack</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q1"><span class="opt-text">A copy of an existing array</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The memory is uninitialised. Use <code>calloc</code> for zeroed memory.</p></div></div>
+<div class="quiz" data-qid="09-dynamic-memory-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q2"><span class="opt-text"><code>free(NULL)</code> does nothing and is safe</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q2"><span class="opt-text"><code>malloc</code> may return NULL, and robust code checks for it</span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-dynamic-memory-q2"><span class="opt-text">Memory from <code>malloc</code> is freed automatically when the function returns</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q2"><span class="opt-text"><code>p = malloc(n * sizeof *p)</code> stays correct if <code>p</code>'s pointee type changes</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Heap blocks live until <code>free</code>. The <em>pointer</em> variable dies with the frame, which leaks the block if nothing else points to it.</p></div></div>
+<div class="exercise" data-eid="09-dynamic-memory-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Duplicate an array</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int *dup_array(const int *src, size_t n)</code> that returns a <strong>new</strong> heap array containing a copy of <code>src[0..n-1]</code>, or <code>NULL</code> if allocation fails. For <code>n == 0</code>, return <code>NULL</code>. The caller owns the result and must <code>free</code> it (the tests do, and ASan checks for leaks).</p></div><textarea class="ex-starter" hidden>#include &lt;stdlib.h&gt;
+
+int *dup_array(const int *src, size_t n) {
+    int copy[64];
+    for (size_t i = 0; i &lt; n; i++)
+        copy[i] = src[i];
+    return copy;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int a[] = {3, 1, 4, 1, 5};
+    int *b = dup_array(a, 5);
+    CHECK(b != NULL);
+    CHECK(b != a);
+    CHECK(b[0] == 3 &amp;&amp; b[4] == 5);
+    a[0] = 99;
+    CHECK_INT(b[0], 3);
+    free(b);
+    CHECK(dup_array(a, 0) == NULL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(b != NULL);</code></li><li><code>CHECK(b != a);</code></li><li><code>CHECK(b[0] == 3 &amp;&amp; b[4] == 5);</code></li><li><code>CHECK_INT(b[0], 3);</code></li><li><code>CHECK(dup_array(a, 0) == NULL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dup_array</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">99</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">dup_array</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int a[] = {3, 1, 4, 1, 5};
+    int *b = dup_array(a, 5);
+    CHECK(b != NULL);
+    CHECK(b != a);
+    CHECK(b[0] == 3 &amp;&amp; b[4] == 5);
+    a[0] = 99;
+    CHECK_INT(b[0], 3);
+    free(b);
+    CHECK(dup_array(a, 0) == NULL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="nf">dup_array</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">copy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">copy</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">copy</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="n">copy</span><span class="p">,</span><span class="w"> </span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">copy</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">copy</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+int *dup_array(const int *src, size_t n) {
+    if (n == 0)
+        return NULL;
+    int *copy = malloc(n * sizeof *copy);
+    if (copy == NULL)
+        return NULL;
+    memcpy(copy, src, n * sizeof *copy);
+    return copy;
+}</textarea></div><ul>
+<li><strong>L1–L2</strong> <code>malloc</code> and <code>free</code> come from <code>&lt;stdlib.h&gt;</code>; <code>memcpy</code> from <code>&lt;string.h&gt;</code>.</li>
+<li><strong>L5–L6</strong> Nothing to copy. Returning NULL avoids <code>malloc(0)</code>, whose result is implementation-defined.</li>
+<li><strong>L7</strong> Allocate exactly <code>n</code> ints on the heap. The starter returned the address of a <strong>local</strong> array, which dangles immediately (GCC warns about it).</li>
+<li><strong>L8–L9</strong> Propagate allocation failure to the caller.</li>
+<li><strong>L10</strong> Copy all the bytes in one call.</li>
+<li><strong>L11</strong> Transfer <strong>ownership</strong> to the caller, who must eventually call <code>free</code>. Changing <code>a</code> afterwards doesn't affect the copy.</li>
+</ul></div></details></div>
+<h2 id="9-2-calloc-realloc-and-growing-arrays"><a class="anchor" href="#9-2-calloc-realloc-and-growing-arrays">#</a>9.2 calloc, realloc and growing arrays</h2>
+<table>
+<thead>
+<tr>
+<th>Function</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>calloc(count, size)</code></td>
+<td>allocates <code>count × size</code> bytes <strong>set to zero</strong>, and checks the multiplication for overflow</td>
+</tr>
+<tr>
+<td><code>realloc(p, new_size)</code></td>
+<td>resizes the block. It may <strong>move</strong> it: the contents are copied, the old block is freed and a new pointer is returned. Returns NULL on failure, <strong>leaving the old block intact</strong></td>
+</tr>
+</tbody>
+</table>
+<p>The classic <code>realloc</code> bug: <code>p = realloc(p, bigger);</code>. If <code>realloc</code> fails it returns NULL, which overwrites your only pointer to the still-valid old block, and that block leaks. Always use a temporary:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">cap</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">len</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">cap</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                                   </span><span class="cm">/* full: double the capacity */</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">size_t</span><span class="w"> </span><span class="n">new_cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cap</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">realloc</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">new_cap</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">tmp</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">v</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">                </span><span class="cm">/* v is still valid here */</span>
+</span><span class="ln"><span class="w">            </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">new_cap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"grew to capacity %zu</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">cap</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">v</span><span class="p">[</span><span class="n">len</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"len=%zu cap=%zu last=%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="n">cap</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">len</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">calloc</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">z</span><span class="p">);</span><span class="w">                          </span><span class="cm">/* zeroed */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"calloc'd: %d %d %d %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">z</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">z</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">z</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="n">z</span><span class="p">[</span><span class="mi">3</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">z</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+int main(void) {
+    size_t cap = 2, len = 0;
+    int *v = malloc(cap * sizeof *v);
+    if (!v) return 1;
+    for (int x = 1; x &lt;= 10; x++) {
+        if (len == cap) {                                   /* full: double the capacity */
+            size_t new_cap = cap * 2;
+            int *tmp = realloc(v, new_cap * sizeof *v);
+            if (!tmp) { free(v); return 1; }                /* v is still valid here */
+            v = tmp;
+            cap = new_cap;
+            printf(&quot;grew to capacity %zu\n&quot;, cap);
+        }
+        v[len++] = x * 10;
+    }
+    printf(&quot;len=%zu cap=%zu last=%d\n&quot;, len, cap, v[len - 1]);
+    int *z = calloc(4, sizeof *z);                          /* zeroed */
+    printf(&quot;calloc&#x27;d: %d %d %d %d\n&quot;, z[0], z[1], z[2], z[3]);
+    free(z);
+    free(v);
+    return 0;
+}</textarea></div>
+<div class="memviz" data-title="realloc may move the block"><script type="application/json">{"code": ["int *v = malloc(2 * sizeof *v);", "v[0] = 10; v[1] = 20;", "int *tmp = realloc(v, 4 * sizeof *v);", "v = tmp;", "v[2] = 30;"], "steps": [{"line": 2, "caption": "a 2-int block, full", "stack": [{"name": "main", "vars": [{"name": "v", "type": "int*", "to": "#b1", "dangling": false, "ptr": true}, {"name": "tmp", "type": "int*", "garbage": true, "ptr": true}]}], "heap": [{"name": "#b1", "type": "int[2]", "changed": true, "items": [{"v": "10"}, {"v": "20"}]}], "static": []}, {"line": 3, "caption": "realloc couldn't grow the block in place: it allocated a new 4-int block, copied the 2 values and freed the old one", "stack": [{"name": "main", "vars": [{"name": "v", "type": "int*", "to": "#b1", "dangling": true, "ptr": true}, {"name": "tmp", "type": "int*", "changed": true, "to": "#b2", "dangling": false, "ptr": true}]}], "heap": [{"name": "#b1", "type": "int[2]", "freed": true, "items": [{"v": "?"}, {"v": "?"}]}, {"name": "#b2", "type": "int[4]", "changed": true, "items": [{"v": "10"}, {"v": "20"}, {"v": "?"}, {"v": "?"}]}], "static": []}, {"line": 4, "caption": "v is updated to the new address. Any other pointer still holding the old address is now dangling!", "stack": [{"name": "main", "vars": [{"name": "v", "type": "int*", "changed": true, "to": "#b2", "dangling": false, "ptr": true}, {"name": "tmp", "type": "int*", "to": "#b2", "dangling": false, "ptr": true}]}], "heap": [{"name": "#b1", "type": "int[2]", "freed": true, "items": [{"v": "?"}, {"v": "?"}]}, {"name": "#b2", "type": "int[4]", "items": [{"v": "10"}, {"v": "20"}, {"v": "?"}, {"v": "?"}]}], "static": []}, {"line": 5, "caption": "writes go to the new block", "stack": [{"name": "main", "vars": [{"name": "v", "type": "int*", "to": "#b2", "dangling": false, "ptr": true}, {"name": "tmp", "type": "int*", "to": "#b2", "dangling": false, "ptr": true}]}], "heap": [{"name": "#b1", "type": "int[2]", "freed": true, "items": [{"v": "?"}, {"v": "?"}]}, {"name": "#b2", "type": "int[4]", "changed": true, "items": [{"v": "10"}, {"v": "20"}, {"v": "30"}, {"v": "?"}]}], "static": []}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<p><strong>Why double?</strong> If the capacity grew by a constant amount (+1, or +10), appending n items would cost O(n²) copying. Doubling makes the total copying at most about 2n element moves, so the <strong>amortised</strong> cost per append is O(1). It's the same strategy Python lists and C++ vectors use.</p>
+<div class="quiz" data-qid="09-dynamic-memory-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What is wrong with <code>buf = realloc(buf, new_size);</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q3"><span class="opt-text">Nothing</span></label><label class="opt" data-correct="1"><input type="radio" name="09-dynamic-memory-q3"><span class="opt-text">If realloc fails it returns NULL, overwriting the only pointer to the old block, which then leaks</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q3"><span class="opt-text">realloc cannot grow blocks</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q3"><span class="opt-text">It frees the buffer twice</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Assign to a temporary, check it, then update <code>buf</code>.</p></div></div>
+<div class="quiz" data-qid="09-dynamic-memory-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q4"><span class="opt-text">After a successful <code>realloc</code>, the old pointer value must not be used</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q4"><span class="opt-text"><code>calloc(n, size)</code> returns zeroed memory</span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-dynamic-memory-q4"><span class="opt-text"><code>realloc</code> always keeps the block at the same address</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q4"><span class="opt-text">Doubling the capacity gives amortised O(1) appends</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>realloc</code> may or may not move the block. Code must assume that it moved.</p></div></div>
+<div class="exercise" data-eid="09-dynamic-memory-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Append to a dynamic array</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int push(int **data, size_t *len, size_t *cap, int value)</code> that appends <code>value</code> to a growable array described by three variables owned by the caller. If <code>*len == *cap</code>, grow the capacity to <code>*cap * 2</code> (or 4 if it is 0) with <code>realloc</code>, using a temporary pointer. Return 1 on success, 0 on allocation failure (leaving everything intact).</p></div><textarea class="ex-starter" hidden>#include &lt;stdlib.h&gt;
+
+int push(int **data, size_t *len, size_t *cap, int value) {
+    (*data)[*len] = value;
+    (*len)++;
+    return 1;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int *d = NULL;
+    size_t len = 0, cap = 0;
+    for (int i = 0; i &lt; 100; i++)
+        CHECK_INT(push(&amp;d, &amp;len, &amp;cap, i * 3), 1);
+    CHECK_UINT(len, 100);
+    CHECK(cap &gt;= 100 &amp;&amp; cap &lt;= 128);
+    CHECK_INT(d[0], 0);
+    CHECK_INT(d[99], 297);
+    free(d);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(push(&amp;d, &amp;len, &amp;cap, i * 3), 1);</code></li><li><code>CHECK_UINT(len, 100);</code></li><li><code>CHECK(cap &gt;= 100 &amp;&amp; cap &lt;= 128);</code></li><li><code>CHECK_INT(d[0], 0);</code></li><li><code>CHECK_INT(d[99], 297);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">push</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cap</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">cap</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">cap</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">128</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="mi">99</span><span class="p">],</span><span class="w"> </span><span class="mi">297</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">d</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int *d = NULL;
+    size_t len = 0, cap = 0;
+    for (int i = 0; i &lt; 100; i++)
+        CHECK_INT(push(&amp;d, &amp;len, &amp;cap, i * 3), 1);
+    CHECK_UINT(len, 100);
+    CHECK(cap &gt;= 100 &amp;&amp; cap &lt;= 128);
+    CHECK_INT(d[0], 0);
+    CHECK_INT(d[99], 297);
+    free(d);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">push</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">**</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="o">*</span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="o">*</span><span class="n">cap</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">len</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="o">*</span><span class="n">cap</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">size_t</span><span class="w"> </span><span class="n">new_cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">cap</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="o">*</span><span class="n">cap</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">realloc</span><span class="p">(</span><span class="o">*</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">new_cap</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">**</span><span class="n">data</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tmp</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="o">*</span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tmp</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="o">*</span><span class="n">cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">new_cap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">(</span><span class="o">*</span><span class="n">data</span><span class="p">)[</span><span class="o">*</span><span class="n">len</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">(</span><span class="o">*</span><span class="n">len</span><span class="p">)</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+
+int push(int **data, size_t *len, size_t *cap, int value) {
+    if (*len == *cap) {
+        size_t new_cap = *cap ? *cap * 2 : 4;
+        int *tmp = realloc(*data, new_cap * sizeof **data);
+        if (tmp == NULL)
+            return 0;
+        *data = tmp;
+        *cap = new_cap;
+    }
+    (*data)[*len] = value;
+    (*len)++;
+    return 1;
+}</textarea></div><ul>
+<li><strong>L3</strong> <code>int **data</code>: we may need to change the <strong>caller's pointer</strong> (realloc can move the block), so we receive its address (Module 07).</li>
+<li><strong>L4</strong> Full (this also covers the initial empty state, where both are 0).</li>
+<li><strong>L5</strong> Double, or start at 4. <code>realloc(NULL, n)</code> behaves like <code>malloc(n)</code>, so the first growth needs no special case.</li>
+<li><strong>L6</strong> <code>sizeof **data</code> is the size of an <code>int</code>. The result goes into a temporary.</li>
+<li><strong>L7–L8</strong> On failure, the old block and all three variables are untouched.</li>
+<li><strong>L9–L10</strong> Commit the new pointer and capacity.</li>
+<li><strong>L12–L13</strong> Store the value and grow the length. Parentheses are needed: <code>*data[*len]</code> would parse as <code>*(data[*len])</code>.</li>
+</ul></div></details></div>
+<h2 id="9-3-ownership-who-frees-what"><a class="anchor" href="#9-3-ownership-who-frees-what">#</a>9.3 Ownership: who frees what</h2>
+<p>C has no automatic memory management, so every heap block needs an <strong>owner</strong>: the one piece of code responsible for freeing it, exactly once. Document ownership in the interface:</p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Who frees</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>returns a new object</strong></td>
+<td>the caller</td>
+<td><code>char *strdup(const char *s)</code></td>
+</tr>
+<tr>
+<td><strong>create / destroy pair</strong></td>
+<td>the caller, via the matching destroy function</td>
+<td><code>fopen</code>/<code>fclose</code>, <code>vec_new</code>/<code>vec_free</code></td>
+</tr>
+<tr>
+<td><strong>borrows</strong></td>
+<td>the caller keeps ownership</td>
+<td><code>size_t strlen(const char *s)</code></td>
+</tr>
+<tr>
+<td><strong>takes ownership</strong></td>
+<td>the callee</td>
+<td><code>list_push_node(list, node)</code> (documented as "the list now owns node")</td>
+</tr>
+</tbody>
+</table>
+<p>Rules of thumb:</p>
+<ol>
+<li>Every <code>malloc</code> must have exactly one matching <code>free</code> on <strong>every</strong> code path, error paths included.</li>
+<li>After <code>free(p)</code>, don't use <code>p</code>, and set it to NULL if it remains in scope.</li>
+<li>Don't free memory you didn't allocate (stack arrays, string literals, pointers into the middle of a block).</li>
+<li>For a structure containing pointers, free the inner blocks <strong>before</strong> the outer one.</li>
+</ol>
+<div class="quiz" data-qid="09-dynamic-memory-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>char *s = strdup("text");</code> Who must free the result?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="09-dynamic-memory-q5"><span class="opt-text">The caller, with <code>free(s)</code></span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q5"><span class="opt-text"><code>strdup</code> frees it automatically at the end of the program</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q5"><span class="opt-text">Nobody: it points to the literal</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q5"><span class="opt-text">The next call to <code>strdup</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>strdup</code> (POSIX, and standard since C23) returns a newly allocated copy, and the caller owns it.</p></div></div>
+<div class="quiz" data-qid="09-dynamic-memory-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are errors?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q6"><span class="opt-text"><code>int x; free(&amp;x);</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q6"><span class="opt-text"><code>char *p = malloc(10); free(p + 1);</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-dynamic-memory-q6"><span class="opt-text"><code>char *p = malloc(10); free(p); p = NULL; free(p);</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q6"><span class="opt-text"><code>free(p); free(p);</code> for the same non-NULL pointer</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Freeing NULL after resetting the pointer is harmless. That is exactly why <code>p = NULL</code> after <code>free</code> is a good habit.</p></div></div>
+<div class="exercise" data-eid="09-dynamic-memory-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Duplicate a string</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>char *my_strdup(const char *s)</code> that allocates exactly enough memory for a copy of <code>s</code>, including its terminator, copies it and returns it (or NULL if allocation fails). The caller owns the result.</p></div><textarea class="ex-starter" hidden>#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+char *my_strdup(const char *s) {
+    char *copy = malloc(strlen(s));
+    strcpy(copy, s);
+    return copy;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    const char *orig = &quot;ownership matters&quot;;
+    char *c = my_strdup(orig);
+    CHECK(c != NULL &amp;&amp; c != orig);
+    CHECK_STR(c, orig);
+    c[0] = &#x27;O&#x27;;
+    CHECK_STR(orig, &quot;ownership matters&quot;);
+    free(c);
+    char *e = my_strdup(&quot;&quot;);
+    CHECK_STR(e, &quot;&quot;);
+    free(e);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(c != NULL &amp;&amp; c != orig);</code></li><li><code>CHECK_STR(c, orig);</code></li><li><code>CHECK_STR(orig, &quot;ownership matters&quot;);</code></li><li><code>CHECK_STR(e, &quot;&quot;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">orig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"ownership matters"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_strdup</span><span class="p">(</span><span class="n">orig</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">orig</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">orig</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'O'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">orig</span><span class="p">,</span><span class="w"> </span><span class="s">"ownership matters"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_strdup</span><span class="p">(</span><span class="s">""</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">e</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    const char *orig = &quot;ownership matters&quot;;
+    char *c = my_strdup(orig);
+    CHECK(c != NULL &amp;&amp; c != orig);
+    CHECK_STR(c, orig);
+    c[0] = &#x27;O&#x27;;
+    CHECK_STR(orig, &quot;ownership matters&quot;);
+    free(c);
+    char *e = my_strdup(&quot;&quot;);
+    CHECK_STR(e, &quot;&quot;);
+    free(e);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">my_strdup</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">copy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">copy</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="n">copy</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">copy</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+char *my_strdup(const char *s) {
+    size_t n = strlen(s) + 1;
+    char *copy = malloc(n);
+    if (copy == NULL)
+        return NULL;
+    memcpy(copy, s, n);
+    return copy;
+}</textarea></div><ul>
+<li><strong>L5</strong> The size <strong>includes the terminator</strong>. The starter allocated <code>strlen(s)</code> bytes, so <code>strcpy</code> wrote one byte past the end, a heap-buffer-overflow that ASan reports immediately.</li>
+<li><strong>L6–L8</strong> Allocate the block and check for failure.</li>
+<li><strong>L9</strong> Copy all <code>n</code> bytes in one call, terminator included.</li>
+<li><strong>L10</strong> Ownership passes to the caller.</li>
+</ul></div></details></div>
+<h2 id="9-4-the-classic-heap-bugs-and-the-sanitizer-that-finds-them"><a class="anchor" href="#9-4-the-classic-heap-bugs-and-the-sanitizer-that-finds-them">#</a>9.4 The classic heap bugs, and the sanitizer that finds them</h2>
+<table>
+<thead>
+<tr>
+<th>Bug</th>
+<th>What happens</th>
+<th>ASan report</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Leak</strong>: losing the last pointer to a block</td>
+<td>memory is never returned; long-running programs grow until killed</td>
+<td><code>LeakSanitizer: detected memory leaks</code></td>
+</tr>
+<tr>
+<td><strong>Use after free</strong></td>
+<td>reads stale data, or overwrites someone else's new allocation</td>
+<td><code>heap-use-after-free</code></td>
+</tr>
+<tr>
+<td><strong>Double free</strong></td>
+<td>corrupts the allocator's bookkeeping, which is exploitable</td>
+<td><code>attempting double-free</code></td>
+</tr>
+<tr>
+<td><strong>Heap overflow</strong></td>
+<td>writes past the block, into allocator metadata or other blocks</td>
+<td><code>heap-buffer-overflow</code></td>
+</tr>
+<tr>
+<td><strong>Uninitialised read</strong></td>
+<td>garbage values; results vary between runs</td>
+<td>not ASan: Valgrind or MemorySanitizer</td>
+</tr>
+</tbody>
+</table>
+<p>Run each of these with sanitizers on (the default for these blocks) and read the report. ASan names the bug, prints the stack trace of the bad access, <strong>and</strong> shows where the block was allocated and freed:</p>
+<div class="code runnable" data-lang="c" data-mode="error"><div class="code-head"><span class="code-label">C · buggy on purpose (sanitizers on)</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="mi">4</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]);</span><span class="w">      </span><span class="cm">/* use after free */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+int main(void) {
+    int *a = malloc(4 * sizeof *a);
+    a[0] = 1;
+    free(a);
+    printf(&quot;%d\n&quot;, a[0]);      /* use after free */
+    return 0;
+}</textarea></div>
+<div class="code runnable" data-lang="c" data-mode="error"><div class="code-head"><span class="code-label">C · buggy on purpose (sanitizers on)</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">strcpy</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="s">"Alice"</span><span class="p">);</span><span class="w">     </span><span class="cm">/* 6 bytes into a 5-byte block: heap-buffer-overflow */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+int main(void) {
+    char *name = malloc(5);
+    strcpy(name, &quot;Alice&quot;);     /* 6 bytes into a 5-byte block: heap-buffer-overflow */
+    free(name);
+    return 0;
+}</textarea></div>
+<div class="code runnable" data-lang="c" data-mode="error"><div class="code-head"><span class="code-label">C · buggy on purpose (sanitizers on)</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="nf">make</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">int</span><span class="p">));</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w">              </span><span class="cm">/* ...and p is never freed: 3 leaked blocks */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+
+int *make(void) {
+    return malloc(100 * sizeof(int));
+}
+
+int main(void) {
+    for (int i = 0; i &lt; 3; i++) {
+        int *p = make();
+        p[0] = i;              /* ...and p is never freed: 3 leaked blocks */
+    }
+    return 0;
+}</textarea></div>
+<figure class="diagram custom"><div class="svgbox"><svg class="dg" viewBox="0 0 700 210" width="700" role="img">
+<defs><marker id="ah91" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fB"/></marker><marker id="ah92" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fA"/></marker></defs>
+<text x="20" y="20" class="b">leak</text>
+<rect class="box" x="20" y="30" width="60" height="30" rx="4"/><text x="50" y="50" text-anchor="middle" class="mono sm">p = ?</text>
+<rect class="boxg" x="120" y="30" width="90" height="30" rx="4"/><text x="165" y="50" text-anchor="middle" class="sm">block</text>
+<text x="20" y="82" class="sm t-mut">no pointer reaches the block</text>
+<text x="250" y="20" class="b">use after free</text>
+<rect class="box" x="250" y="30" width="50" height="30" rx="4"/><text x="275" y="50" text-anchor="middle" class="mono sm">p</text>
+<rect class="boxr" x="340" y="30" width="100" height="30" rx="4" style="stroke-dasharray:4 3"/><text x="390" y="50" text-anchor="middle" class="sm">freed / reused</text>
+<line class="lnR" x1="300" y1="45" x2="336" y2="45" marker-end="url(#ah91)" style="stroke-dasharray:5 4"/>
+<text x="250" y="82" class="sm t-mut">the pointer outlives the block</text>
+<text x="490" y="20" class="b">heap overflow</text>
+<rect class="boxg" x="490" y="30" width="90" height="30" rx="4"/><text x="535" y="50" text-anchor="middle" class="sm">5 bytes</text>
+<rect class="boxr" x="580" y="30" width="30" height="30" rx="4"/><text x="595" y="50" text-anchor="middle" class="sm">!</text>
+<rect class="box" x="610" y="30" width="70" height="30" rx="4"/><text x="645" y="50" text-anchor="middle" class="sm">next</text>
+<text x="490" y="82" class="sm t-mut">writes spill into neighbours</text>
+<text x="20" y="130" class="b">double free</text>
+<rect class="box" x="20" y="140" width="50" height="30" rx="4"/><text x="45" y="160" text-anchor="middle" class="mono sm">p</text><rect class="box" x="20" y="174" width="50" height="30" rx="4"/><text x="45" y="194" text-anchor="middle" class="mono sm">q</text>
+<rect class="boxr" x="120" y="150" width="90" height="34" rx="4"/><text x="165" y="172" text-anchor="middle" class="sm">block</text>
+<line class="lnA" x1="70" y1="155" x2="116" y2="162" marker-end="url(#ah92)"/><line class="lnA" x1="70" y1="189" x2="116" y2="174" marker-end="url(#ah92)"/>
+<text x="230" y="165" class="sm">free(p); … free(q);  → the same block is freed twice</text>
+<text x="230" y="186" class="sm t-mut">two owners for one block: decide which one frees it</text>
+</svg></div><figcaption>What each bug looks like in memory</figcaption></figure>
+<div class="quiz" data-qid="09-dynamic-memory-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which bug is AddressSanitizer <strong>not</strong> designed to detect?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q7"><span class="opt-text">Heap buffer overflow</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q7"><span class="opt-text">Use after free</span></label><label class="opt" data-correct="1"><input type="radio" name="09-dynamic-memory-q7"><span class="opt-text">Reading uninitialised <code>malloc</code> memory</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q7"><span class="opt-text">Double free</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Use MemorySanitizer (clang) or Valgrind's memcheck to detect uninitialised reads.</p></div></div>
+<div class="quiz" data-qid="09-dynamic-memory-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>A long-running server leaks 1 KiB per request. Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q8"><span class="opt-text">Its memory use grows without bound under load</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q8"><span class="opt-text">The leak can be detected with LeakSanitizer or Valgrind</span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-dynamic-memory-q8"><span class="opt-text">The operating system frees leaked memory after each request</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q8"><span class="opt-text">The OS reclaims all of a process's memory when the process exits</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Leaks matter most in long-running programs: servers, daemons and games.</p></div></div>
+<div class="exercise" data-eid="09-dynamic-memory-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Free a jagged array</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>A "jagged" 2-D array is an array of row pointers, each row allocated separately. Write <code>void free_rows(char **rows, int n)</code> that frees every row and then the row-pointer array itself. Then write <code>char **make_rows(int n, int width)</code> that allocates <code>n</code> rows of <code>width</code> chars, each filled with <code>'.'</code> and NUL-terminated (so each row needs <code>width + 1</code> bytes). If any allocation fails, free everything allocated so far and return NULL.</p></div><textarea class="ex-starter" hidden>#include &lt;stdlib.h&gt;
+
+char **make_rows(int n, int width) {
+    char **rows = malloc(n * sizeof *rows);
+    for (int i = 0; i &lt; n; i++)
+        rows[i] = malloc(width);
+    return rows;
+}
+
+void free_rows(char **rows, int n) {
+    free(rows);
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    char **g = make_rows(4, 6);
+    CHECK(g != NULL);
+    CHECK_STR(g[0], &quot;......&quot;);
+    CHECK_STR(g[3], &quot;......&quot;);
+    g[2][1] = &#x27;#&#x27;;
+    CHECK_STR(g[2], &quot;.#....&quot;);
+    free_rows(g, 4);
+    char **e = make_rows(1, 0);
+    CHECK_STR(e[0], &quot;&quot;);
+    free_rows(e, 1);
+    free_rows(NULL, 3);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(g != NULL);</code></li><li><code>CHECK_STR(g[0], &quot;......&quot;);</code></li><li><code>CHECK_STR(g[3], &quot;......&quot;);</code></li><li><code>CHECK_STR(g[2], &quot;.#....&quot;);</code></li><li><code>CHECK_STR(e[0], &quot;&quot;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_rows</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="s">"......"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="s">"......"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">g</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'#'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">g</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="s">".#...."</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free_rows</span><span class="p">(</span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_rows</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">e</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="s">""</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free_rows</span><span class="p">(</span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free_rows</span><span class="p">(</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    char **g = make_rows(4, 6);
+    CHECK(g != NULL);
+    CHECK_STR(g[0], &quot;......&quot;);
+    CHECK_STR(g[3], &quot;......&quot;);
+    g[2][1] = &#x27;#&#x27;;
+    CHECK_STR(g[2], &quot;.#....&quot;);
+    free_rows(g, 4);
+    char **e = make_rows(1, 0);
+    CHECK_STR(e[0], &quot;&quot;);
+    free_rows(e, 1);
+    free_rows(NULL, 3);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">free_rows</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">rows</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rows</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">free</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">rows</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="nf">make_rows</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">width</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">rows</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">calloc</span><span class="p">((</span><span class="kt">size_t</span><span class="p">)</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">rows</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rows</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">rows</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">((</span><span class="kt">size_t</span><span class="p">)</span><span class="n">width</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">free_rows</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">memset</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="sc">'.'</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">width</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">rows</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="n">width</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">rows</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+void free_rows(char **rows, int n) {
+    if (rows == NULL)
+        return;
+    for (int i = 0; i &lt; n; i++)
+        free(rows[i]);
+    free(rows);
+}
+
+char **make_rows(int n, int width) {
+    char **rows = calloc((size_t)n, sizeof *rows);
+    if (rows == NULL)
+        return NULL;
+    for (int i = 0; i &lt; n; i++) {
+        rows[i] = malloc((size_t)width + 1);
+        if (rows[i] == NULL) {
+            free_rows(rows, i);
+            return NULL;
+        }
+        memset(rows[i], &#x27;.&#x27;, (size_t)width);
+        rows[i][width] = &#x27;\0&#x27;;
+    }
+    return rows;
+}</textarea></div><ul>
+<li><strong>L4–L10</strong> <code>free_rows</code>: inner blocks first, then the outer array. Freeing <code>rows</code> first (as the starter did) would leak every row and leave no way to reach them. A NULL array is accepted, mirroring <code>free(NULL)</code>.</li>
+<li><strong>L13</strong> <code>calloc</code> zeroes the row-pointer array, so every slot starts as NULL. Not strictly needed here, but a robust default for partially built structures.</li>
+<li><strong>L16</strong> Each row needs <code>width + 1</code> bytes: the starter forgot the terminator.</li>
+<li><strong>L17–L20</strong> If a row fails to allocate, free the <code>i</code> rows built so far plus the array, and report failure. No leak on the error path.</li>
+<li><strong>L21–L22</strong> Fill the row with dots and terminate it.</li>
+</ul></div></details></div>
+<h2 id="9-5-cleanup-on-error-paths-the-goto-pattern"><a class="anchor" href="#9-5-cleanup-on-error-paths-the-goto-pattern">#</a>9.5 Cleanup on error paths: the goto pattern</h2>
+<p>Functions that acquire several resources (memory, files, locks) need to release exactly the ones they acquired, whichever step fails. Linux kernel style uses <code>goto</code> to jump to a ladder of cleanup labels in reverse order of acquisition:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">process</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">samples</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">weights</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="n">samples</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">samples</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">samples</span><span class="p">)</span><span class="w"> </span><span class="k">goto</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">weights</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">weights</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">weights</span><span class="p">)</span><span class="w"> </span><span class="k">goto</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">report</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="mi">64</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">report</span><span class="p">)</span><span class="w"> </span><span class="k">goto</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">samples</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)(</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">samples</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">snprintf</span><span class="p">(</span><span class="n">report</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="s">"weighted total %.3f"</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">puts</span><span class="p">(</span><span class="n">report</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                         </span><span class="cm">/* success */</span>
+</span><span class="ln"><span class="nl">out</span><span class="p">:</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">report</span><span class="p">);</span><span class="w">                   </span><span class="cm">/* free(NULL) is a no-op, so one label suffices */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">weights</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">samples</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">rc</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">process</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+int process(size_t n) {
+    int rc = -1;
+    double *samples = NULL, *weights = NULL;
+    char *report = NULL;
+
+    samples = malloc(n * sizeof *samples);
+    if (!samples) goto out;
+    weights = malloc(n * sizeof *weights);
+    if (!weights) goto out;
+    report = malloc(64);
+    if (!report) goto out;
+
+    double total = 0;
+    for (size_t i = 0; i &lt; n; i++) {
+        samples[i] = (double)i;
+        weights[i] = 1.0 / (double)(i + 1);
+        total += samples[i] * weights[i];
+    }
+    snprintf(report, 64, &quot;weighted total %.3f&quot;, total);
+    puts(report);
+    rc = 0;                         /* success */
+out:
+    free(report);                   /* free(NULL) is a no-op, so one label suffices */
+    free(weights);
+    free(samples);
+    return rc;
+}
+
+int main(void) {
+    return process(10) == 0 ? 0 : 1;
+}</textarea></div>
+<p>Initialising every pointer to NULL and relying on <code>free(NULL)</code> being a no-op lets a <strong>single</strong> exit label clean up correctly, whichever allocation failed.</p>
+<div class="quiz" data-qid="09-dynamic-memory-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why are all the pointers initialised to <code>NULL</code> at the top of <code>process</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q9"><span class="opt-text">Because <code>malloc</code> requires it</span></label><label class="opt" data-correct="1"><input type="radio" name="09-dynamic-memory-q9"><span class="opt-text">So that the cleanup code can call <code>free</code> on all of them, even those never allocated, because <code>free(NULL)</code> is safe</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q9"><span class="opt-text">To make the program faster</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q9"><span class="opt-text">Because uninitialised pointers are automatically NULL</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Freeing an uninitialised pointer would be undefined behaviour.</p></div></div>
+<div class="quiz" data-qid="09-dynamic-memory-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements describe good resource-cleanup practice in C?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q10"><span class="opt-text">Release resources in the reverse order of acquisition</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q10"><span class="opt-text">Have a single exit path that frees everything that was acquired</span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-dynamic-memory-q10"><span class="opt-text">Use <code>exit()</code> deep inside library code whenever an allocation fails</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q10"><span class="opt-text">Return an error code so that the caller can decide what to do</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Library code should report errors, not terminate the whole program.</p></div></div>
+<div class="exercise" data-eid="09-dynamic-memory-ex5"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Build a joined string</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>char *join(const char *const *words, int n, const char *sep)</code> that returns a newly allocated string containing the <code>n</code> words separated by <code>sep</code>. For example <code>{"a","bb","c"}</code> with <code>", "</code> gives <code>"a, bb, c"</code>. For <code>n == 0</code>, return an allocated empty string. Compute the exact size first, then allocate once.</p></div><textarea class="ex-starter" hidden>#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+char *join(const char *const *words, int n, const char *sep) {
+    char *out = malloc(1);
+    out[0] = &#x27;\0&#x27;;
+    return out;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    const char *ws[] = {&quot;a&quot;, &quot;bb&quot;, &quot;c&quot;};
+    char *s = join(ws, 3, &quot;, &quot;);  CHECK_STR(s, &quot;a, bb, c&quot;);  free(s);
+    s = join(ws, 1, &quot;-&quot;);         CHECK_STR(s, &quot;a&quot;);         free(s);
+    s = join(ws, 0, &quot;-&quot;);         CHECK_STR(s, &quot;&quot;);          free(s);
+    const char *e[] = {&quot;&quot;, &quot;&quot;, &quot;&quot;};
+    s = join(e, 3, &quot;/&quot;);          CHECK_STR(s, &quot;//&quot;);        free(s);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">ws</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"a"</span><span class="p">,</span><span class="w"> </span><span class="s">"bb"</span><span class="p">,</span><span class="w"> </span><span class="s">"c"</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">join</span><span class="p">(</span><span class="n">ws</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="s">", "</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">"a, bb, c"</span><span class="p">);</span><span class="w">  </span><span class="n">free</span><span class="p">(</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">join</span><span class="p">(</span><span class="n">ws</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"-"</span><span class="p">);</span><span class="w">         </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">"a"</span><span class="p">);</span><span class="w">         </span><span class="n">free</span><span class="p">(</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">join</span><span class="p">(</span><span class="n">ws</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="s">"-"</span><span class="p">);</span><span class="w">         </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">);</span><span class="w">          </span><span class="n">free</span><span class="p">(</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">e</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="s">""</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">join</span><span class="p">(</span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="s">"/"</span><span class="p">);</span><span class="w">          </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">"//"</span><span class="p">);</span><span class="w">        </span><span class="n">free</span><span class="p">(</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    const char *ws[] = {&quot;a&quot;, &quot;bb&quot;, &quot;c&quot;};
+    char *s = join(ws, 3, &quot;, &quot;);  CHECK_STR(s, &quot;a, bb, c&quot;);  free(s);
+    s = join(ws, 1, &quot;-&quot;);         CHECK_STR(s, &quot;a&quot;);         free(s);
+    s = join(ws, 0, &quot;-&quot;);         CHECK_STR(s, &quot;&quot;);          free(s);
+    const char *e[] = {&quot;&quot;, &quot;&quot;, &quot;&quot;};
+    s = join(e, 3, &quot;/&quot;);          CHECK_STR(s, &quot;//&quot;);        free(s);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">join</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="k">const</span><span class="w"> </span><span class="o">*</span><span class="n">words</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">sep</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">seplen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">sep</span><span class="p">),</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">seplen</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">total</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">out</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">memcpy</span><span class="p">(</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="n">sep</span><span class="p">,</span><span class="w"> </span><span class="n">seplen</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">w</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">seplen</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">size_t</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">memcpy</span><span class="p">(</span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="n">words</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">len</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">w</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">len</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">out</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+char *join(const char *const *words, int n, const char *sep) {
+    size_t seplen = strlen(sep), total = 1;
+    for (int i = 0; i &lt; n; i++)
+        total += strlen(words[i]) + (i &gt; 0 ? seplen : 0);
+    char *out = malloc(total);
+    if (out == NULL)
+        return NULL;
+    char *w = out;
+    for (int i = 0; i &lt; n; i++) {
+        if (i &gt; 0) {
+            memcpy(w, sep, seplen);
+            w += seplen;
+        }
+        size_t len = strlen(words[i]);
+        memcpy(w, words[i], len);
+        w += len;
+    }
+    *w = &#x27;\0&#x27;;
+    return out;
+}</textarea></div><ul>
+<li><strong>L4</strong> <code>const char *const *words</code>: a pointer to an array of <strong>const pointers</strong> to <strong>const chars</strong>. We modify neither the array nor the strings. <code>total</code> starts at 1 for the terminator.</li>
+<li><strong>L5–L6</strong> First pass: sum the word lengths plus <code>n − 1</code> separators. One allocation of the exact size is faster and simpler than repeatedly growing.</li>
+<li><strong>L7–L9</strong> Allocate and check.</li>
+<li><strong>L10</strong> A write cursor into the new buffer.</li>
+<li><strong>L11–L19</strong> Second pass: copy a separator before every word except the first, then the word, advancing the cursor by the number of bytes written. <code>memcpy</code> with known lengths avoids rescanning, as <code>strcat</code> would.</li>
+<li><strong>L20</strong> Terminate. The total exactly matches the bytes written plus one.</li>
+<li><strong>L21</strong> The caller owns the result.</li>
+</ul></div></details></div>
+<h2 id="9-6-inside-malloc-how-an-allocator-works"><a class="anchor" href="#9-6-inside-malloc-how-an-allocator-works">#</a>9.6 Inside malloc: how an allocator works</h2>
+<p><code>malloc</code> is ordinary C code in the standard library. A simple allocator manages a large region as a sequence of <strong>blocks</strong>, each preceded by a small <strong>header</strong> that records its size and whether it is free:</p>
+<figure class="diagram custom"><div class="svgbox"><svg class="dg" viewBox="0 0 700 200" width="700" role="img">
+<rect class="boxw" x="20" y="40" width="44" height="40"/><text x="42" y="58" text-anchor="middle" class="sm mono">hdr</text><text x="42" y="73" text-anchor="middle" class="sm mono">32 U</text>
+<rect class="boxg" x="64" y="40" width="120" height="40"/><text x="124" y="65" text-anchor="middle" class="sm">used (32 B)</text>
+<rect class="boxw" x="184" y="40" width="44" height="40"/><text x="206" y="58" text-anchor="middle" class="sm mono">hdr</text><text x="206" y="73" text-anchor="middle" class="sm mono">64 F</text>
+<rect class="box" x="228" y="40" width="180" height="40" style="stroke-dasharray:4 3"/><text x="318" y="65" text-anchor="middle" class="sm">free (64 B)</text>
+<rect class="boxw" x="408" y="40" width="44" height="40"/><text x="430" y="58" text-anchor="middle" class="sm mono">hdr</text><text x="430" y="73" text-anchor="middle" class="sm mono">16 U</text>
+<rect class="boxg" x="452" y="40" width="80" height="40"/><text x="492" y="65" text-anchor="middle" class="sm">used</text>
+<rect class="boxw" x="532" y="40" width="44" height="40"/><text x="554" y="58" text-anchor="middle" class="sm mono">hdr</text><text x="554" y="73" text-anchor="middle" class="sm mono">96 F</text>
+<rect class="box" x="576" y="40" width="104" height="40" style="stroke-dasharray:4 3"/><text x="628" y="65" text-anchor="middle" class="sm">free</text>
+<text x="64" y="104" class="sm">malloc returns a pointer just AFTER the header</text>
+<text x="20" y="132" class="sm">malloc(40): scan the headers → the first free block with size ≥ 40 is the 64 B one → <tspan class="t-acc">split</tspan> it into 40 used + the rest free</text>
+<text x="20" y="156" class="sm">free(p): step back to the header (p − sizeof header), mark it free, <tspan class="t-acc">coalesce</tspan> with free neighbours</text>
+<text x="20" y="180" class="sm t-mut">real allocators (glibc ptmalloc, jemalloc, mimalloc) add size classes, per-thread caches and bins for speed</text>
+</svg></div><figcaption>A free-list allocator: headers before each block, and free blocks reused by first fit</figcaption></figure>
+<p>This explains why the bugs are so destructive. A heap overflow overwrites the <strong>next block's header</strong>. A double free puts the same block on the free list twice, so two later <code>malloc</code>s return the same memory. The module project builds exactly this allocator.</p>
+<div class="quiz" data-qid="09-dynamic-memory-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Where does a typical allocator keep a block's size, so that <code>free(p)</code> knows how much to release?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q11"><span class="opt-text">The caller must pass the size to <code>free</code></span></label><label class="opt" data-correct="1"><input type="radio" name="09-dynamic-memory-q11"><span class="opt-text">In a header stored just before the address that <code>malloc</code> returned</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q11"><span class="opt-text">In the pointer value itself</span></label><label class="opt" data-correct="0"><input type="radio" name="09-dynamic-memory-q11"><span class="opt-text">The operating system remembers it</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>That is why <code>free</code> must receive exactly the pointer that <code>malloc</code> returned: it steps back to find the header.</p></div></div>
+<div class="quiz" data-qid="09-dynamic-memory-q12" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>What does coalescing adjacent free blocks achieve?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q12"><span class="opt-text">It reduces fragmentation</span></label><label class="opt" data-correct="1"><input type="checkbox" name="09-dynamic-memory-q12"><span class="opt-text">It lets a later large request fit where several small freed blocks were</span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-dynamic-memory-q12"><span class="opt-text">It makes <code>malloc</code> return zeroed memory</span></label><label class="opt" data-correct="0"><input type="checkbox" name="09-dynamic-memory-q12"><span class="opt-text">It prevents memory leaks</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Coalescing manages free space. Leaks are blocks that are never freed at all.</p></div></div>
+<div class="exercise" data-eid="09-dynamic-memory-ex6"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Arena (bump) allocator</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>An <strong>arena</strong> hands out memory by moving a pointer forward, and frees everything at once. Implement:
+<code>void arena_init(struct arena *a, void *buf, size_t size)</code>, and
+<code>void *arena_alloc(struct arena *a, size_t n)</code> that returns the next <code>n</code> bytes <strong>aligned to 8 bytes</strong> (round the current offset up to a multiple of 8), or NULL if there isn't enough room. <code>void arena_reset(struct arena *a)</code> makes the whole buffer available again.</p></div><textarea class="ex-starter" hidden>#include &lt;stddef.h&gt;
+
+struct arena { unsigned char *base; size_t size, used; };
+
+void arena_init(struct arena *a, void *buf, size_t size) {
+    a-&gt;base = buf; a-&gt;size = size; a-&gt;used = 0;
+}
+
+void *arena_alloc(struct arena *a, size_t n) {
+    void *p = a-&gt;base + a-&gt;used;
+    a-&gt;used += n;
+    return p;
+}
+
+void arena_reset(struct arena *a) {
+}</textarea><textarea class="ex-tests" hidden>#include &lt;stdint.h&gt;
+int main(void) {
+    static _Alignas(8) unsigned char buf[64];
+    struct arena ar;
+    arena_init(&amp;ar, buf, sizeof buf);
+    char *c = arena_alloc(&amp;ar, 3);
+    double *d = arena_alloc(&amp;ar, sizeof(double));
+    CHECK(c == (char *)buf);
+    CHECK((uintptr_t)d % 8 == 0);
+    CHECK((unsigned char *)d == buf + 8);
+    CHECK(arena_alloc(&amp;ar, 48) != NULL);
+    CHECK(arena_alloc(&amp;ar, 1) == NULL);
+    arena_reset(&amp;ar);
+    CHECK(arena_alloc(&amp;ar, 64) == (void *)buf);
+    CHECK(arena_alloc(&amp;ar, (size_t)-1) == NULL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(c == (char *)buf);</code></li><li><code>CHECK((uintptr_t)d % 8 == 0);</code></li><li><code>CHECK((unsigned char *)d == buf + 8);</code></li><li><code>CHECK(arena_alloc(&amp;ar, 48) != NULL);</code></li><li><code>CHECK(arena_alloc(&amp;ar, 1) == NULL);</code></li><li><code>CHECK(arena_alloc(&amp;ar, 64) == (void *)buf);</code></li><li><code>CHECK(arena_alloc(&amp;ar, (size_t)-1) == NULL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="k">_Alignas</span><span class="p">(</span><span class="mi">8</span><span class="p">)</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">arena</span><span class="w"> </span><span class="n">ar</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">arena_init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ar</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ar</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ar</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">buf</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">((</span><span class="kt">uintptr_t</span><span class="p">)</span><span class="n">d</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">d</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">buf</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ar</span><span class="p">,</span><span class="w"> </span><span class="mi">48</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ar</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">arena_reset</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ar</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ar</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">buf</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">arena_alloc</span><span class="p">(</span><span class="o">&amp;</span><span class="n">ar</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="p">)</span><span class="mi">-1</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdint.h&gt;
+int main(void) {
+    static _Alignas(8) unsigned char buf[64];
+    struct arena ar;
+    arena_init(&amp;ar, buf, sizeof buf);
+    char *c = arena_alloc(&amp;ar, 3);
+    double *d = arena_alloc(&amp;ar, sizeof(double));
+    CHECK(c == (char *)buf);
+    CHECK((uintptr_t)d % 8 == 0);
+    CHECK((unsigned char *)d == buf + 8);
+    CHECK(arena_alloc(&amp;ar, 48) != NULL);
+    CHECK(arena_alloc(&amp;ar, 1) == NULL);
+    arena_reset(&amp;ar);
+    CHECK(arena_alloc(&amp;ar, 64) == (void *)buf);
+    CHECK(arena_alloc(&amp;ar, (size_t)-1) == NULL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">arena</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">base</span><span class="p">;</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="n">used</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">arena_init</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">arena</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">size</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">buf</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">used</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">arena_alloc</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">arena</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="o">-&gt;</span><span class="n">used</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">7u</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="o">~</span><span class="p">(</span><span class="kt">size_t</span><span class="p">)</span><span class="mi">7u</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">start</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">size</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">used</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">start</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">arena_reset</span><span class="p">(</span><span class="k">struct</span><span class="w"> </span><span class="nc">arena</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">used</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stddef.h&gt;
+
+struct arena { unsigned char *base; size_t size, used; };
+
+void arena_init(struct arena *a, void *buf, size_t size) {
+    a-&gt;base = buf;
+    a-&gt;size = size;
+    a-&gt;used = 0;
+}
+
+void *arena_alloc(struct arena *a, size_t n) {
+    size_t start = (a-&gt;used + 7u) &amp; ~(size_t)7u;
+    if (start &gt; a-&gt;size || n &gt; a-&gt;size - start)
+        return NULL;
+    a-&gt;used = start + n;
+    return a-&gt;base + start;
+}
+
+void arena_reset(struct arena *a) {
+    a-&gt;used = 0;
+}</textarea></div><ul>
+<li><strong>L3</strong> The arena's state: the buffer, its capacity and how much has been handed out. (<code>a-&gt;x</code> accesses a struct member through a pointer, Module 10.)</li>
+<li><strong>L5–L9</strong> Initialise to an empty arena over the caller's buffer.</li>
+<li><strong>L12</strong> Round <code>used</code> up to a multiple of 8: adding 7 and clearing the low three bits (<code>&amp; ~7</code>) does this without division. That aligns the start of each allocation for any type up to 8 bytes.</li>
+<li><strong>L13–L14</strong> Check that <code>n</code> bytes fit. Writing <code>n &gt; size - start</code> rather than <code>start + n &gt; size</code> avoids overflow when <code>n</code> is huge (the last test passes <code>SIZE_MAX</code>).</li>
+<li><strong>L15–L16</strong> Bump the offset and return a pointer to the reserved bytes.</li>
+<li><strong>L20</strong> Freeing <strong>everything</strong> is one assignment. Arenas are popular in compilers and games, where many objects share one lifetime.</li>
+</ul></div></details></div>
+<h2 id="module-project-your-own-malloc"><a class="anchor" href="#module-project-your-own-malloc">#</a>Module project: your own malloc</h2>
+<p><strong>Goal.</strong> Implement <code>my_malloc</code> and <code>my_free</code> over a static 64 KiB array:</p>
+<ul>
+<li>Each block has a header <code>{ size_t size; int free; }</code> followed by the payload, with 16-byte-aligned sizes.</li>
+<li><code>my_malloc</code> uses <strong>first fit</strong>: it walks the blocks, takes the first free one that is large enough, and <strong>splits</strong> it if the remainder can hold another header plus at least 16 bytes.</li>
+<li><code>my_free</code> marks the block free and <strong>coalesces</strong> it with free neighbours (a full pass, for simplicity).</li>
+<li><code>heap_dump</code> prints the block map, and a stress test checks that the allocator survives many allocations and frees, with consistent accounting.</li>
+</ul>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define HEAP_SIZE (64 * 1024)</span>
+</span><span class="ln"><span class="cp">#define ALIGN 16</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">header</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">free</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span><span class="w"> </span><span class="n">header</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define HDR ((sizeof(header) + ALIGN - 1) &amp; ~(size_t)(ALIGN - 1))</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">_Alignas</span><span class="p">(</span><span class="mi">16</span><span class="p">)</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">heap</span><span class="p">[</span><span class="n">HEAP_SIZE</span><span class="p">];</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">initialised</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="nf">align_up</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ALIGN</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="o">~</span><span class="p">(</span><span class="kt">size_t</span><span class="p">)(</span><span class="n">ALIGN</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="nf">next_block</span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">h</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">HDR</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">heap</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">HEAP_SIZE</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">p</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">init_heap</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">heap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">HEAP_SIZE</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">HDR</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">free</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">initialised</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">my_malloc</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">initialised</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">init_heap</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">HEAP_SIZE</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">align_up</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">heap</span><span class="p">;</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next_block</span><span class="p">(</span><span class="n">h</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">h</span><span class="o">-&gt;</span><span class="n">free</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">continue</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">HDR</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ALIGN</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="n">rest</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="p">)((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">h</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">HDR</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">rest</span><span class="o">-&gt;</span><span class="n">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">HDR</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">rest</span><span class="o">-&gt;</span><span class="n">free</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">free</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">h</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">HDR</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">coalesce</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">heap</span><span class="p">;</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next_block</span><span class="p">(</span><span class="n">h</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="o">-&gt;</span><span class="n">free</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next_block</span><span class="p">(</span><span class="n">h</span><span class="p">))</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">free</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">HDR</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">my_free</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="p">)((</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">p</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">HDR</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">free</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">coalesce</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">heap_dump</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">title</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">used</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">free_b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">blocks</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%s:"</span><span class="p">,</span><span class="w"> </span><span class="n">title</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">header</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">heap</span><span class="p">;</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next_block</span><span class="p">(</span><span class="n">h</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">" [%s %zu]"</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">free</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"free"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"USED"</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">h</span><span class="o">-&gt;</span><span class="n">free</span><span class="p">)</span><span class="w"> </span><span class="n">free_b</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">used</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">h</span><span class="o">-&gt;</span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">blocks</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">  %d blocks, %zu used, %zu free, %zu headers -&gt; total %zu</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">           </span><span class="n">blocks</span><span class="p">,</span><span class="w"> </span><span class="n">used</span><span class="p">,</span><span class="w"> </span><span class="n">free_b</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">blocks</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">HDR</span><span class="p">,</span><span class="w"> </span><span class="n">used</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">free_b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">blocks</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">HDR</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_malloc</span><span class="p">(</span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_malloc</span><span class="p">(</span><span class="mi">10</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_malloc</span><span class="p">(</span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">strcpy</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="s">"hello allocator"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">c</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">heap_dump</span><span class="p">(</span><span class="s">"after 3 mallocs"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">my_free</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">heap_dump</span><span class="p">(</span><span class="s">"after free(b)"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_malloc</span><span class="p">(</span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"  d reuses b's block: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">d</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">b</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">my_free</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">my_free</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">my_free</span><span class="p">(</span><span class="n">d</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">heap_dump</span><span class="p">(</span><span class="s">"after freeing all"</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">ptrs</span><span class="p">[</span><span class="mi">200</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">seed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">12345</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">round</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">round</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5000</span><span class="p">;</span><span class="w"> </span><span class="n">round</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">seed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">seed</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1103515245u</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">12345u</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)((</span><span class="n">seed</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">200</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ptrs</span><span class="p">[</span><span class="n">k</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">my_free</span><span class="p">(</span><span class="n">ptrs</span><span class="p">[</span><span class="n">k</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">ptrs</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">ptrs</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">my_malloc</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">seed</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">300</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">200</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">my_free</span><span class="p">(</span><span class="n">ptrs</span><span class="p">[</span><span class="n">k</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">heap_dump</span><span class="p">(</span><span class="s">"after 5000 random operations, all freed"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"  %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"allocator OK"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"allocation failed"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stddef.h&gt;
+#include &lt;string.h&gt;
+
+#define HEAP_SIZE (64 * 1024)
+#define ALIGN 16
+
+typedef struct header {
+    size_t size;
+    int free;
+} header;
+
+#define HDR ((sizeof(header) + ALIGN - 1) &amp; ~(size_t)(ALIGN - 1))
+
+static _Alignas(16) unsigned char heap[HEAP_SIZE];
+static int initialised = 0;
+
+static size_t align_up(size_t n) {
+    return (n + ALIGN - 1) &amp; ~(size_t)(ALIGN - 1);
+}
+
+static header *next_block(header *h) {
+    unsigned char *p = (unsigned char *)h + HDR + h-&gt;size;
+    return p &lt; heap + HEAP_SIZE ? (header *)p : NULL;
+}
+
+static void init_heap(void) {
+    header *h = (header *)heap;
+    h-&gt;size = HEAP_SIZE - HDR;
+    h-&gt;free = 1;
+    initialised = 1;
+}
+
+void *my_malloc(size_t n) {
+    if (!initialised)
+        init_heap();
+    if (n == 0 || n &gt; HEAP_SIZE)
+        return NULL;
+    n = align_up(n);
+    for (header *h = (header *)heap; h != NULL; h = next_block(h)) {
+        if (!h-&gt;free || h-&gt;size &lt; n)
+            continue;
+        if (h-&gt;size &gt;= n + HDR + ALIGN) {
+            header *rest = (header *)((unsigned char *)h + HDR + n);
+            rest-&gt;size = h-&gt;size - n - HDR;
+            rest-&gt;free = 1;
+            h-&gt;size = n;
+        }
+        h-&gt;free = 0;
+        return (unsigned char *)h + HDR;
+    }
+    return NULL;
+}
+
+static void coalesce(void) {
+    for (header *h = (header *)heap; h != NULL; h = next_block(h)) {
+        header *n;
+        while (h-&gt;free &amp;&amp; (n = next_block(h)) != NULL &amp;&amp; n-&gt;free)
+            h-&gt;size += HDR + n-&gt;size;
+    }
+}
+
+void my_free(void *p) {
+    if (p == NULL)
+        return;
+    header *h = (header *)((unsigned char *)p - HDR);
+    h-&gt;free = 1;
+    coalesce();
+}
+
+static void heap_dump(const char *title) {
+    size_t used = 0, free_b = 0;
+    int blocks = 0;
+    printf(&quot;%s:&quot;, title);
+    for (header *h = (header *)heap; h != NULL; h = next_block(h)) {
+        printf(&quot; [%s %zu]&quot;, h-&gt;free ? &quot;free&quot; : &quot;USED&quot;, h-&gt;size);
+        if (h-&gt;free) free_b += h-&gt;size; else used += h-&gt;size;
+        blocks++;
+    }
+    printf(&quot;\n  %d blocks, %zu used, %zu free, %zu headers -&gt; total %zu\n&quot;,
+           blocks, used, free_b, (size_t)blocks * HDR, used + free_b + (size_t)blocks * HDR);
+}
+
+int main(void) {
+    char *a = my_malloc(100);
+    int *b = my_malloc(10 * sizeof *b);
+    double *c = my_malloc(3 * sizeof *c);
+    strcpy(a, &quot;hello allocator&quot;);
+    for (int i = 0; i &lt; 10; i++) b[i] = i * i;
+    c[2] = 2.5;
+    heap_dump(&quot;after 3 mallocs&quot;);
+    my_free(b);
+    heap_dump(&quot;after free(b)&quot;);
+    int *d = my_malloc(16);
+    printf(&quot;  d reuses b&#x27;s block: %s\n&quot;, (void *)d == (void *)b ? &quot;yes&quot; : &quot;no&quot;);
+    my_free(a);
+    my_free(c);
+    my_free(d);
+    heap_dump(&quot;after freeing all&quot;);
+
+    void *ptrs[200] = {0};
+    unsigned seed = 12345;
+    for (int round = 0; round &lt; 5000; round++) {
+        seed = seed * 1103515245u + 12345u;
+        int k = (int)((seed &gt;&gt; 16) % 200);
+        if (ptrs[k]) {
+            my_free(ptrs[k]);
+            ptrs[k] = NULL;
+        } else {
+            ptrs[k] = my_malloc(1 + (seed &gt;&gt; 8) % 300);
+        }
+    }
+    for (int k = 0; k &lt; 200; k++)
+        my_free(ptrs[k]);
+    heap_dump(&quot;after 5000 random operations, all freed&quot;);
+    printf(&quot;  %s\n&quot;, a &amp;&amp; b &amp;&amp; c ? &quot;allocator OK&quot; : &quot;allocation failed&quot;);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L5–L6</strong> A 64 KiB arena, and 16-byte alignment (what glibc guarantees on x86-64).</li>
+<li><strong>L8–L11</strong> The block header: the payload size and a free flag.</li>
+<li><strong>L13</strong> <code>HDR</code> is the header size rounded up to 16, so that payloads stay aligned.</li>
+<li><strong>L15–L16</strong> The heap itself is a static array, aligned with C11 <code>_Alignas</code>, plus a lazy-initialisation flag.</li>
+<li><strong>L18–L20</strong> Round a request up to a multiple of 16 (the same bit trick as the arena).</li>
+<li><strong>L22–L25</strong> Blocks are laid out back to back, so the next header lives right after this block's payload. Returning NULL at the end of the arena terminates every walk.</li>
+<li><strong>L27–L32</strong> Initially the whole arena is one free block.</li>
+<li><strong>L34–L39</strong> Lazy initialisation, rejecting zero-sized and absurd requests, then align the size.</li>
+<li><strong>L40–L42</strong> First fit: walk all blocks and skip those that are used or too small.</li>
+<li><strong>L43–L48</strong> Split if the remainder can hold a new header plus a minimum payload: carve a new free block right after the first <code>n</code> bytes, and shrink this block to exactly <code>n</code>.</li>
+<li><strong>L49–L50</strong> Mark the block used and return the address <strong>after</strong> the header.</li>
+<li><strong>L55–L61</strong> <code>coalesce</code> merges every run of adjacent free blocks: while this block and the next are both free, absorb the next one (its header and payload) into this one. It is a whole-heap pass for clarity. Real allocators keep boundary tags to merge in O(1).</li>
+<li><strong>L63–L69</strong> <code>my_free</code> steps back from the payload pointer to the header (exactly why you must pass the original pointer), marks the block free and coalesces.</li>
+<li><strong>L71–L83</strong> <code>heap_dump</code> prints the block map and checks the <strong>accounting invariant</strong>: payloads + headers = the size of the arena.</li>
+<li><strong>L86–L91</strong> Allocate three objects of different types and use them, to prove that the memory is usable and correctly aligned for <code>double</code>.</li>
+<li><strong>L92–L95</strong> Free the middle block. The dump shows a hole. A 16-byte request then reuses it (first fit).</li>
+<li><strong>L96–L99</strong> Free everything. After coalescing, the heap is a single free block again.</li>
+<li><strong>L101–L112</strong> A <strong>stress test</strong>: 5000 random allocate/free operations over 200 slots, driven by a tiny linear congruential generator so that runs are reproducible. Then free everything. The final dump showing one free block and a correct total demonstrates that splitting and coalescing never lose or double-count memory.</li>
+<li><strong>L113–L114</strong> The earlier pointers were valid. (In a real allocator test you would also run with ASan, but ASan cannot see inside a custom allocator unless it is annotated.)</li>
+</ul></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="09-dynamic-memory">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="08-strings.html">← 08. Strings: Characters, Terminators and Text Processing</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/memviz.js" defer></script>
+<script src="../assets/widgets.js" defer></script>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>
