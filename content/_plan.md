@@ -1,21 +1,22 @@
 ## Study plan and how the course is weighted
 
-The course runs to about **200 hours** and is deliberately **unequal**. C is the language of memory, so the heaviest weight goes to what makes C programmers effective and safe: **how data is laid out in memory, pointers, the heap and ownership, data structures built by hand, undefined behaviour and performance**. Part II (memory and pointers) and Part III (real programs) together make up nearly two thirds of the course.
+The course runs to about **240 hours** and is deliberately **unequal**. C is the language of memory, so the heaviest weight goes to what makes C programmers effective and safe: **how data is laid out in memory, pointers, the heap and ownership, data structures built by hand, undefined behaviour and performance**. Part II (memory and pointers) and Part III (real programs) together make up more than half of the course.
 
 | Part | Modules | Level | Hours | Share |
 |---|---|---|---|---|
-| I · Foundations | 01–05 | Beginner | 38 h | 19% |
-| II · Memory and Pointers ★ | 06–11 | Intermediate | 56 h | 28% |
-| III · Building Real Programs ★ | 12–18 | Advanced | 70 h | 35% |
-| IV · Systems and Expert | 19–21 | Expert | 36 h | 18% |
+| I · Foundations | 01–05 | Beginner | 38 h | 16% |
+| II · Memory and Pointers ★ | 06–11 | Intermediate | 56 h | 23% |
+| III · Building Real Programs ★ | 12–18 | Advanced | 70 h | 29% |
+| IV · Systems and Expert | 19–21 | Expert | 36 h | 15% |
+| V · Professional C | 22–25 | Expert | 40 h | 17% |
 
 **Choose a pace**
 
 | Pace | Daily time | Finishes in | Suggested rhythm |
 |---|---|---|---|
-| Steady | 1 h/day | about 7 months | one section a day, the module project at the weekend |
-| Focused | 2 h/day | about 14 weeks | one module per 4–5 days |
-| Intensive | 5 h/day | about 6 weeks | one module per 2 days, project included |
+| Steady | 1 h/day | about 8 months | one section a day, the module project at the weekend |
+| Focused | 2 h/day | about 17 weeks | one module per 4–5 days |
+| Intensive | 5 h/day | about 7 weeks | one module per 2 days, project included |
 
 **The method that works**
 
@@ -28,4 +29,4 @@ The course runs to about **200 hours** and is deliberately **unequal**. C is the
 7. **Compile locally too.** Install GCC or Clang and use `-std=c17 -Wall -Wextra -g -fsanitize=address,undefined` for everything you write.
 8. **Spaced repetition:** once a week, do 20 questions in the [Practice Arena](arena.html), drawn from your review deck.
 
-**Prerequisites:** none for Part I. Some comfort with another programming language helps but isn't required. Parts III and IV assume Parts I and II; Module 20 needs Linux or macOS (or WSL on Windows) to run everything locally.
+**Prerequisites:** none for Part I. Some comfort with another programming language helps but isn't required. Parts III–V assume Parts I and II; Module 20 needs Linux or macOS (or WSL on Windows) to run everything locally.

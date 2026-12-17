@@ -744,7 +744,7 @@ It must detect:
 :::figure The layout of one guardmalloc block. The caller only ever sees the payload pointer; header and guards surround it
 <svg class="dg" viewBox="0 0 680 120" width="680" role="img">
 <g class="mono sm">
-<rect class="boxw" x="20" y="30" width="210" height="44"/><text x="125" y="50" text-anchor="middle">header</text><text x="125" y="66" text-anchor="middle" class="t-mut">magic, size, file, line, next, prev</text>
+<rect class="boxw" x="20" y="30" width="210" height="44"/><text x="125" y="50" text-anchor="middle">header</text><text x="125" y="66" text-anchor="middle" class="t-mut">magic, size, file, line…</text>
 <rect class="boxr" x="230" y="30" width="80" height="44"/><text x="270" y="56" text-anchor="middle">FD×8</text>
 <rect class="boxg" x="310" y="30" width="200" height="44"/><text x="410" y="56" text-anchor="middle">payload (n bytes)</text>
 <rect class="boxr" x="510" y="30" width="80" height="44"/><text x="550" y="56" text-anchor="middle">FD×8</text>

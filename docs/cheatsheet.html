@@ -356,6 +356,119 @@ atomic_fetch_add(&amp;counter, 1);                   /* &lt;stdatomic.h&gt; */</
 <td>map a file or anonymous memory</td>
 </tr>
 </tbody>
+</table>
+<h2>Debugging and tooling (<a href="modules/22-debugging-and-tooling.html">Module 22</a>)</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gdb ./prog</code> → <code>break f</code>, <code>run</code>, <code>bt</code>, <code>p x</code>, <code>next</code>, <code>step</code>, <code>finish</code></td>
+<td>breakpoints, backtrace, inspect, step over / into / out</td>
+</tr>
+<tr>
+<td><code>watch x</code></td>
+<td>stop whenever <code>x</code> changes</td>
+</tr>
+<tr>
+<td><code>valgrind --leak-check=full ./prog</code></td>
+<td>leaks and invalid accesses, no recompile needed</td>
+</tr>
+<tr>
+<td><code>perf record -g ./prog</code> then <code>perf report</code></td>
+<td>where the time goes, with call graphs</td>
+</tr>
+<tr>
+<td><code>cmake -S . -B build &amp;&amp; cmake --build build</code></td>
+<td>configure and build out of tree</td>
+</tr>
+</tbody>
+</table>
+<h2>Linking (<a href="modules/23-linking-libraries-abi.html">Module 23</a>)</h2>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nm -C file.o</code></td>
+<td>list symbols: <code>T</code> defined, <code>U</code> undefined, <code>t</code> static</td>
+</tr>
+<tr>
+<td><code>ldd ./prog</code></td>
+<td>which shared libraries a program loads</td>
+</tr>
+<tr>
+<td><code>readelf -h -S file</code> / <code>objdump -d file</code></td>
+<td>ELF header and sections / disassembly</td>
+</tr>
+<tr>
+<td><code>ar rcs libx.a a.o b.o</code></td>
+<td>build a static library</td>
+</tr>
+<tr>
+<td><code>gcc -shared -fPIC -o libx.so x.c</code></td>
+<td>build a shared library</td>
+</tr>
+<tr>
+<td><code>dlopen</code> / <code>dlsym</code> / <code>dlclose</code></td>
+<td>load a library and look up a symbol at run time</td>
+</tr>
+</tbody>
+</table>
+<h2>Sockets (<a href="modules/24-network-programming.html">Module 24</a>)</h2>
+<table>
+<thead>
+<tr>
+<th>Server</th>
+<th>Client</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>socket</code> → <code>bind</code> → <code>listen</code> → <code>accept</code> → <code>recv</code>/<code>send</code> → <code>close</code></td>
+<td><code>socket</code> → <code>connect</code> → <code>send</code>/<code>recv</code> → <code>close</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>send</code> and <code>recv</code> may transfer fewer bytes than asked — always loop. Use <code>htons</code>/<code>ntohl</code> for byte order and <code>poll</code> to wait on many sockets.</p>
+<h2>C in practice (<a href="modules/25-c-in-practice.html">Module 25</a>)</h2>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>va_start</code> / <code>va_arg(ap, T)</code> / <code>va_end</code> / <code>va_copy</code></td>
+<td><code>char</code>/<code>short</code> arrive as <code>int</code>, <code>float</code> as <code>double</code></td>
+</tr>
+<tr>
+<td><code>setjmp</code> / <code>longjmp</code></td>
+<td>locals changed after <code>setjmp</code> must be <code>volatile</code>; skipped frames don't clean up</td>
+</tr>
+<tr>
+<td>UTF-8</td>
+<td>1–4 bytes; continuation bytes are <code>10xxxxxx</code>; <code>strlen</code> counts bytes</td>
+</tr>
+<tr>
+<td><code>_Generic(x, int: f, double: g)(x)</code></td>
+<td>compile-time dispatch on type</td>
+</tr>
+<tr>
+<td><code>volatile uint32_t *reg</code></td>
+<td>every hardware register access really happens</td>
+</tr>
+</tbody>
 </table></article></main>
 </div>
 <div id="toast" class="toast" hidden></div>

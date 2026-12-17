@@ -1,6 +1,6 @@
 # C Mastery: from first program to systems programming
 
-An exhaustive, interactive, open C course in **21 modules (~200 hours)**. It takes you from `hello, world` to memory layout, pointers, the heap, hand-built data structures, undefined behaviour and security, performance engineering, threads, POSIX systems programming — and finally a complete bytecode language implementation.
+An exhaustive, interactive, open C course in **25 modules (~240 hours)**. It takes you from `hello, world` to memory layout, pointers, the heap, hand-built data structures, undefined behaviour and security, performance engineering, threads, POSIX systems programming — a complete bytecode language implementation — and then professional practice: debugging and profiling tools, linking and the ABI, network programming, Unicode, modern C23 and embedded C.
 
 **▶ Open the course website: https://gokaran-shukla.github.io/c-course/**
 
@@ -14,13 +14,14 @@ An exhaustive, interactive, open C course in **21 modules (~200 hours)**. It tak
     - two's-complement bits, IEEE-754 floats, endianness, pointer arithmetic, struct padding, ASCII and bitwise operators;
     - a sorting visualiser, binary search and growth rates;
     - an edit-distance DP table, a cache simulator and Amdahl's law.
-- **A quiz after every concept** (240 questions, single-answer and multiple-answer), each with an explanation.
-- **120 auto-graded coding exercises — one per concept.** Write C in the browser, press ▶ Run tests, and see exactly which checks pass. Every exercise is followed by a **full line-by-line explanation** of the solution.
+- **A quiz after every concept** (280 questions, single-answer and multiple-answer), each with an explanation.
+- **140 auto-graded coding exercises — one per concept.** Write C in the browser, press ▶ Run tests, and see exactly which checks pass. Every exercise is followed by a **full line-by-line explanation** of the solution.
 - **An ambitious project after every module**, with a complete solution explained line by line. The projects include:
   - an allocator stress tester, a JSON value printer, a ring-buffer logger library;
   - a line editor with undo and a Dijkstra route planner;
   - a sorting lab, a fuzz-tested config parser and a box-blur optimisation;
-  - a thread pool rendering the Mandelbrot set, a Unix shell, and a bytecode language with a VM.
+  - a thread pool rendering the Mandelbrot set, a Unix shell, and a bytecode language with a VM;
+  - a guard-byte debugging allocator, a mini readelf, a poll-based HTTP server and a printf implementation.
 - **Practice Arena:** random exams drawn from the whole course, plus a personal review deck of the questions you got wrong.
 - **Progress tracking** (stored locally), full-text search, dark mode, keyboard shortcuts (`/` to search, `n`/`p` for the next or previous module), and print-friendly pages.
 - **Everything is verified:** `tools/check.py` compiles and runs every example with sanitizers, checks that every exercise's solution passes and every starter fails, and validates every line reference in the explanations.
@@ -50,6 +51,10 @@ An exhaustive, interactive, open C course in **21 modules (~200 hours)**. It tak
 | 19 | Concurrency with Threads and Atomics | IV · Systems and Expert |
 | 20 | Systems Programming with POSIX | IV |
 | 21 | ★ Capstone: Building a Programming Language | IV |
+| 22 | Debugging, Profiling and Build Tooling | V · Professional C |
+| 23 | Linking, Libraries and the ABI | V |
+| 24 | Network Programming with Sockets | V |
+| 25 | C in Practice: Variadics, Non-local Jumps, Unicode, Modern C and Embedded | V |
 
 ## Repository layout
 
