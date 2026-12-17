@@ -59,7 +59,10 @@ def parse_frontmatter(text: str) -> tuple[dict, str]:
         for line in fm.strip().splitlines():
             if ":" in line:
                 k, v = line.split(":", 1)
-                meta[k.strip()] = v.strip()
+                v = v.strip()
+                if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+                    v = v[1:-1]
+                meta[k.strip()] = v
         return meta, body
     return meta, text
 
