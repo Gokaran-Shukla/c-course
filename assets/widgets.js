@@ -1,4 +1,4 @@
-/* C Mastery – interactive widgets: intbits, floatbits, endian, ptrarith, structpad, ascii, bitops, sortviz, bsearch, bigo, editdist. */
+/* C Mastery – interactive widgets: intbits, floatbits, endian, ptrarith, structpad, ascii, bitops, sortviz, bsearch, bigo, editdist, cachesim. */
 (function () {
   "use strict";
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -396,6 +396,55 @@
     el.querySelector(".ed-reset").onclick = init;
     el.querySelectorAll("input").forEach((i) => (i.oninput = init));
     init();
+  };
+
+
+  /* -------------------------------------------- cache simulator for 2D traversal */
+  W.cachesim = (el, a) => {
+    const R = +(a.rows || 8), C = +(a.cols || 16);
+    el.innerHTML = `<div class="w-head"><span class="w-tag">Widget</span><b>Cache simulator: traversal order vs. cache hits</b></div>
+      <div class="w-row">order <select class="cs-ord"><option value="row">row by row: a[i][j], j inner</option><option value="col">column by column: a[i][j], i inner</option><option value="blk">blocked 4×4 tiles</option></select>
+      cache line <select class="cs-line"><option value="4">16 B (4 ints)</option><option value="8">32 B (8 ints)</option><option value="16" selected>64 B (16 ints)</option></select>
+      cache holds <select class="cs-cap"><option>2</option><option selected>4</option><option>8</option></select> lines (LRU)</div>
+      <div class="w-row"><button class="cbtn cs-reset">⏮</button><button class="cbtn cs-step">Step ▶</button><button class="cbtn cs-play">▶ Play</button><button class="cbtn cs-all">Run all</button> <span class="cs-stat small"></span></div>
+      <div class="cs-grid" style="grid-template-columns:repeat(${C},1fr)"></div>
+      <div class="cs-cache small"></div>
+      <p class="muted small">int a[${R}][${C}] in row-major order: each tint band is one cache line. A <b class="t-bad">miss</b> loads the whole line from memory (~100 ns); later accesses to the same line are <b class="t-good">hits</b> (~1 ns) — until the line is evicted.</p>`;
+    let order = [], k = 0, cache = [], hits = 0, misses = 0, state = [], timer = null;
+    const grid = el.querySelector(".cs-grid"), stat = el.querySelector(".cs-stat"), cv = el.querySelector(".cs-cache");
+    const L = () => +el.querySelector(".cs-line").value, CAP = () => +el.querySelector(".cs-cap").value;
+    function build() {
+      const o = el.querySelector(".cs-ord").value; order = [];
+      if (o === "row") { for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) order.push(i * C + j); }
+      else if (o === "col") { for (let j = 0; j < C; j++) for (let i = 0; i < R; i++) order.push(i * C + j); }
+      else { for (let bi = 0; bi < R; bi += 4) for (let bj = 0; bj < C; bj += 4) for (let i = bi; i < bi + 4; i++) for (let j = bj; j < bj + 4; j++) order.push(i * C + j); }
+      k = 0; cache = []; hits = 0; misses = 0; state = new Array(R * C).fill(""); draw(-1);
+    }
+    function access() {
+      if (k >= order.length) { stop(); return; }
+      const idx = order[k++], line = Math.floor(idx / L()), pos = cache.indexOf(line);
+      if (pos >= 0) { hits++; cache.splice(pos, 1); cache.push(line); state[idx] = "hit"; }
+      else { misses++; cache.push(line); if (cache.length > CAP()) cache.shift(); state[idx] = "miss"; }
+      draw(idx);
+    }
+    function draw(cur) {
+      let h = "";
+      for (let idx = 0; idx < R * C; idx++) {
+        const line = Math.floor(idx / L()), cached = cache.includes(line);
+        h += `<div class="cs-c b${line % 2} ${state[idx]} ${cached ? "in" : ""} ${idx === cur ? "cur" : ""}" title="a[${Math.floor(idx / C)}][${idx % C}] · line ${line}"></div>`;
+      }
+      grid.innerHTML = h;
+      const tot = hits + misses;
+      stat.innerHTML = `accesses ${tot}/${order.length} · <b class="t-good">hits ${hits}</b> · <b class="t-bad">misses ${misses}</b>${tot ? ` · hit rate ${(100 * hits / tot).toFixed(0)}%` : ""}`;
+      cv.innerHTML = "cache (most recently used last): " + (cache.length ? cache.map((l) => `<span class="cs-line">line ${l}: a[${Math.floor(l * L() / C)}][${(l * L()) % C}…${(l * L()) % C + L() - 1}]</span>`).join(" ") : "<i>empty</i>");
+    }
+    function stop() { if (timer) clearInterval(timer); timer = null; el.querySelector(".cs-play").textContent = "▶ Play"; }
+    el.querySelector(".cs-step").onclick = () => { stop(); access(); };
+    el.querySelector(".cs-play").onclick = () => { if (timer) { stop(); return; } if (k >= order.length) build(); el.querySelector(".cs-play").textContent = "⏸ Pause"; timer = setInterval(access, 70); };
+    el.querySelector(".cs-all").onclick = () => { stop(); while (k < order.length) access(); };
+    el.querySelector(".cs-reset").onclick = () => { stop(); build(); };
+    el.querySelectorAll("select").forEach((x) => (x.onchange = () => { stop(); build(); }));
+    build();
   };
 
   function init() {
