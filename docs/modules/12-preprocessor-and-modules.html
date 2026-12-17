@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Preprocessor, Multi-File Programs and Build Tools · C Mastery</title>
+<meta name="claude:search" content="An interactive C programming course from beginner to systems level, with tutorials, diagrams and step-by-step memory visualizations, single- and multiple-answer quizzes and an auto-graded exercise for every concept, and an ambitious project after every module, all with line-by-line solutions. Readers compile and run C in the browser. Similar to an online textbook or tutorial site.">
+<meta name="description" content="Learn C from the bits up: memory, pointers, data structures and systems programming">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232856b6'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>C</text></svg>">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">C</span> <span>C Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-how-c-works.html" data-mod="01-how-c-works"><span class="mnum">1</span><span class="mtitle">How C Works: From Source Code to a Running Program</span><span class="mprog" data-mod="01-how-c-works"></span></a></li><li class=""><a href="../modules/02-types-and-data.html" data-mod="02-types-and-data"><span class="mnum">2</span><span class="mtitle">Data in Memory: Integers, Floating Point and Characters</span><span class="mprog" data-mod="02-types-and-data"></span></a></li><li class=""><a href="../modules/03-operators-and-expressions.html" data-mod="03-operators-and-expressions"><span class="mnum">3</span><span class="mtitle">Operators, Expressions and Bit Manipulation</span><span class="mprog" data-mod="03-operators-and-expressions"></span></a></li><li class=""><a href="../modules/04-control-flow.html" data-mod="04-control-flow"><span class="mnum">4</span><span class="mtitle">Control Flow: Decisions and Loops</span><span class="mprog" data-mod="04-control-flow"></span></a></li><li class=""><a href="../modules/05-functions-and-the-stack.html" data-mod="05-functions-and-the-stack"><span class="mnum">5</span><span class="mtitle">Functions and the Call Stack</span><span class="mprog" data-mod="05-functions-and-the-stack"></span></a></li><li class="side-part">Part II · Memory and Pointers</li><li class=""><a href="../modules/06-arrays.html" data-mod="06-arrays"><span class="mnum">6</span><span class="mtitle">Arrays: Contiguous Memory</span><span class="mprog" data-mod="06-arrays"></span></a></li><li class=""><a href="../modules/07-pointers.html" data-mod="07-pointers"><span class="mnum">7</span><span class="mtitle">Pointers: Addresses You Can Hold</span><span class="mprog" data-mod="07-pointers"></span></a></li><li class=""><a href="../modules/08-strings.html" data-mod="08-strings"><span class="mnum">8</span><span class="mtitle">Strings: Characters, Terminators and Text Processing</span><span class="mprog" data-mod="08-strings"></span></a></li><li class=""><a href="../modules/09-dynamic-memory.html" data-mod="09-dynamic-memory"><span class="mnum">9</span><span class="mtitle">Dynamic Memory: The Heap, Ownership and Leaks</span><span class="mprog" data-mod="09-dynamic-memory"></span></a></li><li class=""><a href="../modules/10-structs-unions-enums.html" data-mod="10-structs-unions-enums"><span class="mnum">10</span><span class="mtitle">Structs, Unions and Enums: Building Your Own Types</span><span class="mprog" data-mod="10-structs-unions-enums"></span></a></li><li class=""><a href="../modules/11-advanced-pointers.html" data-mod="11-advanced-pointers"><span class="mnum">11</span><span class="mtitle">Advanced Pointers: Function Pointers, void * and Multi-level Indirection</span><span class="mprog" data-mod="11-advanced-pointers"></span></a></li><li class="side-part">Part III · Building Real Programs</li><li class="active"><a href="../modules/12-preprocessor-and-modules.html" data-mod="12-preprocessor-and-modules"><span class="mnum">12</span><span class="mtitle">The Preprocessor, Multi-File Programs and Build Tools</span><span class="mprog" data-mod="12-preprocessor-and-modules"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="12-preprocessor-and-modules">
+  <div class="module-hero">
+    <div class="kicker">Module 12 <span class="pill focus">★★ Essential</span><span class="pill">⏱ 8 h</span><span class="pill">10 quizzes</span><span class="pill">5 exercises</span><span class="pill">0 memory diagrams</span></div>
+    <h1>The Preprocessor, Multi-File Programs and Build Tools</h1>
+    <p class="lede">How the preprocessor transforms source text; object-like and function-like macros and their pitfalls (precedence, double evaluation, do-while(0)); static inline functions as safer macros; stringification, token pasting and X-macros; conditional compilation, include guards and assert; splitting programs into headers and source files; linkage (extern/static) and the one-definition rule; opaque types for information hiding; Makefiles and libraries; variadic functions. Project: a reusable logging + ring-buffer library with a proper header/implementation split.</p>
+    <div class="mod-score" data-mod="12-preprocessor-and-modules"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#12-1-what-the-preprocessor-does">12.1 What the preprocessor does</a></li><li><a href="#12-2-function-like-macros-the-pitfalls">12.2 Function-like macros: the pitfalls</a></li><li><a href="#12-3-stringification-token-pasting-x-macros-and-conditional-compilation">12.3 Stringification, token pasting, X-macros and conditional compilation</a></li><li><a href="#12-4-multi-file-programs-headers-linkage-and-the-one-definition-rule">12.4 Multi-file programs: headers, linkage and the one-definition rule</a></li><li><a href="#12-5-build-tools-libraries-and-variadic-functions">12.5 Build tools, libraries and variadic functions</a></li><li><a href="#module-project-a-reusable-logging-ring-buffer-library">Module project: a reusable logging + ring-buffer library</a></li></ol></details>
+  <p>Real C programs are many files compiled separately and linked together. Before the compiler even sees each file, the <strong>preprocessor</strong> rewrites it: it pastes in headers, expands macros and selects code with <code>#if</code>. This module covers both: how to use (and not abuse) the preprocessor, and how to organise a program into modules with clean interfaces.</p>
+<h2 id="12-1-what-the-preprocessor-does"><a class="anchor" href="#12-1-what-the-preprocessor-does">#</a>12.1 What the preprocessor does</h2>
+<p>The preprocessor is a <strong>text substitution</strong> pass that runs before compilation (Module 01, stage 1). Its directives start with <code>#</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Directive</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#include &lt;file&gt;</code> / <code>"file"</code></td>
+<td>paste a file's contents (<code>&lt;&gt;</code> searches system paths, <code>""</code> searches the current directory first)</td>
+</tr>
+<tr>
+<td><code>#define NAME value</code></td>
+<td>object-like macro: replace NAME with value</td>
+</tr>
+<tr>
+<td><code>#define F(x) expr</code></td>
+<td>function-like macro, with textual parameter substitution</td>
+</tr>
+<tr>
+<td><code>#undef NAME</code></td>
+<td>forget a macro</td>
+</tr>
+<tr>
+<td><code>#if</code> / <code>#ifdef</code> / <code>#ifndef</code> / <code>#elif</code> / <code>#else</code> / <code>#endif</code></td>
+<td>conditional compilation</td>
+</tr>
+<tr>
+<td><code>#error "msg"</code>, <code>#pragma</code></td>
+<td>stop the build with a message; compiler-specific hints</td>
+</tr>
+</tbody>
+</table>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define BUFFER_SIZE 256</span>
+</span><span class="ln"><span class="cp">#define PI 3.14159265358979</span>
+</span><span class="ln"><span class="cp">#define GREETING "hello from the preprocessor"</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="n">BUFFER_SIZE</span><span class="p">];</span><span class="w">                    </span><span class="cm">/* becomes char buf[256]; */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">snprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"%s, pi ~ %.5f"</span><span class="p">,</span><span class="w"> </span><span class="n">GREETING</span><span class="p">,</span><span class="w"> </span><span class="n">PI</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">puts</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"compiled on %s at %s, line %d of %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">__DATE__</span><span class="p">,</span><span class="w"> </span><span class="n">__TIME__</span><span class="p">,</span><span class="w"> </span><span class="n">__LINE__</span><span class="p">,</span><span class="w"> </span><span class="n">__FILE__</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"this function is %s, C standard %ldL</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">__func__</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="p">)</span><span class="n">__STDC_VERSION__</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+#define BUFFER_SIZE 256
+#define PI 3.14159265358979
+#define GREETING &quot;hello from the preprocessor&quot;
+
+int main(void) {
+    char buf[BUFFER_SIZE];                    /* becomes char buf[256]; */
+    snprintf(buf, sizeof buf, &quot;%s, pi ~ %.5f&quot;, GREETING, PI);
+    puts(buf);
+    printf(&quot;compiled on %s at %s, line %d of %s\n&quot;, __DATE__, __TIME__, __LINE__, __FILE__);
+    printf(&quot;this function is %s, C standard %ldL\n&quot;, __func__, (long)__STDC_VERSION__);
+    return 0;
+}</textarea></div>
+<p>Macros are not variables: they have no type, no scope (a macro is visible from its <code>#define</code> to the end of the file) and no address. For constants, also consider <strong><code>enum { BUFFER_SIZE = 256 };</code></strong> (a real integer constant that shows up in debuggers) or <strong><code>static const double pi = 3.14159…;</code></strong> (typed).</p>
+<div class="quiz" data-qid="12-preprocessor-and-modules-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>When are macros expanded?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q1"><span class="opt-text">At run time, when the line executes</span></label><label class="opt" data-correct="1"><input type="radio" name="12-preprocessor-and-modules-q1"><span class="opt-text">Before compilation, by textual substitution</span></label><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q1"><span class="opt-text">At link time</span></label><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q1"><span class="opt-text">When the program is loaded</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>gcc -E file.c</code> shows the source after preprocessing: no macros left, all headers inlined.</p></div></div>
+<div class="quiz" data-qid="12-preprocessor-and-modules-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>#define SIZE 100</code> are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q2"><span class="opt-text">Every later occurrence of the token <code>SIZE</code> is replaced with <code>100</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-preprocessor-and-modules-q2"><span class="opt-text"><code>&amp;SIZE</code> is the address of the constant</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q2"><span class="opt-text">It doesn't respect block scope</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q2"><span class="opt-text"><code>enum { SIZE = 100 };</code> is a typed alternative for integer constants</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A macro has no address because it doesn't exist after preprocessing.</p></div></div>
+<div class="exercise" data-eid="12-preprocessor-and-modules-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Array length and clamp macros</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Define two macros: <code>ARRAY_LEN(a)</code>, the number of elements of a true array, and <code>CLAMP(x, lo, hi)</code>, which evaluates to x limited to [lo, hi]. Parenthesise every parameter use <strong>and</strong> the whole expansion, so that expressions like <code>CLAMP(v + 1, 0, 10) * 2</code> and <code>ARRAY_LEN(arr) - 1</code> work.</p></div><textarea class="ex-starter" hidden>#define ARRAY_LEN(a) sizeof a / sizeof a[0]
+#define CLAMP(x, lo, hi) x &lt; lo ? lo : x &gt; hi ? hi : x</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int arr[7];
+    double ds[3];
+    CHECK_INT(ARRAY_LEN(arr), 7);
+    CHECK_INT(ARRAY_LEN(ds), 3);
+    CHECK_INT(ARRAY_LEN(arr) - 1, 6);
+    CHECK_INT(100 / ARRAY_LEN(arr), 14);
+    int v = 12;
+    CHECK_INT(CLAMP(v + 1, 0, 10) * 2, 20);
+    CHECK_INT(CLAMP(-5, 0, 10), 0);
+    CHECK_INT(CLAMP(3 &amp; 1, 0, 10), 1);
+    (void)arr; (void)ds;
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(ARRAY_LEN(arr), 7);</code></li><li><code>CHECK_INT(ARRAY_LEN(ds), 3);</code></li><li><code>CHECK_INT(ARRAY_LEN(arr) - 1, 6);</code></li><li><code>CHECK_INT(100 / ARRAY_LEN(arr), 14);</code></li><li><code>CHECK_INT(CLAMP(v + 1, 0, 10) * 2, 20);</code></li><li><code>CHECK_INT(CLAMP(-5, 0, 10), 0);</code></li><li><code>CHECK_INT(CLAMP(3 &amp; 1, 0, 10), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">arr</span><span class="p">[</span><span class="mi">7</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">ds</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">ARRAY_LEN</span><span class="p">(</span><span class="n">arr</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">ARRAY_LEN</span><span class="p">(</span><span class="n">ds</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">ARRAY_LEN</span><span class="p">(</span><span class="n">arr</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="mi">100</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">ARRAY_LEN</span><span class="p">(</span><span class="n">arr</span><span class="p">),</span><span class="w"> </span><span class="mi">14</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">12</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">CLAMP</span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">CLAMP</span><span class="p">(</span><span class="mi">-5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">CLAMP</span><span class="p">(</span><span class="mi">3</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">arr</span><span class="p">;</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">ds</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int arr[7];
+    double ds[3];
+    CHECK_INT(ARRAY_LEN(arr), 7);
+    CHECK_INT(ARRAY_LEN(ds), 3);
+    CHECK_INT(ARRAY_LEN(arr) - 1, 6);
+    CHECK_INT(100 / ARRAY_LEN(arr), 14);
+    int v = 12;
+    CHECK_INT(CLAMP(v + 1, 0, 10) * 2, 20);
+    CHECK_INT(CLAMP(-5, 0, 10), 0);
+    CHECK_INT(CLAMP(3 &amp; 1, 0, 10), 1);
+    (void)arr; (void)ds;
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define ARRAY_LEN(a) (sizeof(a) / sizeof((a)[0]))</span>
+</span><span class="ln"><span class="cp">#define CLAMP(x, lo, hi) ((x) &lt; (lo) ? (lo) : (x) &gt; (hi) ? (hi) : (x))</span>
+</span></code></pre><textarea class="raw" hidden>#define ARRAY_LEN(a) (sizeof(a) / sizeof((a)[0]))
+#define CLAMP(x, lo, hi) ((x) &lt; (lo) ? (lo) : (x) &gt; (hi) ? (hi) : (x))</textarea></div><ul>
+<li><strong>L1</strong> Without the outer parentheses, <code>100 / ARRAY_LEN(arr)</code> would expand to <code>100 / sizeof arr / sizeof arr[0]</code>, which divides twice. <code>(a)[0]</code> parenthesises the argument too, so that expressions are indexed as a whole.</li>
+<li><strong>L2</strong> Every parameter is parenthesised (so <code>x</code> = <code>3 &amp; 1</code> isn't split apart by the higher-precedence <code>&lt;</code>), and so is the whole conditional expression (so <code>* 2</code> applies to the result, not to the last branch). The starter got <code>CLAMP(v + 1, 0, 10) * 2</code> wrong because the multiplication bound to the final <code>x</code>. Note that <code>x</code> appears several times in the expansion, so arguments with side effects would be evaluated more than once (§12.2).</li>
+</ul></div></details></div>
+<h2 id="12-2-function-like-macros-the-pitfalls"><a class="anchor" href="#12-2-function-like-macros-the-pitfalls">#</a>12.2 Function-like macros: the pitfalls</h2>
+<p>Macros substitute <strong>text</strong>, not values. Three classic traps:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define BAD_SQUARE(x) x * x</span>
+</span><span class="ln"><span class="cp">#define SQUARE(x) ((x) * (x))</span>
+</span><span class="ln"><span class="cp">#define MAX(a, b) ((a) &gt; (b) ? (a) : (b))</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kr">inline</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">max_int</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">b</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="cm">/* evaluates each argument once */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"BAD_SQUARE(1 + 2) = %d  (expands to 1 + 2 * 1 + 2)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">BAD_SQUARE</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"SQUARE(1 + 2)     = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">SQUARE</span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">m1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MAX</span><span class="p">(</span><span class="n">i</span><span class="o">++</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span><span class="w">            </span><span class="cm">/* i++ is evaluated TWICE: once in the test, once in the result */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">m2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">max_int</span><span class="p">(</span><span class="n">j</span><span class="o">++</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span><span class="w">        </span><span class="cm">/* the inline function evaluates j++ once */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"MAX(i++, 3) = %d, i = %d   |   max_int(j++, 3) = %d, j = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">m1</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">m2</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+#define BAD_SQUARE(x) x * x
+#define SQUARE(x) ((x) * (x))
+#define MAX(a, b) ((a) &gt; (b) ? (a) : (b))
+
+static inline int max_int(int a, int b) { return a &gt; b ? a : b; }   /* evaluates each argument once */
+
+int main(void) {
+    printf(&quot;BAD_SQUARE(1 + 2) = %d  (expands to 1 + 2 * 1 + 2)\n&quot;, BAD_SQUARE(1 + 2));
+    printf(&quot;SQUARE(1 + 2)     = %d\n&quot;, SQUARE(1 + 2));
+    int i = 5, j = 5;
+    int m1 = MAX(i++, 3);            /* i++ is evaluated TWICE: once in the test, once in the result */
+    int m2 = max_int(j++, 3);        /* the inline function evaluates j++ once */
+    printf(&quot;MAX(i++, 3) = %d, i = %d   |   max_int(j++, 3) = %d, j = %d\n&quot;, m1, i, m2, j);
+    return 0;
+}</textarea></div>
+<p>The third trap: a multi-statement macro used without braces in an <code>if</code>. The fix is the <strong><code>do { … } while (0)</code></strong> idiom, which turns the macro into a single statement that requires a semicolon:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define SWAP_BAD(a, b) int t = a; a = b; b = t</span>
+</span><span class="ln"><span class="cp">#define SWAP(T, a, b) do { T tmp_ = (a); (a) = (b); (b) = tmp_; } while (0)</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">y</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">SWAP</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">);</span><span class="w">             </span><span class="cm">/* SWAP_BAD here would only put its first statement inside the if */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span>
+</span><span class="ln"><span class="w">        </span><span class="n">puts</span><span class="p">(</span><span class="s">"already ordered"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"x = %d, y = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+#define SWAP_BAD(a, b) int t = a; a = b; b = t
+#define SWAP(T, a, b) do { T tmp_ = (a); (a) = (b); (b) = tmp_; } while (0)
+
+int main(void) {
+    int x = 1, y = 2;
+    if (x &lt; y)
+        SWAP(int, x, y);             /* SWAP_BAD here would only put its first statement inside the if */
+    else
+        puts(&quot;already ordered&quot;);
+    printf(&quot;x = %d, y = %d\n&quot;, x, y);
+    return 0;
+}</textarea></div>
+<aside class="callout tip"><div class="callout-title">Prefer static inline functions</div><p>A <code>static inline</code> function gives type checking, evaluates each argument exactly once, can be stepped through in a debugger, and the compiler inlines it just as efficiently. Keep macros for what functions <strong>can't</strong> do: generic code over types (<code>SWAP(T, …)</code>, C11 <code>_Generic</code>), stringification, conditional compilation, and <code>__FILE__</code>/<code>__LINE__</code> capture.</p></aside>
+<div class="quiz" data-qid="12-preprocessor-and-modules-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>#define DOUBLE(x) x + x</code>. What is <code>3 * DOUBLE(2)</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q3"><span class="opt-text">12</span></label><label class="opt" data-correct="1"><input type="radio" name="12-preprocessor-and-modules-q3"><span class="opt-text">8</span></label><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q3"><span class="opt-text">10</span></label><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q3"><span class="opt-text">6</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>It expands to <code>3 * 2 + 2</code> = 8. With <code>((x) + (x))</code> it would be 12.</p></div></div>
+<div class="quiz" data-qid="12-preprocessor-and-modules-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Why use <code>do { ... } while (0)</code> for multi-statement macros?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q4"><span class="opt-text">It makes the macro a single statement, so it works as the body of an unbraced <code>if</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q4"><span class="opt-text">It requires a trailing semicolon like a normal statement, so <code>if (c) M(); else …</code> parses correctly</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-preprocessor-and-modules-q4"><span class="opt-text">It makes the macro run in a loop</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-preprocessor-and-modules-q4"><span class="opt-text">It prevents double evaluation of the arguments</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The loop runs exactly once. Double evaluation is a separate problem.</p></div></div>
+<div class="exercise" data-eid="12-preprocessor-and-modules-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Generic swap and min macros</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Define <code>SWAP(T, a, b)</code> as a statement macro (using <code>do … while (0)</code>) that swaps two lvalues of type <code>T</code>, and <code>MIN3(a, b, c)</code> returning the smallest of three values. MIN3 may use a helper macro <code>MIN2</code>. Every use of <code>SWAP</code> must behave as one statement inside an unbraced <code>if</code>/<code>else</code>.</p></div><textarea class="ex-starter" hidden>#define SWAP(T, a, b) T t = a; a = b; b = t
+#define MIN3(a, b, c) a &lt; b ? a : b</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int x = 1, y = 2;
+    double d = 3.5, e = -1.0;
+    if (x &lt; y)
+        SWAP(int, x, y);
+    else
+        SWAP(int, x, x);
+    CHECK_INT(x, 2);  CHECK_INT(y, 1);
+    SWAP(double, d, e);
+    CHECK_DBL(d, -1.0, 0);  CHECK_DBL(e, 3.5, 0);
+    int arr[2] = {7, 9};
+    SWAP(int, arr[0], arr[1]);
+    CHECK(arr[0] == 9 &amp;&amp; arr[1] == 7);
+    CHECK_INT(MIN3(5, 2, 8), 2);
+    CHECK_INT(MIN3(1, 2, 3) * 10, 10);
+    CHECK_DBL(MIN3(2.5, 9.0, -0.5), -0.5, 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(x, 2);  CHECK_INT(y, 1);</code></li><li><code>CHECK_DBL(d, -1.0, 0);  CHECK_DBL(e, 3.5, 0);</code></li><li><code>CHECK(arr[0] == 9 &amp;&amp; arr[1] == 7);</code></li><li><code>CHECK_INT(MIN3(5, 2, 8), 2);</code></li><li><code>CHECK_INT(MIN3(1, 2, 3) * 10, 10);</code></li><li><code>CHECK_DBL(MIN3(2.5, 9.0, -0.5), -0.5, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">3.5</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-1.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">y</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">SWAP</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span>
+</span><span class="ln"><span class="w">        </span><span class="n">SWAP</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">SWAP</span><span class="p">(</span><span class="kt">double</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="mf">-1.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="mf">3.5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">arr</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">SWAP</span><span class="p">(</span><span class="kt">int</span><span class="p">,</span><span class="w"> </span><span class="n">arr</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">arr</span><span class="p">[</span><span class="mi">1</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">arr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">9</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">arr</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">MIN3</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">MIN3</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">MIN3</span><span class="p">(</span><span class="mf">2.5</span><span class="p">,</span><span class="w"> </span><span class="mf">9.0</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.5</span><span class="p">),</span><span class="w"> </span><span class="mf">-0.5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int x = 1, y = 2;
+    double d = 3.5, e = -1.0;
+    if (x &lt; y)
+        SWAP(int, x, y);
+    else
+        SWAP(int, x, x);
+    CHECK_INT(x, 2);  CHECK_INT(y, 1);
+    SWAP(double, d, e);
+    CHECK_DBL(d, -1.0, 0);  CHECK_DBL(e, 3.5, 0);
+    int arr[2] = {7, 9};
+    SWAP(int, arr[0], arr[1]);
+    CHECK(arr[0] == 9 &amp;&amp; arr[1] == 7);
+    CHECK_INT(MIN3(5, 2, 8), 2);
+    CHECK_INT(MIN3(1, 2, 3) * 10, 10);
+    CHECK_DBL(MIN3(2.5, 9.0, -0.5), -0.5, 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define SWAP(T, a, b) do { T swap_tmp_ = (a); (a) = (b); (b) = swap_tmp_; } while (0)</span>
+</span><span class="ln"><span class="cp">#define MIN2(a, b) ((a) &lt; (b) ? (a) : (b))</span>
+</span><span class="ln"><span class="cp">#define MIN3(a, b, c) MIN2(MIN2(a, b), c)</span>
+</span></code></pre><textarea class="raw" hidden>#define SWAP(T, a, b) do { T swap_tmp_ = (a); (a) = (b); (b) = swap_tmp_; } while (0)
+#define MIN2(a, b) ((a) &lt; (b) ? (a) : (b))
+#define MIN3(a, b, c) MIN2(MIN2(a, b), c)</textarea></div><ul>
+<li><strong>L1</strong> The braces create a scope for the temporary (named with a trailing underscore to avoid clashing with the caller's variables). The <code>do … while (0)</code> wrapper makes the whole thing one statement, so the <code>if</code>/<code>else</code> in the test parses correctly. That is exactly what the starter's bare statements broke. Passing the type <code>T</code> makes it work for any type, which a function in C can't do without <code>void *</code>.</li>
+<li><strong>L2</strong> A fully parenthesised two-way minimum.</li>
+<li><strong>L3</strong> Macros may use other macros: <code>MIN3</code> expands to nested <code>MIN2</code>s. The arguments may be evaluated more than once, so don't pass expressions with side effects.</li>
+</ul></div></details></div>
+<h2 id="12-3-stringification-token-pasting-x-macros-and-conditional-compilation"><a class="anchor" href="#12-3-stringification-token-pasting-x-macros-and-conditional-compilation">#</a>12.3 Stringification, token pasting, X-macros and conditional compilation</h2>
+<p>Two preprocessor operators exist only inside macro definitions. <code>#x</code> turns an argument into a <strong>string literal</strong>, and <code>a ## b</code> <strong>pastes</strong> two tokens into one:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define SHOW(expr) printf("%-18s = %d\n", #expr, (expr))</span>
+</span><span class="ln"><span class="cp">#define MAKE_GETTER(field) static int get_##field(const struct cfg *c) { return c-&gt;field; }</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">cfg</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">width</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">height</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="n">MAKE_GETTER</span><span class="p">(</span><span class="n">width</span><span class="p">)</span><span class="w">                  </span><span class="cm">/* defines get_width() */</span>
+</span><span class="ln"><span class="n">MAKE_GETTER</span><span class="p">(</span><span class="n">height</span><span class="p">)</span><span class="w">                 </span><span class="cm">/* defines get_height() */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* X-macro: one list, expanded several ways */</span>
+</span><span class="ln"><span class="cp">#define COLOURS(X) X(RED, 0xFF0000) X(GREEN, 0x00FF00) X(BLUE, 0x0000FF)</span>
+</span><span class="ln"><span class="cp">#define AS_ENUM(name, rgb) name,</span>
+</span><span class="ln"><span class="cp">#define AS_STRING(name, rgb) #name,</span>
+</span><span class="ln"><span class="cp">#define AS_RGB(name, rgb) rgb,</span>
+</span><span class="ln"><span class="k">enum</span><span class="w"> </span><span class="n">colour</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">COLOURS</span><span class="p">(</span><span class="n">AS_ENUM</span><span class="p">)</span><span class="w"> </span><span class="n">COLOUR_COUNT</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">colour_names</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">COLOURS</span><span class="p">(</span><span class="n">AS_STRING</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">colour_rgb</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">COLOURS</span><span class="p">(</span><span class="n">AS_RGB</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">cfg</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">640</span><span class="p">,</span><span class="w"> </span><span class="mi">480</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">SHOW</span><span class="p">(</span><span class="n">get_width</span><span class="p">(</span><span class="o">&amp;</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">get_height</span><span class="p">(</span><span class="o">&amp;</span><span class="n">c</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">SHOW</span><span class="p">(</span><span class="mi">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">COLOUR_COUNT</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-5s = #%06X</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">colour_names</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">colour_rgb</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="cp">#ifdef NDEBUG</span>
+</span><span class="ln"><span class="w">    </span><span class="n">puts</span><span class="p">(</span><span class="s">"release build (assertions disabled)"</span><span class="p">);</span>
+</span><span class="ln"><span class="cp">#else</span>
+</span><span class="ln"><span class="w">    </span><span class="n">puts</span><span class="p">(</span><span class="s">"debug build"</span><span class="p">);</span>
+</span><span class="ln"><span class="cp">#endif</span>
+</span><span class="ln"><span class="cp">#if __STDC_VERSION__ &gt;= 201112L</span>
+</span><span class="ln"><span class="w">    </span><span class="n">puts</span><span class="p">(</span><span class="s">"C11 or later"</span><span class="p">);</span>
+</span><span class="ln"><span class="cp">#endif</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+#define SHOW(expr) printf(&quot;%-18s = %d\n&quot;, #expr, (expr))
+#define MAKE_GETTER(field) static int get_##field(const struct cfg *c) { return c-&gt;field; }
+
+struct cfg { int width; int height; };
+MAKE_GETTER(width)                  /* defines get_width() */
+MAKE_GETTER(height)                 /* defines get_height() */
+
+/* X-macro: one list, expanded several ways */
+#define COLOURS(X) X(RED, 0xFF0000) X(GREEN, 0x00FF00) X(BLUE, 0x0000FF)
+#define AS_ENUM(name, rgb) name,
+#define AS_STRING(name, rgb) #name,
+#define AS_RGB(name, rgb) rgb,
+enum colour { COLOURS(AS_ENUM) COLOUR_COUNT };
+static const char *colour_names[] = { COLOURS(AS_STRING) };
+static const int colour_rgb[] = { COLOURS(AS_RGB) };
+
+int main(void) {
+    struct cfg c = {640, 480};
+    SHOW(get_width(&amp;c) * get_height(&amp;c));
+    SHOW(2 + 3 * 4);
+    for (int i = 0; i &lt; COLOUR_COUNT; i++)
+        printf(&quot;%-5s = #%06X\n&quot;, colour_names[i], colour_rgb[i]);
+#ifdef NDEBUG
+    puts(&quot;release build (assertions disabled)&quot;);
+#else
+    puts(&quot;debug build&quot;);
+#endif
+#if __STDC_VERSION__ &gt;= 201112L
+    puts(&quot;C11 or later&quot;);
+#endif
+    return 0;
+}</textarea></div>
+<p><strong>Conditional compilation</strong> selects code at build time: platform differences (<code>#ifdef _WIN32</code>), debug-only checks, feature flags passed on the command line (<code>gcc -DUSE_FAST_PATH=1</code>). Remember the standard macro <strong><code>NDEBUG</code></strong>: when it is defined, <code>assert(cond)</code> from <code>&lt;assert.h&gt;</code> compiles to nothing. So never put side effects inside <code>assert</code>.</p>
+<div class="quiz" data-qid="12-preprocessor-and-modules-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Given <code>#define STR(x) #x</code>, what is <code>STR(a + b)</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q5"><span class="opt-text">The value of a + b</span></label><label class="opt" data-correct="1"><input type="radio" name="12-preprocessor-and-modules-q5"><span class="opt-text">The string literal <code>"a + b"</code></span></label><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q5"><span class="opt-text">A syntax error</span></label><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q5"><span class="opt-text"><code>"x"</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Stringification turns the argument's tokens into a string literal.</p></div></div>
+<div class="quiz" data-qid="12-preprocessor-and-modules-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are typical uses of conditional compilation?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q6"><span class="opt-text">Including platform-specific headers (<code>#ifdef _WIN32</code>)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q6"><span class="opt-text">Enabling extra checks in debug builds only</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q6"><span class="opt-text">Include guards in header files</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-preprocessor-and-modules-q6"><span class="opt-text">Choosing a branch based on user input at run time</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>#if</code> is decided at build time, so it cannot look at run-time values.</p></div></div>
+<div class="exercise" data-eid="12-preprocessor-and-modules-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">X-macro error codes</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Using a single X-macro list <code>#define ERRORS(X) X(E_OK, "success") X(E_NOMEM, "out of memory") X(E_IO, "input/output error") X(E_PARSE, "parse error")</code>, generate an <code>enum error_code</code> (with a final <code>E_COUNT</code>) and write <code>const char *error_message(enum error_code e)</code> that returns the description, or <code>"unknown error"</code> for out-of-range values. Also write <code>const char *error_name(enum error_code e)</code> that returns the enumerator's <strong>name</strong> as a string (for example <code>"E_IO"</code>).</p></div><textarea class="ex-starter" hidden>enum error_code { E_OK, E_NOMEM, E_IO, E_PARSE, E_COUNT };
+
+const char *error_message(enum error_code e) {
+    return &quot;success&quot;;
+}
+
+const char *error_name(enum error_code e) {
+    return &quot;E_OK&quot;;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(E_COUNT, 4);
+    CHECK_STR(error_message(E_OK), &quot;success&quot;);
+    CHECK_STR(error_message(E_IO), &quot;input/output error&quot;);
+    CHECK_STR(error_message(E_PARSE), &quot;parse error&quot;);
+    CHECK_STR(error_message((enum error_code)17), &quot;unknown error&quot;);
+    CHECK_STR(error_name(E_NOMEM), &quot;E_NOMEM&quot;);
+    CHECK_STR(error_name(E_PARSE), &quot;E_PARSE&quot;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(E_COUNT, 4);</code></li><li><code>CHECK_STR(error_message(E_OK), &quot;success&quot;);</code></li><li><code>CHECK_STR(error_message(E_IO), &quot;input/output error&quot;);</code></li><li><code>CHECK_STR(error_message(E_PARSE), &quot;parse error&quot;);</code></li><li><code>CHECK_STR(error_message((enum error_code)17), &quot;unknown error&quot;);</code></li><li><code>CHECK_STR(error_name(E_NOMEM), &quot;E_NOMEM&quot;);</code></li><li><code>CHECK_STR(error_name(E_PARSE), &quot;E_PARSE&quot;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">E_COUNT</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">error_message</span><span class="p">(</span><span class="n">E_OK</span><span class="p">),</span><span class="w"> </span><span class="s">"success"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">error_message</span><span class="p">(</span><span class="n">E_IO</span><span class="p">),</span><span class="w"> </span><span class="s">"input/output error"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">error_message</span><span class="p">(</span><span class="n">E_PARSE</span><span class="p">),</span><span class="w"> </span><span class="s">"parse error"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">error_message</span><span class="p">((</span><span class="k">enum</span><span class="w"> </span><span class="n">error_code</span><span class="p">)</span><span class="mi">17</span><span class="p">),</span><span class="w"> </span><span class="s">"unknown error"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">error_name</span><span class="p">(</span><span class="n">E_NOMEM</span><span class="p">),</span><span class="w"> </span><span class="s">"E_NOMEM"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">error_name</span><span class="p">(</span><span class="n">E_PARSE</span><span class="p">),</span><span class="w"> </span><span class="s">"E_PARSE"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(E_COUNT, 4);
+    CHECK_STR(error_message(E_OK), &quot;success&quot;);
+    CHECK_STR(error_message(E_IO), &quot;input/output error&quot;);
+    CHECK_STR(error_message(E_PARSE), &quot;parse error&quot;);
+    CHECK_STR(error_message((enum error_code)17), &quot;unknown error&quot;);
+    CHECK_STR(error_name(E_NOMEM), &quot;E_NOMEM&quot;);
+    CHECK_STR(error_name(E_PARSE), &quot;E_PARSE&quot;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define ERRORS(X) \</span>
+</span><span class="ln"><span class="cp">    X(E_OK, "success") \</span>
+</span><span class="ln"><span class="cp">    X(E_NOMEM, "out of memory") \</span>
+</span><span class="ln"><span class="cp">    X(E_IO, "input/output error") \</span>
+</span><span class="ln"><span class="cp">    X(E_PARSE, "parse error")</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define ERR_ENUM(name, msg) name,</span>
+</span><span class="ln"><span class="cp">#define ERR_MSG(name, msg) msg,</span>
+</span><span class="ln"><span class="cp">#define ERR_NAME(name, msg) #name,</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">enum</span><span class="w"> </span><span class="n">error_code</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ERRORS</span><span class="p">(</span><span class="n">ERR_ENUM</span><span class="p">)</span><span class="w"> </span><span class="n">E_COUNT</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="k">const</span><span class="w"> </span><span class="n">messages</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ERRORS</span><span class="p">(</span><span class="n">ERR_MSG</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="k">const</span><span class="w"> </span><span class="n">names</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ERRORS</span><span class="p">(</span><span class="n">ERR_NAME</span><span class="p">)</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">error_message</span><span class="p">(</span><span class="k">enum</span><span class="w"> </span><span class="n">error_code</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="kt">int</span><span class="p">)</span><span class="n">e</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">E_COUNT</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"unknown error"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">messages</span><span class="p">[</span><span class="n">e</span><span class="p">];</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">error_name</span><span class="p">(</span><span class="k">enum</span><span class="w"> </span><span class="n">error_code</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="kt">int</span><span class="p">)</span><span class="n">e</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">E_COUNT</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"unknown error"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">names</span><span class="p">[</span><span class="n">e</span><span class="p">];</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#define ERRORS(X) \
+    X(E_OK, &quot;success&quot;) \
+    X(E_NOMEM, &quot;out of memory&quot;) \
+    X(E_IO, &quot;input/output error&quot;) \
+    X(E_PARSE, &quot;parse error&quot;)
+
+#define ERR_ENUM(name, msg) name,
+#define ERR_MSG(name, msg) msg,
+#define ERR_NAME(name, msg) #name,
+
+enum error_code { ERRORS(ERR_ENUM) E_COUNT };
+
+static const char *const messages[] = { ERRORS(ERR_MSG) };
+static const char *const names[] = { ERRORS(ERR_NAME) };
+
+const char *error_message(enum error_code e) {
+    if ((int)e &lt; 0 || e &gt;= E_COUNT)
+        return &quot;unknown error&quot;;
+    return messages[e];
+}
+
+const char *error_name(enum error_code e) {
+    if ((int)e &lt; 0 || e &gt;= E_COUNT)
+        return &quot;unknown error&quot;;
+    return names[e];
+}</textarea></div><ul>
+<li><strong>L1–L5</strong> The single source of truth. A backslash at the end of a line continues the macro definition onto the next line. Each entry calls whatever macro is passed in as <code>X</code>.</li>
+<li><strong>L7–L9</strong> Three "views" of one entry: an enumerator followed by a comma, the message followed by a comma, and the stringified name.</li>
+<li><strong>L11</strong> <code>ERRORS(ERR_ENUM)</code> expands to <code>E_OK, E_NOMEM, E_IO, E_PARSE,</code>, and appending <code>E_COUNT</code> automatically gives the number of entries.</li>
+<li><strong>L13–L14</strong> Two parallel arrays generated from the same list, so they can never get out of sync with the enum when someone adds an error code. That is the whole point of X-macros.</li>
+<li><strong>L16–L26</strong> Bounds-checked lookups. The cast to <code>int</code> makes the negative check meaningful (an enum's underlying type may be unsigned).</li>
+</ul></div></details></div>
+<h2 id="12-4-multi-file-programs-headers-linkage-and-the-one-definition-rule"><a class="anchor" href="#12-4-multi-file-programs-headers-linkage-and-the-one-definition-rule">#</a>12.4 Multi-file programs: headers, linkage and the one-definition rule</h2>
+<p>A module consists of an <strong>interface</strong> (<code>.h</code>: declarations of types, functions, constants) and an <strong>implementation</strong> (<code>.c</code>: definitions). Every <code>.c</code> file is compiled <strong>separately</strong> into an object file, and the linker combines them:</p>
+<figure class="diagram dg-flow"><div class="svgbox"><svg class="dg" viewBox="0 0 466 170" width="466" role="img"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahead"/></marker></defs><rect class="ffile" x="10" y="10" width="157" height="38" rx="6"/><text class="ffile-t" x="89" y="34" text-anchor="middle">main.c + stack.h</text><line class="farrow" x1="170" y1="29" x2="194" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="199.2" y="10" width="70" height="38" rx="20"/><text class="fproc-t" x="234" y="34" text-anchor="middle">cc -c</text><line class="farrow" x1="272" y1="29" x2="296" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="301.2" y="10" width="75" height="38" rx="6"/><text class="ffile-t" x="339" y="34" text-anchor="middle">main.o</text><rect class="ffile" x="10" y="66" width="165" height="38" rx="6"/><text class="ffile-t" x="93" y="90" text-anchor="middle">stack.c + stack.h</text><line class="farrow" x1="178" y1="85" x2="202" y2="85" marker-end="url(#ah)"/><rect class="fproc" x="207.39999999999998" y="66" width="70" height="38" rx="20"/><text class="fproc-t" x="242" y="90" text-anchor="middle">cc -c</text><line class="farrow" x1="280" y1="85" x2="304" y2="85" marker-end="url(#ah)"/><rect class="ffile" x="309.4" y="66" width="83" height="38" rx="6"/><text class="ffile-t" x="351" y="90" text-anchor="middle">stack.o</text><rect class="ffile" x="10" y="122" width="215" height="38" rx="6"/><text class="ffile-t" x="117" y="146" text-anchor="middle">main.o + stack.o + libc</text><line class="farrow" x1="228" y1="141" x2="252" y2="141" marker-end="url(#ah)"/><rect class="fproc" x="256.6" y="122" width="75" height="38" rx="20"/><text class="fproc-t" x="294" y="146" text-anchor="middle">linker</text><line class="farrow" x1="335" y1="141" x2="359" y2="141" marker-end="url(#ah)"/><rect class="ffile" x="363.8" y="122" width="70" height="38" rx="6"/><text class="ffile-t" x="399" y="146" text-anchor="middle">app</text></svg></div><figcaption>Separate compilation: each .c compiles alone against the headers; the linker resolves cross-file references</figcaption></figure>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cm">/* ---- stack.h : the interface ---- */</span>
+</span><span class="ln"><span class="cp">#ifndef STACK_H                 </span><span class="cm">/* include guard: safe to #include twice */</span>
+</span><span class="ln"><span class="cp">#define STACK_H</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">stack</span><span class="w"> </span><span class="n">stack</span><span class="p">;</span><span class="w">     </span><span class="cm">/* OPAQUE type: users can't see or touch the fields */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">stack</span><span class="w"> </span><span class="o">*</span><span class="nf">stack_new</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">capacity</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">stack_free</span><span class="p">(</span><span class="n">stack</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">stack_push</span><span class="p">(</span><span class="n">stack</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">);</span><span class="w">       </span><span class="cm">/* returns 0 if full */</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">stack_pop</span><span class="p">(</span><span class="n">stack</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">);</span><span class="w">         </span><span class="cm">/* returns 0 if empty */</span>
+</span><span class="ln"><span class="kt">size_t</span><span class="w"> </span><span class="nf">stack_size</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">stack</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#endif</span>
+</span></code></pre><textarea class="raw" hidden>/* ---- stack.h : the interface ---- */
+#ifndef STACK_H                 /* include guard: safe to #include twice */
+#define STACK_H
+
+#include &lt;stddef.h&gt;
+
+typedef struct stack stack;     /* OPAQUE type: users can&#x27;t see or touch the fields */
+
+stack *stack_new(size_t capacity);
+void stack_free(stack *s);
+int stack_push(stack *s, int value);       /* returns 0 if full */
+int stack_pop(stack *s, int *out);         /* returns 0 if empty */
+size_t stack_size(const stack *s);
+
+#endif</textarea></div>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cm">/* ---- stack.c : the implementation ---- */</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"stack.h"</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">stack</span><span class="w"> </span><span class="p">{</span><span class="w">                  </span><span class="cm">/* the full definition is private to this file */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="n">cap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">items</span><span class="p">;</span>
+</span><span class="ln"><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">is_full</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">stack</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">   </span><span class="cm">/* static = internal linkage: invisible to other files */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="o">-&gt;</span><span class="n">len</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">s</span><span class="o">-&gt;</span><span class="n">cap</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">stack</span><span class="w"> </span><span class="o">*</span><span class="nf">stack_new</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">capacity</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">stack</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">s</span><span class="o">-&gt;</span><span class="n">items</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">capacity</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="o">-&gt;</span><span class="n">items</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">s</span><span class="o">-&gt;</span><span class="n">items</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">s</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">s</span><span class="o">-&gt;</span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">s</span><span class="o">-&gt;</span><span class="n">cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">capacity</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="cm">/* ... stack_free, stack_push, stack_pop, stack_size ... */</span>
+</span></code></pre><textarea class="raw" hidden>/* ---- stack.c : the implementation ---- */
+#include &lt;stdlib.h&gt;
+#include &quot;stack.h&quot;
+
+struct stack {                  /* the full definition is private to this file */
+    size_t len, cap;
+    int *items;
+};
+
+static int is_full(const stack *s) {   /* static = internal linkage: invisible to other files */
+    return s-&gt;len == s-&gt;cap;
+}
+
+stack *stack_new(size_t capacity) {
+    stack *s = malloc(sizeof *s);
+    if (!s) return NULL;
+    s-&gt;items = malloc(capacity * sizeof *s-&gt;items);
+    if (!s-&gt;items) { free(s); return NULL; }
+    s-&gt;len = 0;
+    s-&gt;cap = capacity;
+    return s;
+}
+/* ... stack_free, stack_push, stack_pop, stack_size ... */</textarea></div>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cm">/* ---- main.c : a client of the module ---- */</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"stack.h"</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">stack</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">stack_new</span><span class="p">(</span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">stack_push</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cm">/* s-&gt;len = 99;   &lt;- compile error: struct stack is incomplete in this file */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%zu</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">stack_size</span><span class="p">(</span><span class="n">s</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">stack_free</span><span class="p">(</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>/* ---- main.c : a client of the module ---- */
+#include &lt;stdio.h&gt;
+#include &quot;stack.h&quot;
+
+int main(void) {
+    stack *s = stack_new(8);
+    stack_push(s, 42);
+    /* s-&gt;len = 99;   &lt;- compile error: struct stack is incomplete in this file */
+    printf(&quot;%zu\n&quot;, stack_size(s));
+    stack_free(s);
+    return 0;
+}</textarea></div>
+<table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Rule</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>External linkage</strong> (default for functions and file-scope variables)</td>
+<td>the name is visible to the linker and shared across files</td>
+</tr>
+<tr>
+<td><strong><code>static</code></strong> at file scope</td>
+<td><strong>internal linkage</strong>: private to this <code>.c</code> file</td>
+</tr>
+<tr>
+<td><strong><code>extern int count;</code></strong></td>
+<td>a declaration: "defined in some other file"</td>
+</tr>
+<tr>
+<td><strong>One-definition rule</strong></td>
+<td>each function or global may be <strong>declared</strong> many times but <strong>defined</strong> exactly once in the whole program</td>
+</tr>
+<tr>
+<td><strong>Include guards</strong> / <code>#pragma once</code></td>
+<td>prevent double inclusion of a header within one translation unit</td>
+</tr>
+</tbody>
+</table>
+<aside class="callout warn"><div class="callout-title">Don&#x27;t put definitions in headers</div><p><code>int counter = 0;</code> in a header that two <code>.c</code> files include gives <strong>two</strong> definitions, and the link fails with <code>multiple definition of 'counter'</code>. Put <code>extern int counter;</code> in the header and the definition in exactly one <code>.c</code> file. (<code>static inline</code> functions and macros are fine in headers.)</p></aside>
+<div class="quiz" data-qid="12-preprocessor-and-modules-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does a file-scope <code>static int helper(void)</code> in <code>util.c</code> mean?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q7"><span class="opt-text"><code>helper</code> keeps its local variables between calls</span></label><label class="opt" data-correct="1"><input type="radio" name="12-preprocessor-and-modules-q7"><span class="opt-text"><code>helper</code> has internal linkage: code in other <code>.c</code> files cannot call it by name</span></label><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q7"><span class="opt-text"><code>helper</code> runs before <code>main</code></span></label><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q7"><span class="opt-text"><code>helper</code> is inlined</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>static</code> means two different things: on locals it means "static storage duration"; at file scope it means "internal linkage".</p></div></div>
+<div class="quiz" data-qid="12-preprocessor-and-modules-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>A header <code>config.h</code> included by three <code>.c</code> files may safely contain…</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q8"><span class="opt-text"><code>extern int verbosity;</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-preprocessor-and-modules-q8"><span class="opt-text"><code>int verbosity = 1;</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q8"><span class="opt-text"><code>struct point { int x, y; };</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q8"><span class="opt-text"><code>static inline int clampi(int v, int lo, int hi) { ... }</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q8"><span class="opt-text">Function prototypes</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Type definitions, declarations, macros and <code>static inline</code> functions are fine. Variable and non-inline function <em>definitions</em> are not.</p></div></div>
+<div class="exercise" data-eid="12-preprocessor-and-modules-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">An opaque counter module</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Implement this interface, keeping the struct definition private to your code (tests only use the functions): <code>typedef struct counter counter; counter *counter_new(const char *name); void counter_add(counter *c, long n); long counter_value(const counter *c); const char *counter_name(const counter *c); void counter_free(counter *c);</code>. Copy the name (the caller's string may not live long). <code>counter_add</code> must keep the value from going below 0 (clamp at 0).</p></div><textarea class="ex-starter" hidden>#include &lt;stdlib.h&gt;
+
+typedef struct counter counter;
+struct counter { const char *name; long value; };
+
+counter *counter_new(const char *name) {
+    counter *c = malloc(sizeof *c);
+    c-&gt;name = name;
+    return c;
+}
+void counter_add(counter *c, long n) { c-&gt;value += n; }
+long counter_value(const counter *c) { return c-&gt;value; }
+const char *counter_name(const counter *c) { return c-&gt;name; }
+void counter_free(counter *c) { free(c); }</textarea><textarea class="ex-tests" hidden>int main(void) {
+    char name[16] = &quot;requests&quot;;
+    counter *c = counter_new(name);
+    strcpy(name, &quot;CHANGED&quot;);
+    CHECK_STR(counter_name(c), &quot;requests&quot;);
+    CHECK_INT(counter_value(c), 0);
+    counter_add(c, 5);
+    counter_add(c, 7);
+    CHECK_INT(counter_value(c), 12);
+    counter_add(c, -20);
+    CHECK_INT(counter_value(c), 0);
+    counter_free(c);
+    counter_free(NULL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_STR(counter_name(c), &quot;requests&quot;);</code></li><li><code>CHECK_INT(counter_value(c), 0);</code></li><li><code>CHECK_INT(counter_value(c), 12);</code></li><li><code>CHECK_INT(counter_value(c), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">name</span><span class="p">[</span><span class="mi">16</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"requests"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">counter_new</span><span class="p">(</span><span class="n">name</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">strcpy</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="s">"CHANGED"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">counter_name</span><span class="p">(</span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="s">"requests"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">counter_value</span><span class="p">(</span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">counter_add</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">counter_add</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">counter_value</span><span class="p">(</span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">counter_add</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="mi">-20</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">counter_value</span><span class="p">(</span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">counter_free</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">counter_free</span><span class="p">(</span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    char name[16] = &quot;requests&quot;;
+    counter *c = counter_new(name);
+    strcpy(name, &quot;CHANGED&quot;);
+    CHECK_STR(counter_name(c), &quot;requests&quot;);
+    CHECK_INT(counter_value(c), 0);
+    counter_add(c, 5);
+    counter_add(c, 7);
+    CHECK_INT(counter_value(c), 12);
+    counter_add(c, -20);
+    CHECK_INT(counter_value(c), 0);
+    counter_free(c);
+    counter_free(NULL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">counter</span><span class="w"> </span><span class="n">counter</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">counter</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+</span><span class="ln"><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="nf">counter_new</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="o">-&gt;</span><span class="n">name</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">free</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="n">c</span><span class="o">-&gt;</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">counter_add</span><span class="p">(</span><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">-</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">value</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span>
+</span><span class="ln"><span class="w">        </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">value</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">counter_value</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">value</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">counter_name</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">name</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">counter_free</span><span class="p">(</span><span class="n">counter</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">c</span><span class="o">-&gt;</span><span class="n">name</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+
+typedef struct counter counter;
+
+struct counter {
+    char *name;
+    long value;
+};
+
+counter *counter_new(const char *name) {
+    counter *c = malloc(sizeof *c);
+    if (c == NULL)
+        return NULL;
+    size_t n = strlen(name) + 1;
+    c-&gt;name = malloc(n);
+    if (c-&gt;name == NULL) {
+        free(c);
+        return NULL;
+    }
+    memcpy(c-&gt;name, name, n);
+    c-&gt;value = 0;
+    return c;
+}
+
+void counter_add(counter *c, long n) {
+    if (n &lt; 0 &amp;&amp; -n &gt; c-&gt;value)
+        c-&gt;value = 0;
+    else
+        c-&gt;value += n;
+}
+
+long counter_value(const counter *c) { return c-&gt;value; }
+
+const char *counter_name(const counter *c) { return c-&gt;name; }
+
+void counter_free(counter *c) {
+    if (c == NULL)
+        return;
+    free(c-&gt;name);
+    free(c);
+}</textarea></div><ul>
+<li><strong>L4</strong> The public part: users only ever see <code>counter *</code>. In a real project this line goes in <code>counter.h</code>, and L6–L9 stay in <code>counter.c</code>.</li>
+<li><strong>L6–L9</strong> The private layout. Because callers can't see it, it can change (add fields, reorder them) without recompiling or breaking callers. That's encapsulation in C.</li>
+<li><strong>L11–L24</strong> The constructor <strong>copies</strong> the name into memory it owns. The starter stored the caller's pointer, so when the caller later changed or freed that buffer, the counter's name changed too (the first test). The value starts at 0 (the starter left it uninitialised), and every failure path cleans up.</li>
+<li><strong>L26–L31</strong> Clamp at 0 without overflowing: compare <code>-n</code> with the current value before subtracting.</li>
+<li><strong>L37–L42</strong> The destructor frees the owned name, then the struct. Like <code>free</code>, it accepts NULL.</li>
+</ul></div></details></div>
+<h2 id="12-5-build-tools-libraries-and-variadic-functions"><a class="anchor" href="#12-5-build-tools-libraries-and-variadic-functions">#</a>12.5 Build tools, libraries and variadic functions</h2>
+<p><strong>Make</strong> rebuilds only what changed, using the dependency rules you write:</p>
+<div class="code" data-lang="make" data-mode=""><div class="code-head"><span class="code-label">Makefile</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nv">CC</span><span class="w">      </span><span class="o">=</span><span class="w"> </span>gcc
+</span><span class="ln"><span class="nv">CFLAGS</span><span class="w">  </span><span class="o">=</span><span class="w"> </span>-std<span class="o">=</span>c17<span class="w"> </span>-Wall<span class="w"> </span>-Wextra<span class="w"> </span>-O2<span class="w"> </span>-g
+</span><span class="ln"><span class="nv">OBJS</span><span class="w">    </span><span class="o">=</span><span class="w"> </span>main.o<span class="w"> </span>stack.o<span class="w"> </span>logger.o
+</span><span class="ln">
+</span><span class="ln"><span class="nf">app</span><span class="o">:</span><span class="w"> </span><span class="k">$(</span><span class="nv">OBJS</span><span class="k">)</span>
+</span><span class="ln"><span class="w">	</span><span class="k">$(</span>CC<span class="k">)</span><span class="w"> </span><span class="k">$(</span>CFLAGS<span class="k">)</span><span class="w"> </span>-o<span class="w"> </span><span class="nv">$@</span><span class="w"> </span><span class="k">$(</span>OBJS<span class="k">)</span><span class="w">       </span><span class="c1"># $@ = target name</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nf">%.o</span><span class="o">:</span><span class="w"> </span>%.<span class="n">c</span>
+</span><span class="ln"><span class="w">	</span><span class="k">$(</span>CC<span class="k">)</span><span class="w"> </span><span class="k">$(</span>CFLAGS<span class="k">)</span><span class="w"> </span>-c<span class="w"> </span>$&lt;<span class="w"> </span>-o<span class="w"> </span><span class="nv">$@</span><span class="w">          </span><span class="c1"># $&lt; = first prerequisite</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nf">main.o stack.o</span><span class="o">:</span><span class="w"> </span><span class="n">stack</span>.<span class="n">h</span>
+</span><span class="ln"><span class="nf">main.o logger.o</span><span class="o">:</span><span class="w"> </span><span class="n">logger</span>.<span class="n">h</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nf">clean</span><span class="o">:</span>
+</span><span class="ln"><span class="w">	</span>rm<span class="w"> </span>-f<span class="w"> </span>app<span class="w"> </span><span class="k">$(</span>OBJS<span class="k">)</span>
+</span><span class="ln"><span class="nf">.PHONY</span><span class="o">:</span><span class="w"> </span><span class="n">clean</span>
+</span></code></pre><textarea class="raw" hidden>CC      = gcc
+CFLAGS  = -std=c17 -Wall -Wextra -O2 -g
+OBJS    = main.o stack.o logger.o
+
+app: $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $(OBJS)       # $@ = target name
+
+%.o: %.c
+	$(CC) $(CFLAGS) -c $&lt; -o $@          # $&lt; = first prerequisite
+
+main.o stack.o: stack.h
+main.o logger.o: logger.h
+
+clean:
+	rm -f app $(OBJS)
+.PHONY: clean</textarea></div>
+<p><strong>Libraries:</strong> <code>ar rcs libstack.a stack.o</code> creates a <strong>static</strong> library (copied into the executable at link time). <code>gcc -shared -fPIC -o libstack.so stack.c</code> creates a <strong>shared</strong> library (loaded at run time). Link with <code>-L&lt;dir&gt; -lstack</code>, and add <code>-I&lt;dir&gt;</code> to find headers.</p>
+<p><strong>Variadic functions</strong> (<code>printf</code> is one) take a variable number of arguments through <code>&lt;stdarg.h&gt;</code>:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdarg.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">average</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="p">...)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">va_list</span><span class="w"> </span><span class="n">ap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">va_start</span><span class="p">(</span><span class="n">ap</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* start after the last named parameter */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">count</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">va_arg</span><span class="p">(</span><span class="n">ap</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="p">);</span><span class="w">       </span><span class="cm">/* you must know each argument's type */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">va_end</span><span class="p">(</span><span class="n">ap</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">log_msg</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">level</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">fmt</span><span class="p">,</span><span class="w"> </span><span class="p">...)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">va_list</span><span class="w"> </span><span class="n">ap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">va_start</span><span class="p">(</span><span class="n">ap</span><span class="p">,</span><span class="w"> </span><span class="n">fmt</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stdout</span><span class="p">,</span><span class="w"> </span><span class="s">"[%s] "</span><span class="p">,</span><span class="w"> </span><span class="n">level</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vfprintf</span><span class="p">(</span><span class="n">stdout</span><span class="p">,</span><span class="w"> </span><span class="n">fmt</span><span class="p">,</span><span class="w"> </span><span class="n">ap</span><span class="p">);</span><span class="w">           </span><span class="cm">/* forward the arguments to the v-variant of printf */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">va_end</span><span class="p">(</span><span class="n">ap</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">fputc</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">,</span><span class="w"> </span><span class="n">stdout</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define LOG_INFO(...) log_msg("INFO", __VA_ARGS__)     </span><span class="cm">/* variadic macro */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%.2f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">average</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mf">3.0</span><span class="p">,</span><span class="w"> </span><span class="mf">10.0</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">LOG_INFO</span><span class="p">(</span><span class="s">"user %s logged in from %d.%d.%d.%d"</span><span class="p">,</span><span class="w"> </span><span class="s">"ada"</span><span class="p">,</span><span class="w"> </span><span class="mi">192</span><span class="p">,</span><span class="w"> </span><span class="mi">168</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdarg.h&gt;
+
+static double average(int count, ...) {
+    va_list ap;
+    va_start(ap, count);                 /* start after the last named parameter */
+    double sum = 0;
+    for (int i = 0; i &lt; count; i++)
+        sum += va_arg(ap, double);       /* you must know each argument&#x27;s type */
+    va_end(ap);
+    return count ? sum / count : 0.0;
+}
+
+static void log_msg(const char *level, const char *fmt, ...) {
+    va_list ap;
+    va_start(ap, fmt);
+    fprintf(stdout, &quot;[%s] &quot;, level);
+    vfprintf(stdout, fmt, ap);           /* forward the arguments to the v-variant of printf */
+    va_end(ap);
+    fputc(&#x27;\n&#x27;, stdout);
+}
+
+#define LOG_INFO(...) log_msg(&quot;INFO&quot;, __VA_ARGS__)     /* variadic macro */
+
+int main(void) {
+    printf(&quot;%.2f\n&quot;, average(4, 1.0, 2.0, 3.0, 10.0));
+    LOG_INFO(&quot;user %s logged in from %d.%d.%d.%d&quot;, &quot;ada&quot;, 192, 168, 0, 7);
+    return 0;
+}</textarea></div>
+<aside class="callout warn"><div class="callout-title">Variadic arguments are unchecked</div><p><code>va_arg(ap, double)</code> trusts you. Passing the <code>int</code> 2 where a <code>double</code> is expected is undefined behaviour (write <code>2.0</code>). Small types are <strong>promoted</strong> when passed through <code>...</code>: <code>char</code>/<code>short</code> become <code>int</code> and <code>float</code> becomes <code>double</code>, so <code>va_arg(ap, float)</code> is always wrong. Mark printf-like functions with <code>__attribute__((format(printf, 2, 3)))</code> so that GCC checks their format strings.</p></aside>
+<div class="quiz" data-qid="12-preprocessor-and-modules-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why can't a variadic function find out how many arguments it received?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q9"><span class="opt-text">It can, with <code>va_count</code></span></label><label class="opt" data-correct="1"><input type="radio" name="12-preprocessor-and-modules-q9"><span class="opt-text">C passes no count or type information; the function must learn it from a named parameter (a count, a format string or a sentinel such as NULL)</span></label><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q9"><span class="opt-text">Because of padding</span></label><label class="opt" data-correct="0"><input type="radio" name="12-preprocessor-and-modules-q9"><span class="opt-text">Because the arguments are on the heap</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>printf</code> counts the <code>%</code> conversions in its format string. That is why a mismatched format string is so dangerous.</p></div></div>
+<div class="quiz" data-qid="12-preprocessor-and-modules-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about Make are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q10"><span class="opt-text">It rebuilds a target only when a prerequisite is newer than it</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q10"><span class="opt-text">Recipe lines must start with a TAB character</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-preprocessor-and-modules-q10"><span class="opt-text">It replaces the compiler</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-preprocessor-and-modules-q10"><span class="opt-text">Listing header dependencies ensures that files are recompiled when a header changes</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Modern projects often generate dependency lists automatically with <code>gcc -MMD -MP</code>.</p></div></div>
+<div class="exercise" data-eid="12-preprocessor-and-modules-ex5"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Variadic maximum with a sentinel</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int max_of(int first, ...)</code>. It takes one or more <code>int</code>s terminated by the sentinel value <code>INT_MIN</code> (which is not itself a candidate) and returns the largest. For example <code>max_of(3, 9, -2, INT_MIN)</code> returns 9, and <code>max_of(INT_MIN)</code> (an empty list) returns <code>INT_MIN</code>.</p></div><textarea class="ex-starter" hidden>#include &lt;limits.h&gt;
+
+int max_of(int first, ...) {
+    return first;
+}</textarea><textarea class="ex-tests" hidden>#include &lt;limits.h&gt;
+int main(void) {
+    CHECK_INT(max_of(3, 9, -2, INT_MIN), 9);
+    CHECK_INT(max_of(-5, INT_MIN), -5);
+    CHECK_INT(max_of(1, 2, 3, 4, 5, 6, 7, 100, 8, INT_MIN), 100);
+    CHECK_INT(max_of(INT_MIN), INT_MIN);
+    CHECK_INT(max_of(-10, -20, -3, INT_MIN), -3);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(max_of(3, 9, -2, INT_MIN), 9);</code></li><li><code>CHECK_INT(max_of(-5, INT_MIN), -5);</code></li><li><code>CHECK_INT(max_of(1, 2, 3, 4, 5, 6, 7, 100, 8, INT_MIN), 100);</code></li><li><code>CHECK_INT(max_of(INT_MIN), INT_MIN);</code></li><li><code>CHECK_INT(max_of(-10, -20, -3, INT_MIN), -3);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_of</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">-2</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MIN</span><span class="p">),</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_of</span><span class="p">(</span><span class="mi">-5</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MIN</span><span class="p">),</span><span class="w"> </span><span class="mi">-5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_of</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MIN</span><span class="p">),</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_of</span><span class="p">(</span><span class="n">INT_MIN</span><span class="p">),</span><span class="w"> </span><span class="n">INT_MIN</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_of</span><span class="p">(</span><span class="mi">-10</span><span class="p">,</span><span class="w"> </span><span class="mi">-20</span><span class="p">,</span><span class="w"> </span><span class="mi">-3</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MIN</span><span class="p">),</span><span class="w"> </span><span class="mi">-3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;limits.h&gt;
+int main(void) {
+    CHECK_INT(max_of(3, 9, -2, INT_MIN), 9);
+    CHECK_INT(max_of(-5, INT_MIN), -5);
+    CHECK_INT(max_of(1, 2, 3, 4, 5, 6, 7, 100, 8, INT_MIN), 100);
+    CHECK_INT(max_of(INT_MIN), INT_MIN);
+    CHECK_INT(max_of(-10, -20, -3, INT_MIN), -3);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdarg.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">max_of</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">first</span><span class="p">,</span><span class="w"> </span><span class="p">...)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">first</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">INT_MIN</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">INT_MIN</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">first</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">va_list</span><span class="w"> </span><span class="n">ap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">va_start</span><span class="p">(</span><span class="n">ap</span><span class="p">,</span><span class="w"> </span><span class="n">first</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(;;)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">va_arg</span><span class="p">(</span><span class="n">ap</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">INT_MIN</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">break</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">best</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">va_end</span><span class="p">(</span><span class="n">ap</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">best</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;limits.h&gt;
+#include &lt;stdarg.h&gt;
+
+int max_of(int first, ...) {
+    if (first == INT_MIN)
+        return INT_MIN;
+    int best = first;
+    va_list ap;
+    va_start(ap, first);
+    for (;;) {
+        int x = va_arg(ap, int);
+        if (x == INT_MIN)
+            break;
+        if (x &gt; best)
+            best = x;
+    }
+    va_end(ap);
+    return best;
+}</textarea></div><ul>
+<li><strong>L2</strong> <code>&lt;stdarg.h&gt;</code> provides <code>va_list</code>, <code>va_start</code>, <code>va_arg</code> and <code>va_end</code>.</li>
+<li><strong>L5–L6</strong> The list may be empty: the first argument is already the sentinel.</li>
+<li><strong>L7</strong> The first value is the best so far.</li>
+<li><strong>L8–L9</strong> Initialise the argument cursor after the last <strong>named</strong> parameter.</li>
+<li><strong>L10–L16</strong> Fetch <code>int</code>s one at a time until the sentinel. We can only stop correctly because the caller follows the protocol: forgetting the sentinel makes <code>va_arg</code> read garbage, which is UB. That is why many APIs prefer an explicit count.</li>
+<li><strong>L17</strong> Every <code>va_start</code> needs a matching <code>va_end</code>.</li>
+</ul></div></details></div>
+<h2 id="module-project-a-reusable-logging-ring-buffer-library"><a class="anchor" href="#module-project-a-reusable-logging-ring-buffer-library">#</a>Module project: a reusable logging + ring-buffer library</h2>
+<p><strong>Goal.</strong> Design two small modules the way real C libraries are organised:</p>
+<ul>
+<li><strong>ringbuf</strong>: a fixed-capacity circular queue of <code>int</code>s (an opaque type) with push (overwrites the oldest when full, and reports it), pop, peek and size;</li>
+<li><strong>logger</strong>: levelled logging (DEBUG &lt; INFO &lt; WARN &lt; ERROR) with a configurable minimum level and printf-style formatting, through variadic macros that automatically include <code>__FILE__:__LINE__</code>. It also keeps the last N messages' levels in a ring buffer for a summary.</li>
+</ul>
+<p>In a real project these would be <code>ringbuf.h/.c</code>, <code>logger.h/.c</code> and <code>main.c</code>, plus a Makefile. Since the online compiler takes one file, the solution below is the <strong>amalgamated</strong> version: the same code with section markers showing where each file starts. (SQLite famously ships as one amalgamated <code>.c</code> file too.)</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdarg.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* ===== ringbuf.h ===== */</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">ringbuf</span><span class="w"> </span><span class="n">ringbuf</span><span class="p">;</span>
+</span><span class="ln"><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="nf">rb_new</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">capacity</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">rb_free</span><span class="p">(</span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">rb_push</span><span class="p">(</span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">rb_pop</span><span class="p">(</span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">size_t</span><span class="w"> </span><span class="nf">rb_size</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* ===== ringbuf.c ===== */</span>
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">ringbuf</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">head</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">cap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">data</span><span class="p">[];</span>
+</span><span class="ln"><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="nf">rb_new</span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">capacity</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">capacity</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">capacity</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">int</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">rb</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">head</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">cap</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">capacity</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">rb</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">rb_free</span><span class="p">(</span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">rb</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">rb_push</span><span class="p">(</span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">tail</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">head</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">count</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">cap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">data</span><span class="p">[</span><span class="n">tail</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">count</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">cap</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">count</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">head</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">head</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">cap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">rb_pop</span><span class="p">(</span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">count</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">data</span><span class="p">[</span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">head</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">head</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">head</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">cap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">count</span><span class="o">--</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">size_t</span><span class="w"> </span><span class="nf">rb_size</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">rb</span><span class="o">-&gt;</span><span class="n">count</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* ===== logger.h ===== */</span>
+</span><span class="ln"><span class="k">enum</span><span class="w"> </span><span class="n">log_level</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">LOG_DEBUG</span><span class="p">,</span><span class="w"> </span><span class="n">LOG_INFO</span><span class="p">,</span><span class="w"> </span><span class="n">LOG_WARN</span><span class="p">,</span><span class="w"> </span><span class="n">LOG_ERROR</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">log_set_level</span><span class="p">(</span><span class="k">enum</span><span class="w"> </span><span class="n">log_level</span><span class="w"> </span><span class="n">min</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">log_write</span><span class="p">(</span><span class="k">enum</span><span class="w"> </span><span class="n">log_level</span><span class="w"> </span><span class="n">lvl</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">file</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">line</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">fmt</span><span class="p">,</span><span class="w"> </span><span class="p">...)</span>
+</span><span class="ln"><span class="w">    </span><span class="n">__attribute__</span><span class="p">((</span><span class="n">format</span><span class="p">(</span><span class="n">printf</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">)));</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">log_summary</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln"><span class="cp">#define LOGD(...) log_write(LOG_DEBUG, __FILE__, __LINE__, __VA_ARGS__)</span>
+</span><span class="ln"><span class="cp">#define LOGI(...) log_write(LOG_INFO, __FILE__, __LINE__, __VA_ARGS__)</span>
+</span><span class="ln"><span class="cp">#define LOGW(...) log_write(LOG_WARN, __FILE__, __LINE__, __VA_ARGS__)</span>
+</span><span class="ln"><span class="cp">#define LOGE(...) log_write(LOG_ERROR, __FILE__, __LINE__, __VA_ARGS__)</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* ===== logger.c ===== */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">enum</span><span class="w"> </span><span class="n">log_level</span><span class="w"> </span><span class="n">min_level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">LOG_INFO</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">recent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="k">const</span><span class="w"> </span><span class="n">level_names</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"DEBUG"</span><span class="p">,</span><span class="w"> </span><span class="s">"INFO"</span><span class="p">,</span><span class="w"> </span><span class="s">"WARN"</span><span class="p">,</span><span class="w"> </span><span class="s">"ERROR"</span><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">log_set_level</span><span class="p">(</span><span class="k">enum</span><span class="w"> </span><span class="n">log_level</span><span class="w"> </span><span class="n">min</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">min_level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">min</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">log_write</span><span class="p">(</span><span class="k">enum</span><span class="w"> </span><span class="n">log_level</span><span class="w"> </span><span class="n">lvl</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">file</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">line</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">fmt</span><span class="p">,</span><span class="w"> </span><span class="p">...)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">lvl</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">min_level</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">recent</span><span class="p">)</span><span class="w"> </span><span class="n">recent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rb_new</span><span class="p">(</span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">recent</span><span class="p">)</span><span class="w"> </span><span class="n">rb_push</span><span class="p">(</span><span class="n">recent</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">lvl</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-5s %s:%d: "</span><span class="p">,</span><span class="w"> </span><span class="n">level_names</span><span class="p">[</span><span class="n">lvl</span><span class="p">],</span><span class="w"> </span><span class="n">file</span><span class="p">,</span><span class="w"> </span><span class="n">line</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">va_list</span><span class="w"> </span><span class="n">ap</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">va_start</span><span class="p">(</span><span class="n">ap</span><span class="p">,</span><span class="w"> </span><span class="n">fmt</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vprintf</span><span class="p">(</span><span class="n">fmt</span><span class="p">,</span><span class="w"> </span><span class="n">ap</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">va_end</span><span class="p">(</span><span class="n">ap</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">log_summary</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">counts</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">recent</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">rb_pop</span><span class="p">(</span><span class="n">recent</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">))</span>
+</span><span class="ln"><span class="w">        </span><span class="n">counts</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"last messages: %d debug, %d info, %d warn, %d error</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">           </span><span class="n">counts</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">counts</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">counts</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="n">counts</span><span class="p">[</span><span class="mi">3</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rb_free</span><span class="p">(</span><span class="n">recent</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">recent</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* ===== main.c ===== */</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">ringbuf</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rb_new</span><span class="p">(</span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rb_push</span><span class="p">(</span><span class="n">rb</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10</span><span class="p">))</span>
+</span><span class="ln"><span class="w">            </span><span class="n">LOGW</span><span class="p">(</span><span class="s">"ring buffer full: overwrote the oldest value while pushing %d"</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">rb_pop</span><span class="p">(</span><span class="n">rb</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">))</span>
+</span><span class="ln"><span class="w">        </span><span class="n">LOGI</span><span class="p">(</span><span class="s">"popped %d (%zu left)"</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">rb_size</span><span class="p">(</span><span class="n">rb</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rb_free</span><span class="p">(</span><span class="n">rb</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="n">LOGD</span><span class="p">(</span><span class="s">"this debug line is filtered out at the default level"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">log_set_level</span><span class="p">(</span><span class="n">LOG_DEBUG</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">LOGD</span><span class="p">(</span><span class="s">"now debug messages appear"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">LOGE</span><span class="p">(</span><span class="s">"simulated failure: code %d"</span><span class="p">,</span><span class="w"> </span><span class="mi">-5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">log_summary</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;stdarg.h&gt;
+
+/* ===== ringbuf.h ===== */
+typedef struct ringbuf ringbuf;
+ringbuf *rb_new(size_t capacity);
+void rb_free(ringbuf *rb);
+int rb_push(ringbuf *rb, int value);
+int rb_pop(ringbuf *rb, int *out);
+size_t rb_size(const ringbuf *rb);
+
+/* ===== ringbuf.c ===== */
+struct ringbuf {
+    size_t head, count, cap;
+    int data[];
+};
+
+ringbuf *rb_new(size_t capacity) {
+    if (capacity == 0) return NULL;
+    ringbuf *rb = malloc(sizeof *rb + capacity * sizeof(int));
+    if (!rb) return NULL;
+    rb-&gt;head = rb-&gt;count = 0;
+    rb-&gt;cap = capacity;
+    return rb;
+}
+
+void rb_free(ringbuf *rb) { free(rb); }
+
+int rb_push(ringbuf *rb, int value) {
+    size_t tail = (rb-&gt;head + rb-&gt;count) % rb-&gt;cap;
+    rb-&gt;data[tail] = value;
+    if (rb-&gt;count &lt; rb-&gt;cap) {
+        rb-&gt;count++;
+        return 0;
+    }
+    rb-&gt;head = (rb-&gt;head + 1) % rb-&gt;cap;
+    return 1;
+}
+
+int rb_pop(ringbuf *rb, int *out) {
+    if (rb-&gt;count == 0) return 0;
+    *out = rb-&gt;data[rb-&gt;head];
+    rb-&gt;head = (rb-&gt;head + 1) % rb-&gt;cap;
+    rb-&gt;count--;
+    return 1;
+}
+
+size_t rb_size(const ringbuf *rb) { return rb-&gt;count; }
+
+/* ===== logger.h ===== */
+enum log_level { LOG_DEBUG, LOG_INFO, LOG_WARN, LOG_ERROR };
+void log_set_level(enum log_level min);
+void log_write(enum log_level lvl, const char *file, int line, const char *fmt, ...)
+    __attribute__((format(printf, 4, 5)));
+void log_summary(void);
+#define LOGD(...) log_write(LOG_DEBUG, __FILE__, __LINE__, __VA_ARGS__)
+#define LOGI(...) log_write(LOG_INFO, __FILE__, __LINE__, __VA_ARGS__)
+#define LOGW(...) log_write(LOG_WARN, __FILE__, __LINE__, __VA_ARGS__)
+#define LOGE(...) log_write(LOG_ERROR, __FILE__, __LINE__, __VA_ARGS__)
+
+/* ===== logger.c ===== */
+static enum log_level min_level = LOG_INFO;
+static ringbuf *recent = NULL;
+static const char *const level_names[] = {&quot;DEBUG&quot;, &quot;INFO&quot;, &quot;WARN&quot;, &quot;ERROR&quot;};
+
+void log_set_level(enum log_level min) { min_level = min; }
+
+void log_write(enum log_level lvl, const char *file, int line, const char *fmt, ...) {
+    if (lvl &lt; min_level) return;
+    if (!recent) recent = rb_new(4);
+    if (recent) rb_push(recent, (int)lvl);
+    printf(&quot;%-5s %s:%d: &quot;, level_names[lvl], file, line);
+    va_list ap;
+    va_start(ap, fmt);
+    vprintf(fmt, ap);
+    va_end(ap);
+    putchar(&#x27;\n&#x27;);
+}
+
+void log_summary(void) {
+    int counts[4] = {0}, v;
+    while (recent &amp;&amp; rb_pop(recent, &amp;v))
+        counts[v]++;
+    printf(&quot;last messages: %d debug, %d info, %d warn, %d error\n&quot;,
+           counts[0], counts[1], counts[2], counts[3]);
+    rb_free(recent);
+    recent = NULL;
+}
+
+/* ===== main.c ===== */
+int main(void) {
+    ringbuf *rb = rb_new(3);
+    for (int i = 1; i &lt;= 5; i++) {
+        if (rb_push(rb, i * 10))
+            LOGW(&quot;ring buffer full: overwrote the oldest value while pushing %d&quot;, i * 10);
+    }
+    int v;
+    while (rb_pop(rb, &amp;v))
+        LOGI(&quot;popped %d (%zu left)&quot;, v, rb_size(rb));
+    rb_free(rb);
+
+    LOGD(&quot;this debug line is filtered out at the default level&quot;);
+    log_set_level(LOG_DEBUG);
+    LOGD(&quot;now debug messages appear&quot;);
+    LOGE(&quot;simulated failure: code %d&quot;, -5);
+    log_summary();
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L5–L11</strong> The ring-buffer <em>interface</em>: an opaque type plus functions. In a real project this is <code>ringbuf.h</code>, with an include guard.</li>
+<li><strong>L14–L17</strong> The private representation: the index of the oldest element (<code>head</code>), the number of stored elements and the capacity, with the storage as a <strong>flexible array member</strong> in the same allocation (Module 10).</li>
+<li><strong>L19–L26</strong> Constructor: one <code>malloc</code> for the header plus <code>capacity</code> ints, rejecting a capacity of 0 (it would cause a division by zero in the <code>%</code> below).</li>
+<li><strong>L28</strong> The destructor.</li>
+<li><strong>L30–L39</strong> Push: the next free slot is <code>(head + count) % cap</code>, which wraps around the end of the array (that wrap is what makes it a <em>ring</em>). If the buffer wasn't full, it grows. If it was full, we just overwrote the oldest element, so advance <code>head</code> and return 1 to report the overwrite.</li>
+<li><strong>L41–L47</strong> Pop the oldest element from <code>head</code>, advance <code>head</code> with wrap-around, shrink the count.</li>
+<li><strong>L49</strong> Size accessor: callers can't read <code>count</code> directly.</li>
+<li><strong>L52–L60</strong> The logger <em>interface</em>. The <code>format(printf, 4, 5)</code> attribute tells GCC that argument 4 is a printf format and the checked arguments start at 5. The macros capture the <strong>call site's</strong> <code>__FILE__</code> and <code>__LINE__</code> automatically, something only macros can do. <code>__VA_ARGS__</code> forwards the format and its arguments.</li>
+<li><strong>L63–L65</strong> Logger state with <strong>internal linkage</strong> (<code>static</code>): the minimum level, a ring buffer of recent levels, and a name table indexed by the enum.</li>
+<li><strong>L67</strong> Setter for the threshold.</li>
+<li><strong>L69–L79</strong> <code>log_write</code>: filter by level, lazily create the history buffer, record the level (a reuse of our own module), print a prefix, then forward the variadic arguments to <code>vprintf</code> through a <code>va_list</code>.</li>
+<li><strong>L81–L89</strong> Summary: drain the history ring (at most 4 entries: the oldest have been overwritten) into counts by level, print them, and release the buffer.</li>
+<li><strong>L92–L108</strong> The client. A 3-slot ring receives 5 values: the last two pushes overwrite, producing two WARN lines. Popping returns 30, 40, 50 in FIFO order. The first DEBUG line is filtered out; after lowering the threshold, DEBUG appears. The summary shows that only the last 4 logged levels were kept (1 debug, 1 info, 1 info, 1 error of the 7 logged).</li>
+</ul></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="12-preprocessor-and-modules">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="11-advanced-pointers.html">← 11. Advanced Pointers: Function Pointers, void * and Multi-level Indirection</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/memviz.js" defer></script>
+<script src="../assets/widgets.js" defer></script>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>
