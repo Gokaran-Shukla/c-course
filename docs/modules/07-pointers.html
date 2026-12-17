@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pointers: Addresses You Can Hold · C Mastery</title>
+<meta name="claude:search" content="An interactive C programming course from beginner to systems level, with tutorials, diagrams and step-by-step memory visualizations, single- and multiple-answer quizzes and an auto-graded exercise for every concept, and an ambitious project after every module, all with line-by-line solutions. Readers compile and run C in the browser. Similar to an online textbook or tutorial site.">
+<meta name="description" content="Learn C from the bits up: memory, pointers, data structures and systems programming">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232856b6'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>C</text></svg>">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">C</span> <span>C Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-how-c-works.html" data-mod="01-how-c-works"><span class="mnum">1</span><span class="mtitle">How C Works: From Source Code to a Running Program</span><span class="mprog" data-mod="01-how-c-works"></span></a></li><li class=""><a href="../modules/02-types-and-data.html" data-mod="02-types-and-data"><span class="mnum">2</span><span class="mtitle">Data in Memory: Integers, Floating Point and Characters</span><span class="mprog" data-mod="02-types-and-data"></span></a></li><li class=""><a href="../modules/03-operators-and-expressions.html" data-mod="03-operators-and-expressions"><span class="mnum">3</span><span class="mtitle">Operators, Expressions and Bit Manipulation</span><span class="mprog" data-mod="03-operators-and-expressions"></span></a></li><li class=""><a href="../modules/04-control-flow.html" data-mod="04-control-flow"><span class="mnum">4</span><span class="mtitle">Control Flow: Decisions and Loops</span><span class="mprog" data-mod="04-control-flow"></span></a></li><li class=""><a href="../modules/05-functions-and-the-stack.html" data-mod="05-functions-and-the-stack"><span class="mnum">5</span><span class="mtitle">Functions and the Call Stack</span><span class="mprog" data-mod="05-functions-and-the-stack"></span></a></li><li class="side-part">Part II · Memory and Pointers</li><li class=""><a href="../modules/06-arrays.html" data-mod="06-arrays"><span class="mnum">6</span><span class="mtitle">Arrays: Contiguous Memory</span><span class="mprog" data-mod="06-arrays"></span></a></li><li class="active"><a href="../modules/07-pointers.html" data-mod="07-pointers"><span class="mnum">7</span><span class="mtitle">Pointers: Addresses You Can Hold</span><span class="mprog" data-mod="07-pointers"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="07-pointers">
+  <div class="module-hero">
+    <div class="kicker">Module 07 <span class="pill focus">★★★ Core focus</span><span class="pill">⏱ 10 h</span><span class="pill">12 quizzes</span><span class="pill">6 exercises</span><span class="pill">3 memory diagrams</span></div>
+    <h1>Pointers: Addresses You Can Hold</h1>
+    <p class="lede">What a pointer is (a variable holding an address); &amp; and *; NULL and null checks; out-parameters; pointer arithmetic scaled by element size; the array–pointer relationship and where it breaks down; ptrdiff_t and one-past-the-end; const with pointers; pointers to pointers for advancing cursors. Project: a hexdump memory inspector.</p>
+    <div class="mod-score" data-mod="07-pointers"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#7-1-addresses-and-the-amp-operator">7.1 Addresses and the &amp;amp; operator</a></li><li><a href="#7-2-dereferencing-with-and-null">7.2 Dereferencing with *, and NULL</a></li><li><a href="#7-3-pointer-arithmetic">7.3 Pointer arithmetic</a></li><li><a href="#7-4-arrays-vs-pointers-the-same-but-different">7.4 Arrays vs pointers: the same but different</a></li><li><a href="#7-5-const-and-pointers">7.5 const and pointers</a></li><li><a href="#7-6-pointers-to-pointers">7.6 Pointers to pointers</a></li><li><a href="#module-project-a-hexdump-memory-inspector">Module project: a hexdump memory inspector</a></li></ol></details>
+  <p>A <strong>pointer</strong> is a variable whose value is a memory <strong>address</strong>. With pointers a function can modify its caller's variables, walk through arrays, build linked data structures and manage heap memory. Most C bugs are pointer bugs. So this module goes slowly, with a diagram for every idea: <strong>a pointer is a box that holds an arrow.</strong></p>
+<h2 id="7-1-addresses-and-the-amp-operator"><a class="anchor" href="#7-1-addresses-and-the-amp-operator">#</a>7.1 Addresses and the &amp; operator</h2>
+<p>Every object has an address: the number of its first byte. <code>&amp;x</code> gives the address of <code>x</code>. A pointer variable stores such an address, and its type says what it points <em>to</em>:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">x</span><span class="p">;</span><span class="w">               </span><span class="cm">/* p is a "pointer to int", holding x's address */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">d</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"x = %d, lives at %p</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="o">&amp;</span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"p = %p (the same address), sizeof p = %zu</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"d lives at %p, q holds %p</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">q</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"&amp;p = %p (p itself also has an address)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="o">&amp;</span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int x = 42;
+    int *p = &amp;x;               /* p is a &quot;pointer to int&quot;, holding x&#x27;s address */
+    double d = 2.5;
+    double *q = &amp;d;
+    printf(&quot;x = %d, lives at %p\n&quot;, x, (void *)&amp;x);
+    printf(&quot;p = %p (the same address), sizeof p = %zu\n&quot;, (void *)p, sizeof p);
+    printf(&quot;d lives at %p, q holds %p\n&quot;, (void *)&amp;d, (void *)q);
+    printf(&quot;&amp;p = %p (p itself also has an address)\n&quot;, (void *)&amp;p);
+    return 0;
+}</textarea></div>
+<div class="memviz" data-title="A pointer is a variable that holds an address"><script type="application/json">{"code": ["int main(void) {", "    int x = 42;", "    int *p = &x;", "    int y = 7;", "    p = &y;", "    return 0;", "}"], "steps": [{"line": 2, "caption": "x is an int box", "stack": [{"name": "main", "vars": [{"name": "x", "type": "int", "changed": true, "v": "42"}, {"name": "p", "type": "int*", "garbage": true, "ptr": true}, {"name": "y", "type": "int", "v": "?"}]}], "heap": [], "static": []}, {"line": 3, "caption": "&x is x's address; storing it in p makes p point to x", "stack": [{"name": "main", "vars": [{"name": "x", "type": "int", "v": "42"}, {"name": "p", "type": "int*", "changed": true, "to": "main.x", "dangling": false, "ptr": true}, {"name": "y", "type": "int", "v": "?"}]}], "heap": [], "static": []}, {"line": 4, "caption": "y gets 7", "stack": [{"name": "main", "vars": [{"name": "x", "type": "int", "v": "42"}, {"name": "p", "type": "int*", "to": "main.x", "dangling": false, "ptr": true}, {"name": "y", "type": "int", "changed": true, "v": "7"}]}], "heap": [], "static": []}, {"line": 5, "caption": "assigning a new address re-aims p; x is not affected at all", "stack": [{"name": "main", "vars": [{"name": "x", "type": "int", "v": "42"}, {"name": "p", "type": "int*", "changed": true, "to": "main.y", "dangling": false, "ptr": true}, {"name": "y", "type": "int", "v": "7"}]}], "heap": [], "static": []}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<p>Declaration syntax: <code>int *p</code> reads "<code>*p</code> is an <code>int</code>". The <code>*</code> attaches to the <strong>name</strong>, so <code>int *a, b;</code> declares one pointer <code>a</code> and one plain <code>int</code> <code>b</code>. Write one declaration per line. On 64-bit systems every data pointer is 8 bytes, whatever it points to.</p>
+<div class="quiz" data-qid="07-pointers-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Given <code>int n = 5; int *pn = &amp;n;</code>, what is stored in <code>pn</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q1"><span class="opt-text">5</span></label><label class="opt" data-correct="1"><input type="radio" name="07-pointers-q1"><span class="opt-text">The address of <code>n</code></span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q1"><span class="opt-text">The address of <code>pn</code></span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q1"><span class="opt-text">A copy of <code>n</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>pn</code> holds an address. Reading <code>*pn</code> (§7.2) follows that address to get 5.</p></div></div>
+<div class="quiz" data-qid="07-pointers-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are true on x86-64?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q2"><span class="opt-text"><code>sizeof(int *) == sizeof(double *)</code>, both 8</span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q2"><span class="opt-text"><code>int *a, b;</code> declares one pointer and one int</span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-pointers-q2"><span class="opt-text">A pointer stores a copy of the value it points to</span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q2"><span class="opt-text"><code>&amp;x</code> has type "pointer to the type of x"</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A pointer stores only an address. The pointed-to type tells the compiler how to interpret the bytes there.</p></div></div>
+<div class="exercise" data-eid="07-pointers-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Minimum and maximum via out-parameters</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>A function can only <code>return</code> one value. Return two through <strong>out-parameters</strong>: write <code>void min_max(const int *a, int n, int *mn, int *mx)</code> that stores the smallest element of <code>a[0..n-1]</code> into <code>*mn</code> and the largest into <code>*mx</code>. Assume <code>n &gt;= 1</code>.</p></div><textarea class="ex-starter" hidden>void min_max(const int *a, int n, int *mn, int *mx) {
+    int lo = a[0], hi = a[0];
+    mn = &amp;lo;
+    mx = &amp;hi;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int a[] = {4, -2, 9, 0, 9, -7, 3};
+    int lo = 0, hi = 0;
+    min_max(a, 7, &amp;lo, &amp;hi);
+    CHECK_INT(lo, -7);
+    CHECK_INT(hi, 9);
+    int one[] = {5};
+    min_max(one, 1, &amp;lo, &amp;hi);
+    CHECK_INT(lo, 5);
+    CHECK_INT(hi, 5);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(lo, -7);</code></li><li><code>CHECK_INT(hi, 9);</code></li><li><code>CHECK_INT(lo, 5);</code></li><li><code>CHECK_INT(hi, 5);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">-2</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">-7</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">min_max</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">hi</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="mi">-7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">one</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">5</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">min_max</span><span class="p">(</span><span class="n">one</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">hi</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int a[] = {4, -2, 9, 0, 9, -7, 3};
+    int lo = 0, hi = 0;
+    min_max(a, 7, &amp;lo, &amp;hi);
+    CHECK_INT(lo, -7);
+    CHECK_INT(hi, 9);
+    int one[] = {5};
+    min_max(one, 1, &amp;lo, &amp;hi);
+    CHECK_INT(lo, 5);
+    CHECK_INT(hi, 5);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">min_max</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">mn</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">mx</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">hi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">lo</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">lo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">hi</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">hi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">mn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">mx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void min_max(const int *a, int n, int *mn, int *mx) {
+    int lo = a[0], hi = a[0];
+    for (int i = 1; i &lt; n; i++) {
+        if (a[i] &lt; lo)
+            lo = a[i];
+        if (a[i] &gt; hi)
+            hi = a[i];
+    }
+    *mn = lo;
+    *mx = hi;
+}</textarea></div><ul>
+<li><strong>L1</strong> <code>mn</code> and <code>mx</code> are addresses of the caller's variables. The starter re-aimed the local pointer copies, which the caller never sees, and it even pointed them at locals that die on return.</li>
+<li><strong>L2</strong> Start both extremes at the first element.</li>
+<li><strong>L3–L8</strong> Scan the rest, updating the running minimum and maximum (two extremum patterns in one pass).</li>
+<li><strong>L9–L10</strong> <strong>Dereference</strong> to write into the caller's variables: <code>*mn = lo</code> stores into whatever <code>mn</code> points to.</li>
+</ul></div></details></div>
+<h2 id="7-2-dereferencing-with-and-null"><a class="anchor" href="#7-2-dereferencing-with-and-null">#</a>7.2 Dereferencing with *, and NULL</h2>
+<p><code>*p</code> (the <strong>indirection</strong> or <strong>dereference</strong> operator) means "the object <code>p</code> points to". You can read and write through it:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">score</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">25</span><span class="p">;</span><span class="w">                         </span><span class="cm">/* writes into score */</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w">                         </span><span class="cm">/* score is now 30 */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">copy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">;</span><span class="w">                   </span><span class="cm">/* reads score */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">also</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w">                   </span><span class="cm">/* two pointers to the same int: aliases */</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">also</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">99</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"score=%d copy=%d *p=%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">score</span><span class="p">,</span><span class="w"> </span><span class="n">copy</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">nothing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span><span class="w">             </span><span class="cm">/* points to no object */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">nothing</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w">             </span><span class="cm">/* always check before dereferencing */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">nothing</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"nothing is NULL, so we don't dereference it</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int score = 10;
+    int *p = &amp;score;
+    *p = 25;                         /* writes into score */
+    *p += 5;                         /* score is now 30 */
+    int copy = *p;                   /* reads score */
+    int *also = p;                   /* two pointers to the same int: aliases */
+    *also = 99;
+    printf(&quot;score=%d copy=%d *p=%d\n&quot;, score, copy, *p);
+    int *nothing = NULL;             /* points to no object */
+    if (nothing != NULL)             /* always check before dereferencing */
+        printf(&quot;%d\n&quot;, *nothing);
+    else
+        printf(&quot;nothing is NULL, so we don&#x27;t dereference it\n&quot;);
+    return 0;
+}</textarea></div>
+<div class="memviz" data-title="Writing through a pointer, and aliasing"><script type="application/json">{"code": ["int main(void) {", "    int score = 10;", "    int *p = &score;", "    *p = 25;", "    int *also = p;", "    *also = 99;", "    int *nothing = NULL;", "    return 0;", "}"], "steps": [{"line": 3, "caption": "p points to score", "stack": [{"name": "main", "vars": [{"name": "score", "type": "int", "v": "10"}, {"name": "p", "type": "int*", "changed": true, "to": "main.score", "dangling": false, "ptr": true}]}], "heap": [], "static": []}, {"line": 4, "caption": "*p = 25 changes score itself, not p", "stack": [{"name": "main", "vars": [{"name": "score", "type": "int", "changed": true, "v": "25"}, {"name": "p", "type": "int*", "to": "main.score", "dangling": false, "ptr": true}]}], "heap": [], "static": []}, {"line": 5, "caption": "copying a pointer copies the ARROW: now two pointers aim at the same int", "stack": [{"name": "main", "vars": [{"name": "score", "type": "int", "v": "25"}, {"name": "p", "type": "int*", "to": "main.score", "dangling": false, "ptr": true}, {"name": "also", "type": "int*", "changed": true, "to": "main.score", "dangling": false, "ptr": true}]}], "heap": [], "static": []}, {"line": 6, "caption": "writing through either alias changes the one shared object", "stack": [{"name": "main", "vars": [{"name": "score", "type": "int", "changed": true, "v": "99"}, {"name": "p", "type": "int*", "to": "main.score", "dangling": false, "ptr": true}, {"name": "also", "type": "int*", "to": "main.score", "dangling": false, "ptr": true}]}], "heap": [], "static": []}, {"line": 7, "caption": "NULL points to no object; dereferencing it is undefined (usually a segfault)", "stack": [{"name": "main", "vars": [{"name": "score", "type": "int", "v": "99"}, {"name": "p", "type": "int*", "to": "main.score", "dangling": false, "ptr": true}, {"name": "also", "type": "int*", "to": "main.score", "dangling": false, "ptr": true}, {"name": "nothing", "type": "int*", "changed": true, "null": true, "ptr": true}]}], "heap": [], "static": []}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<p><code>NULL</code> is a <strong>null pointer constant</strong> (address 0 on mainstream systems). The operating system leaves the first page of the address space unmapped, so dereferencing NULL usually crashes with a <strong>segmentation fault</strong> rather than silently corrupting memory:</p>
+<div class="code runnable" data-lang="c" data-mode="error"><div class="code-head"><span class="code-label">C · buggy on purpose (sanitizers on)</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">length_of</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">count</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">*</span><span class="n">count</span><span class="p">;</span><span class="w">                  </span><span class="cm">/* no NULL check */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">missing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">length_of</span><span class="p">(</span><span class="n">missing</span><span class="p">));</span><span class="w">   </span><span class="cm">/* SEGV: dereferencing NULL */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int length_of(const int *count) {
+    return *count;                  /* no NULL check */
+}
+
+int main(void) {
+    int *missing = NULL;
+    printf(&quot;%d\n&quot;, length_of(missing));   /* SEGV: dereferencing NULL */
+    return 0;
+}</textarea></div>
+<aside class="callout warn"><div class="callout-title">Three ways a pointer goes bad</div><ol>
+<li><strong>NULL</strong>: points to nothing. Check it before use, whenever NULL is a possible value.</li>
+<li><strong>Uninitialised (wild)</strong>: <code>int *p;</code> holds garbage, and dereferencing it hits random memory. Always initialise pointers, to NULL if nothing else.</li>
+<li><strong>Dangling</strong>: it pointed to an object that has died (a returned local, Module 05; or freed memory, Module 09).</li>
+</ol></aside>
+<div class="quiz" data-qid="07-pointers-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>int a = 1, b = 2; int *p = &amp;a; int *q = &amp;b; *p = *q; q = p;</code>, what are <code>a</code> and <code>b</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q3"><span class="opt-text">a = 1, b = 2</span></label><label class="opt" data-correct="1"><input type="radio" name="07-pointers-q3"><span class="opt-text">a = 2, b = 2</span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q3"><span class="opt-text">a = 2, b = 1</span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q3"><span class="opt-text">a = 1, b = 1</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>*p = *q</code> copies b's value (2) into a. <code>q = p</code> only re-aims q, and doesn't change any int.</p></div></div>
+<div class="quiz" data-qid="07-pointers-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are undefined behaviour?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q4"><span class="opt-text"><code>int *p; *p = 3;</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q4"><span class="opt-text"><code>int *p = NULL; int v = *p;</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-pointers-q4"><span class="opt-text"><code>int *p = NULL; if (p) *p = 3;</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q4"><span class="opt-text">Using a pointer to a local variable of a function that has returned</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The third one is fine: the <code>if</code> prevents the dereference.</p></div></div>
+<div class="exercise" data-eid="07-pointers-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Safe division with optional outputs</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int div_mod(int a, int b, int *quot, int *rem)</code>. If <code>b == 0</code>, or the division would overflow (<code>a == INT_MIN &amp;&amp; b == -1</code>), return 0 and write nothing. Otherwise store <code>a / b</code> in <code>*quot</code> and <code>a % b</code> in <code>*rem</code> and return 1. <strong>Either output pointer may be NULL</strong>, meaning the caller doesn't want that result.</p></div><textarea class="ex-starter" hidden>int div_mod(int a, int b, int *quot, int *rem) {
+    *quot = a / b;
+    *rem = a % b;
+    return 1;
+}</textarea><textarea class="ex-tests" hidden>#include &lt;limits.h&gt;
+int main(void) {
+    int q = 0, r = 0;
+    CHECK_INT(div_mod(17, 5, &amp;q, &amp;r), 1);  CHECK_INT(q, 3);  CHECK_INT(r, 2);
+    CHECK_INT(div_mod(-17, 5, &amp;q, &amp;r), 1); CHECK_INT(q, -3); CHECK_INT(r, -2);
+    q = r = 77;
+    CHECK_INT(div_mod(1, 0, &amp;q, &amp;r), 0);   CHECK_INT(q, 77); CHECK_INT(r, 77);
+    CHECK_INT(div_mod(INT_MIN, -1, &amp;q, &amp;r), 0);
+    CHECK_INT(div_mod(9, 4, NULL, &amp;r), 1); CHECK_INT(r, 1);
+    CHECK_INT(div_mod(9, 4, &amp;q, NULL), 1); CHECK_INT(q, 2);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(div_mod(17, 5, &amp;q, &amp;r), 1);  CHECK_INT(q, 3);  CHECK_INT(r, 2);</code></li><li><code>CHECK_INT(div_mod(-17, 5, &amp;q, &amp;r), 1); CHECK_INT(q, -3); CHECK_INT(r, -2);</code></li><li><code>CHECK_INT(div_mod(1, 0, &amp;q, &amp;r), 0);   CHECK_INT(q, 77); CHECK_INT(r, 77);</code></li><li><code>CHECK_INT(div_mod(INT_MIN, -1, &amp;q, &amp;r), 0);</code></li><li><code>CHECK_INT(div_mod(9, 4, NULL, &amp;r), 1); CHECK_INT(r, 1);</code></li><li><code>CHECK_INT(div_mod(9, 4, &amp;q, NULL), 1); CHECK_INT(q, 2);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">div_mod</span><span class="p">(</span><span class="mi">17</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">div_mod</span><span class="p">(</span><span class="mi">-17</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="mi">-3</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">-2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">77</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">div_mod</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">   </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="mi">77</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">77</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">div_mod</span><span class="p">(</span><span class="n">INT_MIN</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">div_mod</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">div_mod</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">q</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;limits.h&gt;
+int main(void) {
+    int q = 0, r = 0;
+    CHECK_INT(div_mod(17, 5, &amp;q, &amp;r), 1);  CHECK_INT(q, 3);  CHECK_INT(r, 2);
+    CHECK_INT(div_mod(-17, 5, &amp;q, &amp;r), 1); CHECK_INT(q, -3); CHECK_INT(r, -2);
+    q = r = 77;
+    CHECK_INT(div_mod(1, 0, &amp;q, &amp;r), 0);   CHECK_INT(q, 77); CHECK_INT(r, 77);
+    CHECK_INT(div_mod(INT_MIN, -1, &amp;q, &amp;r), 0);
+    CHECK_INT(div_mod(9, 4, NULL, &amp;r), 1); CHECK_INT(r, 1);
+    CHECK_INT(div_mod(9, 4, &amp;q, NULL), 1); CHECK_INT(q, 2);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">div_mod</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">quot</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">rem</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">INT_MIN</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">-1</span><span class="p">))</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">quot</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="o">*</span><span class="n">quot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rem</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="o">*</span><span class="n">rem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;limits.h&gt;
+#include &lt;stddef.h&gt;
+
+int div_mod(int a, int b, int *quot, int *rem) {
+    if (b == 0 || (a == INT_MIN &amp;&amp; b == -1))
+        return 0;
+    if (quot != NULL)
+        *quot = a / b;
+    if (rem != NULL)
+        *rem = a % b;
+    return 1;
+}</textarea></div><ul>
+<li><strong>L1–L2</strong> <code>INT_MIN</code> comes from <code>&lt;limits.h&gt;</code> and <code>NULL</code> from <code>&lt;stddef.h&gt;</code>.</li>
+<li><strong>L5–L6</strong> Reject the two undefined cases before dividing: division by zero, and <code>INT_MIN / -1</code>, whose true result (+2³¹) does not fit in an <code>int</code>.</li>
+<li><strong>L7–L8</strong> Dereference only if the caller supplied a place to store the result. This "optional out-parameter" convention is common in C APIs.</li>
+<li><strong>L9–L10</strong> The same for the remainder.</li>
+<li><strong>L11</strong> Success.</li>
+</ul></div></details></div>
+<h2 id="7-3-pointer-arithmetic"><a class="anchor" href="#7-3-pointer-arithmetic">#</a>7.3 Pointer arithmetic</h2>
+<p>Adding an integer to a pointer moves it by that many <strong>elements</strong>, not bytes: if <code>p</code> points to <code>a[i]</code>, then <code>p + k</code> points to <code>a[i + k]</code>. The compiler multiplies by <code>sizeof(*p)</code> for you. Try different element types:</p>
+<div class="widget" data-widget="ptrarith" data-args="type=int"><div class="widget-loading muted">Loading interactive widget…</div></div>
+<ul>
+<li><code>p + k</code>, <code>p - k</code>, <code>p++</code> and <code>p--</code> move by elements.</li>
+<li><code>q - p</code> (two pointers into the <strong>same array</strong>) is the number of elements between them, of type <code>ptrdiff_t</code> (print with <code>%td</code>).</li>
+<li><code>p &lt; q</code> and the other comparisons are meaningful within the same array.</li>
+<li>A pointer to <strong>one past the last element</strong> is valid for comparisons and arithmetic, but must not be dereferenced. That's what makes <code>for (p = a; p &lt; a + n; p++)</code> work.</li>
+</ul>
+<figure class="diagram dg-cells"><div class="svgbox"><svg class="dg" viewBox="0 0 486 152" width="486" role="img"><defs><marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pahead"/></marker></defs><text class="dnote" x="70" y="14">int a[6] · 4 bytes per element</text><text class="dlabel" x="8" y="60">a</text><rect class="cell" x="70" y="34" width="66" height="40"/><text class="cellv" x="103.0" y="60" text-anchor="middle">10</text><text class="idx" x="103.0" y="26" text-anchor="middle">[0]</text><text class="addr" x="103.0" y="92" text-anchor="middle">0x1000</text><rect class="cell" x="136" y="34" width="66" height="40"/><text class="cellv" x="169.0" y="60" text-anchor="middle">20</text><text class="idx" x="169.0" y="26" text-anchor="middle">[1]</text><text class="addr" x="169.0" y="92" text-anchor="middle">0x1004</text><rect class="cell" x="202" y="34" width="66" height="40"/><text class="cellv" x="235.0" y="60" text-anchor="middle">30</text><text class="idx" x="235.0" y="26" text-anchor="middle">[2]</text><text class="addr" x="235.0" y="92" text-anchor="middle">0x1008</text><rect class="cell" x="268" y="34" width="66" height="40"/><text class="cellv" x="301.0" y="60" text-anchor="middle">40</text><text class="idx" x="301.0" y="26" text-anchor="middle">[3]</text><text class="addr" x="301.0" y="92" text-anchor="middle">0x100c</text><rect class="cell" x="334" y="34" width="66" height="40"/><text class="cellv" x="367.0" y="60" text-anchor="middle">50</text><text class="idx" x="367.0" y="26" text-anchor="middle">[4]</text><text class="addr" x="367.0" y="92" text-anchor="middle">0x1010</text><rect class="cell hl" x="400" y="34" width="66" height="40"/><text class="cellv" x="433.0" y="60" text-anchor="middle">∅</text><text class="idx" x="433.0" y="26" text-anchor="middle">[5]</text><text class="addr" x="433.0" y="92" text-anchor="middle">0x1014</text><line class="parrow" x1="103.0" y1="120" x2="103.0" y2="98" marker-end="url(#ahp)"/><text class="pname" x="103.0" y="138" text-anchor="middle">begin</text><line class="parrow" x1="433.0" y1="120" x2="433.0" y2="98" marker-end="url(#ahp)"/><text class="pname" x="433.0" y="138" text-anchor="middle">end</text></svg></div><figcaption>The half-open range [begin, end): <code>end = a + 5</code> points one past the last element. It is a valid pointer for comparisons, but must never be dereferenced</figcaption></figure>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">30</span><span class="p">,</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">;</span><span class="w">                       </span><span class="cm">/* same as &amp;a[0] */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"*p = %d, *(p + 2) = %d, p[2] = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"q - p = %td elements, %td bytes apart</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">q</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">;</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">it</span><span class="o">++</span><span class="p">)</span><span class="w">    </span><span class="cm">/* pointer-style loop over [a, a+5) */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="o">*</span><span class="n">it</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"sum = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">a</span><span class="p">;</span><span class="w">              </span><span class="cm">/* a char pointer steps 1 byte at a time */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"p + 1 = %p, (char*)p + 1 = %p</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)(</span><span class="n">p</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)(</span><span class="n">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stddef.h&gt;
+
+int main(void) {
+    int a[5] = {10, 20, 30, 40, 50};
+    int *p = a;                       /* same as &amp;a[0] */
+    int *q = &amp;a[3];
+    printf(&quot;*p = %d, *(p + 2) = %d, p[2] = %d\n&quot;, *p, *(p + 2), p[2]);
+    printf(&quot;q - p = %td elements, %td bytes apart\n&quot;, q - p, (char *)q - (char *)p);
+    int sum = 0;
+    for (int *it = a; it &lt; a + 5; it++)    /* pointer-style loop over [a, a+5) */
+        sum += *it;
+    printf(&quot;sum = %d\n&quot;, sum);
+    char *c = (char *)a;              /* a char pointer steps 1 byte at a time */
+    printf(&quot;p + 1 = %p, (char*)p + 1 = %p\n&quot;, (void *)(p + 1), (void *)(c + 1));
+    return 0;
+}</textarea></div>
+<div class="quiz" data-qid="07-pointers-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>double d[4]; double *p = &amp;d[1];</code> By how many bytes does <code>p + 2</code> differ from <code>p</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q5"><span class="opt-text">2</span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q5"><span class="opt-text">8</span></label><label class="opt" data-correct="1"><input type="radio" name="07-pointers-q5"><span class="opt-text">16</span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q5"><span class="opt-text">32</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Two elements of 8 bytes each.</p></div></div>
+<div class="quiz" data-qid="07-pointers-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>For <code>int a[10]; int *p = a;</code>, which expressions are valid and well defined?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q6"><span class="opt-text"><code>p + 10</code> (one past the end, not dereferenced)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-pointers-q6"><span class="opt-text"><code>*(p + 10)</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q6"><span class="opt-text"><code>(p + 7) - (p + 2)</code>, which is 5</span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-pointers-q6"><span class="opt-text"><code>p + 11</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q6"><span class="opt-text"><code>p[9]</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Forming a pointer beyond one-past-the-end (<code>p + 11</code>) is undefined, even without dereferencing it.</p></div></div>
+<div class="exercise" data-eid="07-pointers-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Find with a pointer range</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int *find_ptr(int *begin, int *end, int value)</code> that returns a pointer to the first element equal to <code>value</code> in the half-open range <code>[begin, end)</code>, or <code>end</code> if there is none. This is exactly the interface of C++'s <code>std::find</code>. Use pointer increments, not indices.</p></div><textarea class="ex-starter" hidden>int *find_ptr(int *begin, int *end, int value) {
+    return begin;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int a[] = {4, 8, 15, 16, 23, 42};
+    int *e = a + 6;
+    CHECK(find_ptr(a, e, 15) == &amp;a[2]);
+    CHECK(find_ptr(a, e, 4) == a);
+    CHECK(find_ptr(a, e, 99) == e);
+    CHECK(find_ptr(a + 3, e, 8) == e);
+    CHECK(find_ptr(a, a, 4) == a);
+    CHECK_INT(find_ptr(a, e, 42) - a, 5);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(find_ptr(a, e, 15) == &amp;a[2]);</code></li><li><code>CHECK(find_ptr(a, e, 4) == a);</code></li><li><code>CHECK(find_ptr(a, e, 99) == e);</code></li><li><code>CHECK(find_ptr(a + 3, e, 8) == e);</code></li><li><code>CHECK(find_ptr(a, a, 4) == a);</code></li><li><code>CHECK_INT(find_ptr(a, e, 42) - a, 5);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">23</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">6</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">find_ptr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="o">&amp;</span><span class="n">a</span><span class="p">[</span><span class="mi">2</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">find_ptr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">find_ptr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="mi">99</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">e</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">find_ptr</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">e</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">find_ptr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">find_ptr</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int a[] = {4, 8, 15, 16, 23, 42};
+    int *e = a + 6;
+    CHECK(find_ptr(a, e, 15) == &amp;a[2]);
+    CHECK(find_ptr(a, e, 4) == a);
+    CHECK(find_ptr(a, e, 99) == e);
+    CHECK(find_ptr(a + 3, e, 8) == e);
+    CHECK(find_ptr(a, a, 4) == a);
+    CHECK_INT(find_ptr(a, e, 42) - a, 5);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="nf">find_ptr</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">begin</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">end</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">begin</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">end</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">value</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">end</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int *find_ptr(int *begin, int *end, int value) {
+    for (int *p = begin; p != end; p++) {
+        if (*p == value)
+            return p;
+    }
+    return end;
+}</textarea></div><ul>
+<li><strong>L1</strong> The range is given by two pointers: <code>begin</code> points to the first element, <code>end</code> one past the last. An empty range has <code>begin == end</code>.</li>
+<li><strong>L2</strong> Walk the pointer itself. <code>p != end</code> stops exactly at the boundary and never dereferences <code>end</code>.</li>
+<li><strong>L3–L4</strong> Found: return the pointer. The caller can compute the index with <code>p - begin</code>, as the last test does.</li>
+<li><strong>L6</strong> Returning <code>end</code> signals "not found", a sentinel that can't be confused with a real element.</li>
+</ul></div></details></div>
+<h2 id="7-4-arrays-vs-pointers-the-same-but-different"><a class="anchor" href="#7-4-arrays-vs-pointers-the-same-but-different">#</a>7.4 Arrays vs pointers: the same but different</h2>
+<p><code>a[i]</code> is <strong>defined</strong> as <code>*(a + i)</code>. In expressions an array name decays to <code>&amp;a[0]</code>, so arrays and pointers are used the same way. But an array <strong>is not</strong> a pointer:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><code>int a[5];</code></th>
+<th><code>int *p = a;</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sizeof</code></td>
+<td>20 (the whole array)</td>
+<td>8 (the pointer)</td>
+</tr>
+<tr>
+<td>storage</td>
+<td>5 ints</td>
+<td>one address</td>
+</tr>
+<tr>
+<td>assignable?</td>
+<td>no (<code>a = …</code> is an error)</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>&amp;</code></td>
+<td><code>&amp;a</code> has type <code>int (*)[5]</code> (pointer to the whole array)</td>
+<td><code>&amp;p</code> has type <code>int **</code></td>
+</tr>
+<tr>
+<td>string literal</td>
+<td><code>char s[] = "hi";</code> is a modifiable <strong>copy</strong></td>
+<td><code>char *s = "hi";</code> points to a <strong>read-only</strong> literal</td>
+</tr>
+</tbody>
+</table>
+<div class="code runnable" data-lang="c" data-mode="error"><div class="code-head"><span class="code-label">C · buggy on purpose (sanitizers on)</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">arr</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"hello"</span><span class="p">;</span><span class="w">        </span><span class="cm">/* a 6-byte array initialised from the literal: writable */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">ptr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"hello"</span><span class="p">;</span><span class="w">         </span><span class="cm">/* points into read-only memory */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">arr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'j'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">arr</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">ptr</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'j'</span><span class="p">;</span><span class="w">                </span><span class="cm">/* undefined behaviour: modifying a string literal (usually SIGSEGV) */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">ptr</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    char arr[] = &quot;hello&quot;;        /* a 6-byte array initialised from the literal: writable */
+    char *ptr = &quot;hello&quot;;         /* points into read-only memory */
+    arr[0] = &#x27;j&#x27;;
+    printf(&quot;%s\n&quot;, arr);
+    ptr[0] = &#x27;j&#x27;;                /* undefined behaviour: modifying a string literal (usually SIGSEGV) */
+    printf(&quot;%s\n&quot;, ptr);
+    return 0;
+}</textarea></div>
+<aside class="callout tip"><div class="callout-title">Declare literal pointers const</div><p>Write <code>const char *ptr = "hello";</code>. Then <code>ptr[0] = 'j'</code> becomes a <strong>compile error</strong> instead of a crash.</p></aside>
+<div class="quiz" data-qid="07-pointers-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>int a[8]; int *p = a;</code> Which expression is NOT equal to <code>a[3]</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q7"><span class="opt-text"><code>*(a + 3)</code></span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q7"><span class="opt-text"><code>p[3]</code></span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q7"><span class="opt-text"><code>3[a]</code></span></label><label class="opt" data-correct="1"><input type="radio" name="07-pointers-q7"><span class="opt-text"><code>*a + 3</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>*a + 3</code> is <code>a[0] + 3</code>. Unary <code>*</code> binds tighter than <code>+</code>. (<code>3[a]</code> really is legal, because <code>a[i]</code> means <code>*(a + i)</code> and addition commutes.)</p></div></div>
+<div class="quiz" data-qid="07-pointers-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>char s[] = "abc";</code> and <code>const char *t = "abc";</code> are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q8"><span class="opt-text"><code>sizeof s</code> is 4, including the <code>'\0'</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q8"><span class="opt-text"><code>sizeof t</code> is 8</span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q8"><span class="opt-text"><code>s[0] = 'x';</code> is fine</span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-pointers-q8"><span class="opt-text"><code>t = s;</code> is an error</span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-pointers-q8"><span class="opt-text"><code>s = t;</code> is fine</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A pointer can be re-aimed (even at a non-const array, adding const is fine), but an array name cannot be assigned.</p></div></div>
+<div class="exercise" data-eid="07-pointers-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Copy with a pointer walk</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void copy_ints(int *dst, const int *src, size_t n)</code> using the idiom <code>*dst++ = *src++;</code>. Postfix <code>++</code> applies to the <strong>pointer</strong>, so each step copies one element and advances both pointers. Assume the regions don't overlap.</p></div><textarea class="ex-starter" hidden>#include &lt;stddef.h&gt;
+
+void copy_ints(int *dst, const int *src, size_t n) {
+    *dst = *src;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int src[5] = {1, 2, 3, 4, 5}, dst[5] = {0};
+    copy_ints(dst, src, 5);
+    CHECK(dst[0] == 1 &amp;&amp; dst[2] == 3 &amp;&amp; dst[4] == 5);
+    int d2[3] = {9, 9, 9};
+    copy_ints(d2, src + 2, 2);
+    CHECK(d2[0] == 3 &amp;&amp; d2[1] == 4 &amp;&amp; d2[2] == 9);
+    copy_ints(d2, src, 0);
+    CHECK_INT(d2[0], 3);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(dst[0] == 1 &amp;&amp; dst[2] == 3 &amp;&amp; dst[4] == 5);</code></li><li><code>CHECK(d2[0] == 3 &amp;&amp; d2[1] == 4 &amp;&amp; d2[2] == 9);</code></li><li><code>CHECK_INT(d2[0], 3);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">src</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">},</span><span class="w"> </span><span class="n">dst</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">copy_ints</span><span class="p">(</span><span class="n">dst</span><span class="p">,</span><span class="w"> </span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">dst</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">dst</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">dst</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">d2</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">copy_ints</span><span class="p">(</span><span class="n">d2</span><span class="p">,</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">d2</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">d2</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">d2</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">copy_ints</span><span class="p">(</span><span class="n">d2</span><span class="p">,</span><span class="w"> </span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d2</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int src[5] = {1, 2, 3, 4, 5}, dst[5] = {0};
+    copy_ints(dst, src, 5);
+    CHECK(dst[0] == 1 &amp;&amp; dst[2] == 3 &amp;&amp; dst[4] == 5);
+    int d2[3] = {9, 9, 9};
+    copy_ints(d2, src + 2, 2);
+    CHECK(d2[0] == 3 &amp;&amp; d2[1] == 4 &amp;&amp; d2[2] == 9);
+    copy_ints(d2, src, 0);
+    CHECK_INT(d2[0], 3);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">copy_ints</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">dst</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="o">--</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="o">*</span><span class="n">dst</span><span class="o">++</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">src</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stddef.h&gt;
+
+void copy_ints(int *dst, const int *src, size_t n) {
+    while (n-- &gt; 0)
+        *dst++ = *src++;
+}</textarea></div><ul>
+<li><strong>L1</strong> <code>&lt;stddef.h&gt;</code> defines <code>size_t</code>.</li>
+<li><strong>L4</strong> <code>n-- &gt; 0</code> tests the current count and then decrements it, so the loop runs exactly <code>n</code> times. With an unsigned <code>n</code>, writing <code>n-- &gt; 0</code> (rather than <code>--n &gt;= 0</code>, which is always true) is what makes this safe.</li>
+<li><strong>L5</strong> Precedence: postfix <code>++</code> binds tighter than <code>*</code>, so <code>*dst++</code> means <code>*(dst++)</code>: the old <code>dst</code> is dereferenced, then the pointer moves on. The parameters are local copies, so advancing them doesn't affect the caller.</li>
+</ul></div></details></div>
+<h2 id="7-5-const-and-pointers"><a class="anchor" href="#7-5-const-and-pointers">#</a>7.5 const and pointers</h2>
+<p>Read pointer declarations <strong>right to left</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Declaration</th>
+<th>Read as</th>
+<th>Can change <code>*p</code>?</th>
+<th>Can re-aim <code>p</code>?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>int *p</code></td>
+<td>p is a pointer to int</td>
+<td>yes</td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>const int *p</code></td>
+<td>p is a pointer to an int that is const</td>
+<td><strong>no</strong></td>
+<td>yes</td>
+</tr>
+<tr>
+<td><code>int *const p</code></td>
+<td>p is a const pointer to int</td>
+<td>yes</td>
+<td><strong>no</strong></td>
+</tr>
+<tr>
+<td><code>const int *const p</code></td>
+<td>p is a const pointer to a const int</td>
+<td>no</td>
+<td>no</td>
+</tr>
+</tbody>
+</table>
+<p><code>const int *</code> in a parameter is a <strong>promise</strong>: "this function only reads through this pointer". It documents the interface, lets callers pass const data, and catches accidental writes at compile time.</p>
+<div class="code runnable" data-lang="c" data-mode="error"><div class="code-head"><span class="code-label">C · buggy on purpose (sanitizers on)</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                 </span><span class="cm">/* error: assignment of read-only location */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int sum(const int *a, int n) {
+    int s = 0;
+    for (int i = 0; i &lt; n; i++)
+        s += a[i];
+    a[0] = 0;                 /* error: assignment of read-only location */
+    return s;
+}
+
+int main(void) {
+    int v[3] = {1, 2, 3};
+    printf(&quot;%d\n&quot;, sum(v, 3));
+    return 0;
+}</textarea></div>
+<div class="quiz" data-qid="07-pointers-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Given <code>const int *p = &amp;x;</code>, which statement is a compile error?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q9"><span class="opt-text"><code>p = &amp;y;</code></span></label><label class="opt" data-correct="1"><input type="radio" name="07-pointers-q9"><span class="opt-text"><code>*p = 5;</code></span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q9"><span class="opt-text"><code>int v = *p;</code></span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q9"><span class="opt-text"><code>p++;</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The <code>int</code> that <code>p</code> points to is read-only <em>through p</em>. The pointer itself can still move.</p></div></div>
+<div class="quiz" data-qid="07-pointers-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which conversions are allowed without a cast?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q10"><span class="opt-text"><code>int *</code> → <code>const int *</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-pointers-q10"><span class="opt-text"><code>const int *</code> → <code>int *</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q10"><span class="opt-text"><code>int *</code> → <code>void *</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q10"><span class="opt-text"><code>char *</code> → <code>const char *</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Adding <code>const</code> is always safe. Removing it needs a cast, and writing through the result to a genuinely const object is UB.</p></div></div>
+<div class="exercise" data-eid="07-pointers-ex5"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Find a character</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>const char *find_char(const char *s, char c)</code> that returns a pointer to the first occurrence of <code>c</code> in the NUL-terminated string <code>s</code>, or <code>NULL</code> if <code>c</code> does not occur. (The standard <code>strchr</code> behaves like this. Here, searching for <code>'\0'</code> returns a pointer to the terminator.)</p></div><textarea class="ex-starter" hidden>#include &lt;stddef.h&gt;
+
+const char *find_char(const char *s, char c) {
+    return NULL;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    const char *t = &quot;hello, world&quot;;
+    CHECK(find_char(t, &#x27;h&#x27;) == t);
+    CHECK(find_char(t, &#x27;o&#x27;) == t + 4);
+    CHECK(find_char(t, &#x27;z&#x27;) == NULL);
+    CHECK(find_char(t, &#x27;\0&#x27;) == t + 12);
+    CHECK(find_char(&quot;&quot;, &#x27;a&#x27;) == NULL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(find_char(t, &#x27;h&#x27;) == t);</code></li><li><code>CHECK(find_char(t, &#x27;o&#x27;) == t + 4);</code></li><li><code>CHECK(find_char(t, &#x27;z&#x27;) == NULL);</code></li><li><code>CHECK(find_char(t, &#x27;\0&#x27;) == t + 12);</code></li><li><code>CHECK(find_char(&quot;&quot;, &#x27;a&#x27;) == NULL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"hello, world"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">find_char</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="sc">'h'</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">t</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">find_char</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="sc">'o'</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">find_char</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="sc">'z'</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">find_char</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">find_char</span><span class="p">(</span><span class="s">""</span><span class="p">,</span><span class="w"> </span><span class="sc">'a'</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    const char *t = &quot;hello, world&quot;;
+    CHECK(find_char(t, &#x27;h&#x27;) == t);
+    CHECK(find_char(t, &#x27;o&#x27;) == t + 4);
+    CHECK(find_char(t, &#x27;z&#x27;) == NULL);
+    CHECK(find_char(t, &#x27;\0&#x27;) == t + 12);
+    CHECK(find_char(&quot;&quot;, &#x27;a&#x27;) == NULL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">find_char</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(;;</span><span class="w"> </span><span class="n">s</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">c</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stddef.h&gt;
+
+const char *find_char(const char *s, char c) {
+    for (;; s++) {
+        if (*s == c)
+            return s;
+        if (*s == &#x27;\0&#x27;)
+            return NULL;
+    }
+}</textarea></div><ul>
+<li><strong>L3</strong> Both the input and the result are <code>const char *</code>: we only look at the characters, and the caller's const data stays protected.</li>
+<li><strong>L4</strong> An endless loop that advances <code>s</code> itself, one character at a time.</li>
+<li><strong>L5–L6</strong> The match test comes <strong>first</strong>, so searching for <code>'\0'</code> finds the terminator.</li>
+<li><strong>L7–L8</strong> Reached the end of the string without a match. Every C string ends with <code>'\0'</code>, which is how we know where to stop without a length.</li>
+</ul></div></details></div>
+<h2 id="7-6-pointers-to-pointers"><a class="anchor" href="#7-6-pointers-to-pointers">#</a>7.6 Pointers to pointers</h2>
+<p>A pointer can point to another pointer (<code>int **pp</code>). The common use: a function that must <strong>change the caller's pointer</strong>, for example to advance a parsing cursor, or (Module 09) to allocate a new buffer for it.</p>
+<div class="memviz" data-title="A function that advances the caller&#x27;s pointer"><script type="application/json">{"code": ["int read_digit(const char **cursor) {", "    int d = **cursor - '0';", "    (*cursor)++;", "    return d;", "}", "", "int main(void) {", "    const char *text = \"42\";", "    const char *cur = text;", "    int a = read_digit(&cur);", "    return 0;", "}"], "steps": [{"line": 8, "caption": "cur points to the start of the string literal \"42\" (in read-only static memory)", "stack": [{"name": "main", "vars": [{"name": "text", "type": "const char*", "to": "msg[0]", "dangling": false, "ptr": true}, {"name": "cur", "type": "const char*", "changed": true, "to": "msg[0]", "dangling": false, "ptr": true}]}], "heap": [], "static": [{"name": "msg", "type": "char[3]", "items": [{"v": "'4'"}, {"v": "'2'"}, {"v": "'\\0'"}]}]}, {"line": 1, "caption": "read_digit receives &cur: a pointer to the pointer", "stack": [{"name": "main", "vars": [{"name": "text", "type": "const char*", "to": "msg[0]", "dangling": false, "ptr": true}, {"name": "cur", "type": "const char*", "to": "msg[0]", "dangling": false, "ptr": true}]}, {"name": "read_digit", "vars": [{"name": "cursor", "type": "const char**", "changed": true, "to": "main.cur", "dangling": false, "ptr": true}]}], "heap": [], "static": [{"name": "msg", "type": "char[3]", "items": [{"v": "'4'"}, {"v": "'2'"}, {"v": "'\\0'"}]}]}, {"line": 2, "caption": "**cursor follows two arrows: cursor \u2192 cur \u2192 '4'. So d = '4' - '0' = 4", "stack": [{"name": "main", "vars": [{"name": "text", "type": "const char*", "to": "msg[0]", "dangling": false, "ptr": true}, {"name": "cur", "type": "const char*", "to": "msg[0]", "dangling": false, "ptr": true}]}, {"name": "read_digit", "vars": [{"name": "cursor", "type": "const char**", "to": "main.cur", "dangling": false, "ptr": true}, {"name": "d", "type": "int", "changed": true, "v": "4"}]}], "heap": [], "static": [{"name": "msg", "type": "char[3]", "items": [{"v": "'4'"}, {"v": "'2'"}, {"v": "'\\0'"}]}]}, {"line": 3, "caption": "(*cursor)++ advances main's cur itself to the next character", "stack": [{"name": "main", "vars": [{"name": "text", "type": "const char*", "to": "msg[0]", "dangling": false, "ptr": true}, {"name": "cur", "type": "const char*", "changed": true, "to": "msg[1]", "dangling": false, "ptr": true}]}, {"name": "read_digit", "vars": [{"name": "cursor", "type": "const char**", "to": "main.cur", "dangling": false, "ptr": true}, {"name": "d", "type": "int", "v": "4"}]}], "heap": [], "static": [{"name": "msg", "type": "char[3]", "items": [{"v": "'4'"}, {"v": "'2'"}, {"v": "'\\0'"}]}]}, {"line": 9, "caption": "back in main: a = 4, and cur has moved past the digit it consumed", "stack": [{"name": "main", "vars": [{"name": "text", "type": "const char*", "to": "msg[0]", "dangling": false, "ptr": true}, {"name": "cur", "type": "const char*", "to": "msg[1]", "dangling": false, "ptr": true}, {"name": "a", "type": "int", "changed": true, "v": "4"}]}], "heap": [], "static": [{"name": "msg", "type": "char[3]", "items": [{"v": "'4'"}, {"v": "'2'"}, {"v": "'\\0'"}]}]}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<p>Note the parentheses in <code>(*cursor)++</code>. Without them, <code>*cursor++</code> would advance the local <code>cursor</code> (<code>++</code> binds tighter than <code>*</code>).</p>
+<div class="quiz" data-qid="07-pointers-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In <code>void f(int **pp)</code>, which expression changes the caller's <code>int *</code> variable?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q11"><span class="opt-text"><code>pp = NULL;</code></span></label><label class="opt" data-correct="1"><input type="radio" name="07-pointers-q11"><span class="opt-text"><code>*pp = NULL;</code></span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q11"><span class="opt-text"><code>**pp = 0;</code></span></label><label class="opt" data-correct="0"><input type="radio" name="07-pointers-q11"><span class="opt-text"><code>pp++;</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>*pp</code> is the caller's pointer. <code>**pp</code> is the int it points to, and <code>pp</code> itself is a local copy.</p></div></div>
+<div class="quiz" data-qid="07-pointers-q12" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>For <code>int x = 1; int *p = &amp;x; int **pp = &amp;p;</code>, which are equal to 1?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q12"><span class="opt-text"><code>x</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q12"><span class="opt-text"><code>*p</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-pointers-q12"><span class="opt-text"><code>**pp</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-pointers-q12"><span class="opt-text"><code>*pp</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>*pp</code> is <code>p</code>, which is an address, not 1.</p></div></div>
+<div class="exercise" data-eid="07-pointers-ex6"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Parse an integer and advance the cursor</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int parse_int(const char **sp, int *out)</code>. Starting at <code>*sp</code>, skip spaces, read an optional <code>-</code> and one or more decimal digits, store the value in <code>*out</code>, advance <code>*sp</code> past what was consumed and return 1. If there are no digits, return 0 and leave <code>*sp</code> unchanged. Ignore overflow (the tests use small values).</p></div><textarea class="ex-starter" hidden>int parse_int(const char **sp, int *out) {
+    *out = **sp - &#x27;0&#x27;;
+    return 1;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    const char *t = &quot;  12 -305 x&quot;;
+    const char *cur = t;
+    int v = 0;
+    CHECK_INT(parse_int(&amp;cur, &amp;v), 1);  CHECK_INT(v, 12);   CHECK(cur == t + 4);
+    CHECK_INT(parse_int(&amp;cur, &amp;v), 1);  CHECK_INT(v, -305); CHECK(cur == t + 9);
+    CHECK_INT(parse_int(&amp;cur, &amp;v), 0);  CHECK(cur == t + 9);
+    const char *m = &quot;-x&quot;;
+    CHECK_INT(parse_int(&amp;m, &amp;v), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(parse_int(&amp;cur, &amp;v), 1);  CHECK_INT(v, 12);   CHECK(cur == t + 4);</code></li><li><code>CHECK_INT(parse_int(&amp;cur, &amp;v), 1);  CHECK_INT(v, -305); CHECK(cur == t + 9);</code></li><li><code>CHECK_INT(parse_int(&amp;cur, &amp;v), 0);  CHECK(cur == t + 9);</code></li><li><code>CHECK_INT(parse_int(&amp;m, &amp;v), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"  12 -305 x"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">cur</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_int</span><span class="p">(</span><span class="o">&amp;</span><span class="n">cur</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span><span class="w">   </span><span class="n">CHECK</span><span class="p">(</span><span class="n">cur</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_int</span><span class="p">(</span><span class="o">&amp;</span><span class="n">cur</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">-305</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK</span><span class="p">(</span><span class="n">cur</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_int</span><span class="p">(</span><span class="o">&amp;</span><span class="n">cur</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK</span><span class="p">(</span><span class="n">cur</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"-x"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parse_int</span><span class="p">(</span><span class="o">&amp;</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    const char *t = &quot;  12 -305 x&quot;;
+    const char *cur = t;
+    int v = 0;
+    CHECK_INT(parse_int(&amp;cur, &amp;v), 1);  CHECK_INT(v, 12);   CHECK(cur == t + 4);
+    CHECK_INT(parse_int(&amp;cur, &amp;v), 1);  CHECK_INT(v, -305); CHECK(cur == t + 9);
+    CHECK_INT(parse_int(&amp;cur, &amp;v), 0);  CHECK(cur == t + 9);
+    const char *m = &quot;-x&quot;;
+    CHECK_INT(parse_int(&amp;m, &amp;v), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">parse_int</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">sp</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">out</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">sp</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">' '</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">sign</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'-'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sign</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="sc">'0'</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="sc">'9'</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="sc">'0'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="sc">'9'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="sc">'0'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">out</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sign</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">sp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int parse_int(const char **sp, int *out) {
+    const char *s = *sp;
+    while (*s == &#x27; &#x27;)
+        s++;
+    int sign = 1;
+    if (*s == &#x27;-&#x27;) {
+        sign = -1;
+        s++;
+    }
+    if (*s &lt; &#x27;0&#x27; || *s &gt; &#x27;9&#x27;)
+        return 0;
+    int value = 0;
+    while (*s &gt;= &#x27;0&#x27; &amp;&amp; *s &lt;= &#x27;9&#x27;) {
+        value = value * 10 + (*s - &#x27;0&#x27;);
+        s++;
+    }
+    *out = sign * value;
+    *sp = s;
+    return 1;
+}</textarea></div><ul>
+<li><strong>L2</strong> Work on a <strong>local copy</strong> of the cursor. We only commit the new position (L17) after a successful parse, so a failure leaves <code>*sp</code> untouched.</li>
+<li><strong>L3–L4</strong> Skip leading spaces.</li>
+<li><strong>L5–L9</strong> An optional minus sign.</li>
+<li><strong>L10–L11</strong> At least one digit is required. Otherwise fail without moving the caller's cursor: <code>"-x"</code> and <code>"x"</code> both fail cleanly.</li>
+<li><strong>L12–L16</strong> Accumulate digits in decimal: shift the value left one decimal place (<code>* 10</code>) and add the new digit's value.</li>
+<li><strong>L17</strong> Store the signed result.</li>
+<li><strong>L18</strong> Commit: write the advanced pointer back into the <strong>caller's</strong> variable through the double pointer.</li>
+<li><strong>L19</strong> Success. Calling <code>parse_int</code> repeatedly on the same cursor tokenises a whole line of numbers.</li>
+</ul></div></details></div>
+<h2 id="module-project-a-hexdump-memory-inspector"><a class="anchor" href="#module-project-a-hexdump-memory-inspector">#</a>Module project: a hexdump memory inspector</h2>
+<p><strong>Goal.</strong> Write <code>hexdump(const void *addr, size_t n)</code>, which prints any object's bytes like the Unix <code>xxd</code> tool: an offset column, 16 bytes per line in hex (with a gap after 8), and a printable-ASCII column. Use it to look inside an <code>int</code>, a <code>double</code>, an array, a string and a struct (and see its padding). Then add <code>find_bytes</code>, a pointer-based search for a byte pattern in a buffer (like <code>memmem</code>).</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ctype.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">hexdump</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">addr</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">addr</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%s (%zu bytes at %p)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">label</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">addr</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">off</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">off</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">off</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  %04zx  "</span><span class="p">,</span><span class="w"> </span><span class="n">off</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">off</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">)</span>
+</span><span class="ln"><span class="w">                </span><span class="n">printf</span><span class="p">(</span><span class="s">"%02x "</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="n">off</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">else</span>
+</span><span class="ln"><span class="w">                </span><span class="n">printf</span><span class="p">(</span><span class="s">"   "</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">7</span><span class="p">)</span>
+</span><span class="ln"><span class="w">                </span><span class="n">putchar</span><span class="p">(</span><span class="sc">' '</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">" |"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">16</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">off</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="n">off</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">            </span><span class="n">putchar</span><span class="p">(</span><span class="n">isprint</span><span class="p">(</span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sc">'.'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"|</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">find_bytes</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">hay</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">hlen</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">needle</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">nlen</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hay</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">end</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">nlen</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">hay</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">nlen</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">hlen</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">end</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">hlen</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">nlen</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(;</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">end</span><span class="p">;</span><span class="w"> </span><span class="n">h</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">h</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">needle</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">memcmp</span><span class="p">(</span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">needle</span><span class="p">,</span><span class="w"> </span><span class="n">nlen</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">h</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">record</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">tag</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int32_t</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">score</span><span class="p">;</span>
+</span><span class="ln"><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int32_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mh">0x11223344</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-1.5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int16_t</span><span class="w"> </span><span class="n">arr</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">text</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"C pointers rock!"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">record</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="o">&amp;</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mh">0xAA</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">r</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="p">.</span><span class="n">tag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'Z'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="p">.</span><span class="n">score</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.25</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="n">hexdump</span><span class="p">(</span><span class="s">"int32 0x11223344"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">hexdump</span><span class="p">(</span><span class="s">"double -1.5"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">d</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">hexdump</span><span class="p">(</span><span class="s">"int16_t arr[5]"</span><span class="p">,</span><span class="w"> </span><span class="n">arr</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">arr</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">hexdump</span><span class="p">(</span><span class="s">"char text[]"</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">text</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">hexdump</span><span class="p">(</span><span class="s">"struct record"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">r</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">hit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">find_bytes</span><span class="p">(</span><span class="n">text</span><span class="p">,</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">text</span><span class="p">),</span><span class="w"> </span><span class="s">"rock"</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">hit</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\"</span><span class="s">rock</span><span class="se">\"</span><span class="s"> found at offset %td</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">hit</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">text</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">pattern</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mh">0x44</span><span class="p">,</span><span class="w"> </span><span class="mh">0x33</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">find_bytes</span><span class="p">(</span><span class="o">&amp;</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">pattern</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">pattern</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"bytes 44 33 found at offset %td of the int</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="o">&amp;</span><span class="n">i</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;ctype.h&gt;
+#include &lt;stdint.h&gt;
+
+static void hexdump(const char *label, const void *addr, size_t n) {
+    const unsigned char *p = addr;
+    printf(&quot;%s (%zu bytes at %p)\n&quot;, label, n, addr);
+    for (size_t off = 0; off &lt; n; off += 16) {
+        printf(&quot;  %04zx  &quot;, off);
+        for (size_t i = 0; i &lt; 16; i++) {
+            if (off + i &lt; n)
+                printf(&quot;%02x &quot;, p[off + i]);
+            else
+                printf(&quot;   &quot;);
+            if (i == 7)
+                putchar(&#x27; &#x27;);
+        }
+        printf(&quot; |&quot;);
+        for (size_t i = 0; i &lt; 16 &amp;&amp; off + i &lt; n; i++) {
+            unsigned char c = p[off + i];
+            putchar(isprint(c) ? c : &#x27;.&#x27;);
+        }
+        printf(&quot;|\n&quot;);
+    }
+}
+
+static const void *find_bytes(const void *hay, size_t hlen, const void *needle, size_t nlen) {
+    const unsigned char *h = hay, *end;
+    if (nlen == 0)
+        return hay;
+    if (nlen &gt; hlen)
+        return NULL;
+    end = h + (hlen - nlen) + 1;
+    for (; h &lt; end; h++) {
+        if (*h == *(const unsigned char *)needle &amp;&amp; memcmp(h, needle, nlen) == 0)
+            return h;
+    }
+    return NULL;
+}
+
+struct record {
+    char tag;
+    int32_t id;
+    double score;
+};
+
+int main(void) {
+    int32_t i = 0x11223344;
+    double d = -1.5;
+    int16_t arr[5] = {1, 2, 3, -1, 256};
+    char text[] = &quot;C pointers rock!&quot;;
+    struct record r;
+    memset(&amp;r, 0xAA, sizeof r);
+    r.tag = &#x27;Z&#x27;;
+    r.id = 7;
+    r.score = 0.25;
+
+    hexdump(&quot;int32 0x11223344&quot;, &amp;i, sizeof i);
+    hexdump(&quot;double -1.5&quot;, &amp;d, sizeof d);
+    hexdump(&quot;int16_t arr[5]&quot;, arr, sizeof arr);
+    hexdump(&quot;char text[]&quot;, text, sizeof text);
+    hexdump(&quot;struct record&quot;, &amp;r, sizeof r);
+
+    const char *hit = find_bytes(text, strlen(text), &quot;rock&quot;, 4);
+    if (hit != NULL)
+        printf(&quot;\&quot;rock\&quot; found at offset %td\n&quot;, hit - text);
+    unsigned char pattern[] = {0x44, 0x33};
+    const unsigned char *b = find_bytes(&amp;i, sizeof i, pattern, sizeof pattern);
+    printf(&quot;bytes 44 33 found at offset %td of the int\n&quot;, b ? b - (const unsigned char *)&amp;i : -1);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L6–L7</strong> <code>hexdump</code> accepts <code>const void *</code>, a pointer to bytes of <em>any</em> type. Any object pointer converts to <code>void *</code> implicitly. A <code>void *</code> cannot be dereferenced, so we copy it into a <code>const unsigned char *</code>, the type that lets us read raw bytes one at a time. (Accessing any object through a character type is explicitly allowed by C's aliasing rules.)</li>
+<li><strong>L8</strong> A header with the size and the address (<code>%p</code> takes a <code>void *</code>).</li>
+<li><strong>L9–L10</strong> One output line per 16 bytes. <code>%04zx</code> prints the offset (a <code>size_t</code>) in hex, zero-padded.</li>
+<li><strong>L11–L18</strong> The hex columns. <code>p[off + i]</code> is pointer indexing: the byte at that offset. Past the end of the object, print blanks so that the ASCII column stays aligned. An extra space after the 8th byte improves readability.</li>
+<li><strong>L19–L24</strong> The ASCII column: printable bytes as themselves, everything else as <code>.</code>. Passing an <code>unsigned char</code> keeps <code>isprint</code> within its defined domain (Module 02).</li>
+<li><strong>L28–L40</strong> <code>find_bytes</code>, a pointer-based substring search. An empty needle matches at the start. A needle longer than the haystack can't match. <code>end</code> is one past the last valid <strong>starting</strong> position, so <code>memcmp</code> never reads beyond the buffer. The loop pre-checks the first byte (cheap) before calling <code>memcmp</code> for the full pattern, and returns a pointer into the haystack. The caller turns it into an offset with pointer subtraction.</li>
+<li><strong>L42–L46</strong> A struct with a 1-byte field, a 4-byte field and an 8-byte field, so it has padding (Module 10).</li>
+<li><strong>L49–L52</strong> Sample objects. <code>int16_t</code> values show two-byte little-endian storage: 256 is stored as <code>00 01</code>, and −1 as <code>ff ff</code>.</li>
+<li><strong>L53–L57</strong> Fill the whole struct with the marker byte <code>0xAA</code> before setting the fields, so the <strong>padding bytes</strong> show up clearly in the dump: 3 bytes after <code>tag</code> stay <code>aa</code>.</li>
+<li><strong>L59–L63</strong> Dump each object. The string's dump ends with <code>00</code>, its terminator. The double −1.5 shows as <code>00 00 00 00 00 00 f8 bf</code>: sign 1, biased exponent 1023 (0x3FF), fraction 0.5, stored little-endian.</li>
+<li><strong>L65–L70</strong> Search a string and an integer's bytes. Little-endian storage of 0x11223344 is <code>44 33 22 11</code>, so the pattern <code>44 33</code> is found at offset 0. <code>%td</code> prints a <code>ptrdiff_t</code>.</li>
+</ul></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="07-pointers">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="06-arrays.html">← 06. Arrays: Contiguous Memory</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/memviz.js" defer></script>
+<script src="../assets/widgets.js" defer></script>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>
