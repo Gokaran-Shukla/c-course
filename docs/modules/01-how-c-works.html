@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How C Works: From Source Code to a Running Program · C Mastery</title>
+<meta name="claude:search" content="An interactive C programming course from beginner to systems level, with tutorials, diagrams and step-by-step memory visualizations, single- and multiple-answer quizzes and an auto-graded exercise for every concept, and an ambitious project after every module, all with line-by-line solutions. Readers compile and run C in the browser. Similar to an online textbook or tutorial site.">
+<meta name="description" content="Learn C from the bits up: memory, pointers, data structures and systems programming">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232856b6'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>C</text></svg>">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">C</span> <span>C Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class="active"><a href="../modules/01-how-c-works.html" data-mod="01-how-c-works"><span class="mnum">1</span><span class="mtitle">How C Works: From Source Code to a Running Program</span><span class="mprog" data-mod="01-how-c-works"></span></a></li><li class=""><a href="../modules/02-types-and-data.html" data-mod="02-types-and-data"><span class="mnum">2</span><span class="mtitle">Data in Memory: Integers, Floating Point and Characters</span><span class="mprog" data-mod="02-types-and-data"></span></a></li><li class=""><a href="../modules/03-operators-and-expressions.html" data-mod="03-operators-and-expressions"><span class="mnum">3</span><span class="mtitle">Operators, Expressions and Bit Manipulation</span><span class="mprog" data-mod="03-operators-and-expressions"></span></a></li><li class=""><a href="../modules/04-control-flow.html" data-mod="04-control-flow"><span class="mnum">4</span><span class="mtitle">Control Flow: Decisions and Loops</span><span class="mprog" data-mod="04-control-flow"></span></a></li><li class=""><a href="../modules/05-functions-and-the-stack.html" data-mod="05-functions-and-the-stack"><span class="mnum">5</span><span class="mtitle">Functions and the Call Stack</span><span class="mprog" data-mod="05-functions-and-the-stack"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="01-how-c-works">
+  <div class="module-hero">
+    <div class="kicker">Module 01 <span class="pill focus">★★ Essential</span><span class="pill">⏱ 6 h</span><span class="pill">12 quizzes</span><span class="pill">6 exercises</span><span class="pill">1 memory diagrams</span></div>
+    <h1>How C Works: From Source Code to a Running Program</h1>
+    <p class="lede">What C is and why it still runs the world; the anatomy of a C program; the four-stage build pipeline (preprocessor, compiler, assembler, linker); printf and format specifiers; reading compiler errors and warnings; exit status. Project: a formatted receipt printer with a bar chart.</p>
+    <div class="mod-score" data-mod="01-how-c-works"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#1-1-what-c-is-and-where-it-sits">1.1 What C is, and where it sits</a></li><li><a href="#1-2-anatomy-of-a-c-program">1.2 Anatomy of a C program</a></li><li><a href="#1-3-the-build-pipeline-preprocessor-compiler-assembler-linker">1.3 The build pipeline: preprocessor → compiler → assembler → linker</a></li><li><a href="#1-4-formatted-output-with-printf">1.4 Formatted output with printf</a></li><li><a href="#1-5-errors-warnings-and-the-compiler-as-your-ally">1.5 Errors, warnings and the compiler as your ally</a></li><li><a href="#1-6-exit-status-and-talking-to-the-operating-system">1.6 Exit status and talking to the operating system</a></li><li><a href="#module-project-a-receipt-printer-with-a-spending-chart">Module project: a receipt printer with a spending chart</a></li></ol></details>
+  <p>C is a small language that gives you direct control over the machine. Operating systems, databases, language runtimes (CPython, Ruby, Lua), embedded firmware, game engines and network stacks are written in it. Learning C means learning <strong>how a computer actually runs your code</strong>: what memory is, what a variable really is, and what the compiler does with your text.</p>
+<aside class="callout note"><div class="callout-title">How to use this course</div><p>Every C example on these pages can be <strong>edited and run</strong>. Press <strong>▶ Run</strong> to compile it with real GCC and see the output. Tick <strong>🛡 Sanitizers</strong> to compile with AddressSanitizer and UndefinedBehaviorSanitizer, which catch memory bugs at run time. Each concept ends with a single-answer quiz, a multiple-answer quiz and an <strong>auto-graded exercise</strong>. Each module ends with an ambitious project that has a line-by-line solution.</p></aside>
+<h2 id="1-1-what-c-is-and-where-it-sits"><a class="anchor" href="#1-1-what-c-is-and-where-it-sits">#</a>1.1 What C is, and where it sits</h2>
+<p>A CPU understands only <strong>machine code</strong>: numbered instructions such as "add these two registers" or "load 8 bytes from this address". C sits just one step above that. Each C construct maps to a few machine instructions in a predictable way, which is why C is often called <em>portable assembly</em>.</p>
+<figure class="diagram custom"><div class="svgbox"><svg class="dg" viewBox="0 0 640 300" width="640" role="img">
+<rect class="boxg" x="20" y="14" width="250" height="44" rx="8"/><text x="145" y="41" text-anchor="middle" class="b">Python, JavaScript, Java</text>
+<text x="300" y="41" class="t-mut">garbage collector, interpreter / VM</text>
+<rect class="boxa" x="20" y="72" width="250" height="44" rx="8"/><text x="145" y="99" text-anchor="middle" class="b">C  (and C++, Rust)</text>
+<text x="300" y="99" class="t-acc">you manage memory; compiled ahead of time</text>
+<rect class="boxw" x="20" y="130" width="250" height="44" rx="8"/><text x="145" y="157" text-anchor="middle" class="b">Assembly language</text>
+<text x="300" y="157" class="t-mut">human-readable machine instructions</text>
+<rect class="box" x="20" y="188" width="250" height="44" rx="8"/><text x="145" y="215" text-anchor="middle" class="b mono">Machine code  0x48 0x89 …</text>
+<text x="300" y="215" class="t-mut">bytes the CPU executes</text>
+<rect class="boxr" x="20" y="246" width="250" height="44" rx="8"/><text x="145" y="273" text-anchor="middle" class="b">Hardware: CPU, caches, RAM</text>
+<line class="ln2" x1="600" y1="20" x2="600" y2="280" marker-end="url(#ah1)"/>
+<text x="590" y="150" class="t-mut sm" text-anchor="end" transform="rotate(-90 590 150)">closer to the machine</text>
+<defs><marker id="ah1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fM"/></marker></defs>
+</svg></div><figcaption>The abstraction ladder: C is close to the hardware, so you can predict what the machine will do</figcaption></figure>
+<p>Key facts about C:</p>
+<ul>
+<li><strong>Compiled, not interpreted.</strong> A <em>compiler</em> translates your whole program to machine code before it runs. The result is a stand-alone executable file.</li>
+<li><strong>Statically typed.</strong> Every variable has a fixed type (<code>int</code>, <code>double</code>, <code>char *</code>, …) that the compiler checks.</li>
+<li><strong>Manual memory management.</strong> No garbage collector. You decide when memory is allocated and freed. This gives you power and speed, and it is also the source of C's famous bugs.</li>
+<li><strong>Small language, big standard.</strong> C has about 44 keywords. Most functionality comes from the <em>standard library</em> (<code>printf</code>, <code>malloc</code>, <code>strlen</code>, …).</li>
+<li><strong>Standardised.</strong> ISO standards: C89/C90, C99, C11, C17 and C23. This course uses <strong>C17</strong> (<code>-std=c17</code>), which every modern compiler supports, and points out C23 additions where useful.</li>
+<li><strong>Trusts the programmer.</strong> If you write past the end of an array, C does not stop you. The program has <em>undefined behaviour</em>: anything may happen. Much of this course is about writing C that never does that.</li>
+</ul>
+<div class="quiz" data-qid="01-how-c-works-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why is C often described as "portable assembly"?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q1"><span class="opt-text">Because C programs are written in assembly language</span></label><label class="opt" data-correct="1"><input type="radio" name="01-how-c-works-q1"><span class="opt-text">Because C constructs map to machine instructions in a direct, predictable way, yet the same source compiles on many CPUs</span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q1"><span class="opt-text">Because C is interpreted by a portable virtual machine</span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q1"><span class="opt-text">Because C cannot be used to write operating systems</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>C gives assembly-level control (addresses, bytes, no hidden runtime) while staying independent of any one CPU's instruction set.</p></div></div>
+<div class="quiz" data-qid="01-how-c-works-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about C are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q2"><span class="opt-text">A C program is translated to machine code before it runs</span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-how-c-works-q2"><span class="opt-text">C frees unused memory automatically with a garbage collector</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q2"><span class="opt-text">Every variable has a type that is fixed at compile time</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q2"><span class="opt-text">Accessing an array out of bounds is not checked by the language and leads to undefined behaviour</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>No garbage collector: memory obtained with <code>malloc</code> must be released with <code>free</code> (Module 09).</p></div></div>
+<p>Every exercise is graded automatically. You write a <strong>function</strong>, and hidden test code calls it and checks the results. You never write <code>main</code> in exercises.</p>
+<div class="exercise" data-eid="01-how-c-works-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Your first function</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write a function <code>int add(int a, int b)</code> that returns the sum of its two arguments. (It's tiny on purpose: the goal is to learn how exercises work. Press <strong>▶ Run tests</strong>.)</p></div><textarea class="ex-starter" hidden>int add(int a, int b) {
+    return 0;   /* replace this */
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(add(2, 3), 5);
+    CHECK_INT(add(-4, 4), 0);
+    CHECK_INT(add(100, -250), -150);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(add(2, 3), 5);</code></li><li><code>CHECK_INT(add(-4, 4), 0);</code></li><li><code>CHECK_INT(add(100, -250), -150);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">add</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">add</span><span class="p">(</span><span class="mi">-4</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">add</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">-250</span><span class="p">),</span><span class="w"> </span><span class="mi">-150</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(add(2, 3), 5);
+    CHECK_INT(add(-4, 4), 0);
+    CHECK_INT(add(100, -250), -150);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int add(int a, int b) {
+    return a + b;
+}</textarea></div><ul>
+<li><strong>L1</strong> The <em>function header</em>: the return type <code>int</code>, the name <code>add</code>, and two <code>int</code> parameters. The caller supplies the values of <code>a</code> and <code>b</code>.</li>
+<li><strong>L2</strong> <code>return</code> ends the function and hands the value of the expression <code>a + b</code> back to the caller.</li>
+<li><strong>L3</strong> The closing brace ends the function body.</li>
+</ul></div></details></div>
+<h2 id="1-2-anatomy-of-a-c-program"><a class="anchor" href="#1-2-anatomy-of-a-c-program">#</a>1.2 Anatomy of a C program</h2>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"Hello, world!</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    printf(&quot;Hello, world!\n&quot;);
+    return 0;
+}</textarea></div>
+<p>Run it, then compare each line with the diagram:</p>
+<figure class="diagram custom"><div class="svgbox"><svg class="dg" viewBox="0 0 700 250" width="700" role="img">
+<rect class="box" x="10" y="10" width="330" height="200" rx="8"/>
+<text x="24" y="44" class="mono t-acc">#include &lt;stdio.h&gt;</text>
+<text x="24" y="84" class="mono"><tspan class="t-good">int</tspan> main(<tspan class="t-good">void</tspan>) {</text>
+<text x="48" y="118" class="mono">printf(<tspan class="t-bad">"Hello, world!\n"</tspan>);</text>
+<text x="48" y="152" class="mono">return 0;</text>
+<text x="24" y="186" class="mono">}</text>
+<line class="lnA" x1="200" y1="40" x2="360" y2="34"/><text x="366" y="38" class="sm">preprocessor directive: paste in the declarations</text><text x="366" y="54" class="sm t-mut">of the standard I/O library (printf, puts, …)</text>
+<line class="lnA" x1="150" y1="80" x2="360" y2="86"/><text x="366" y="90" class="sm">main: where every program starts; returns an int</text><text x="366" y="106" class="sm t-mut">(void) = takes no arguments</text>
+<line class="lnA" x1="300" y1="114" x2="360" y2="140"/><text x="366" y="144" class="sm">call printf with a string literal; \n = newline</text>
+<line class="lnA" x1="130" y1="148" x2="360" y2="186"/><text x="366" y="190" class="sm">exit status 0 = success, sent to the OS</text>
+<text x="24" y="236" class="sm t-mut">Statements end with ;   Blocks are delimited by { }   Whitespace and indentation are ignored by the compiler</text>
+</svg></div><figcaption>The parts of hello.c</figcaption></figure>
+<ul>
+<li><code>#include &lt;stdio.h&gt;</code> is handled by the <strong>preprocessor</strong> before compilation. It copies in the header file that <em>declares</em> <code>printf</code>, so the compiler knows its parameter and return types.</li>
+<li><code>int main(void)</code> defines the <strong>entry point</strong>. When the operating system starts your program, the C runtime calls <code>main</code>.</li>
+<li><code>printf("...")</code> writes formatted text to <strong>standard output</strong> (stdout). The <code>\n</code> is an <em>escape sequence</em> for a newline. Output is usually line-buffered, so <code>\n</code> also flushes the line to the terminal.</li>
+<li><code>return 0;</code> ends <code>main</code>. Its value becomes the process's <strong>exit status</strong>: 0 means success.</li>
+</ul>
+<p>Variables are named pieces of memory with a type:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">apples</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span><span class="w">          </span><span class="cm">/* declare an int and initialise it */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">oranges</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">fruit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">apples</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">oranges</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">price</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.35</span><span class="p">;</span><span class="w">     </span><span class="cm">/* a floating-point number */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d apples + %d oranges = %d pieces of fruit</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">apples</span><span class="p">,</span><span class="w"> </span><span class="n">oranges</span><span class="p">,</span><span class="w"> </span><span class="n">fruit</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"cost: %.2f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">fruit</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">price</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">apples</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w">             </span><span class="cm">/* assignment changes the stored value */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"apples is now %d, fruit is still %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">apples</span><span class="p">,</span><span class="w"> </span><span class="n">fruit</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int apples = 7;          /* declare an int and initialise it */
+    int oranges = 5;
+    int fruit = apples + oranges;
+    double price = 0.35;     /* a floating-point number */
+    printf(&quot;%d apples + %d oranges = %d pieces of fruit\n&quot;, apples, oranges, fruit);
+    printf(&quot;cost: %.2f\n&quot;, fruit * price);
+    apples = 10;             /* assignment changes the stored value */
+    printf(&quot;apples is now %d, fruit is still %d\n&quot;, apples, fruit);
+    return 0;
+}</textarea></div>
+<p>Step through what happens in memory. Each variable is a box in <code>main</code>'s <strong>stack frame</strong>, and assignment copies a value into a box:</p>
+<div class="memviz" data-title="Variables are boxes in memory"><script type="application/json">{"code": ["int main(void) {", "    int apples = 7;", "    int oranges = 5;", "    int fruit = apples + oranges;", "    apples = 10;", "    return 0;", "}"], "steps": [{"line": 1, "caption": "main starts: the runtime creates a stack frame for its local variables (not initialised yet)", "stack": [{"name": "main", "vars": [{"name": "apples", "type": "int", "v": "?"}, {"name": "oranges", "type": "int", "v": "?"}, {"name": "fruit", "type": "int", "v": "?"}]}], "heap": [], "static": []}, {"line": 2, "caption": "apples gets the value 7", "stack": [{"name": "main", "vars": [{"name": "apples", "type": "int", "changed": true, "v": "7"}, {"name": "oranges", "type": "int", "v": "?"}, {"name": "fruit", "type": "int", "v": "?"}]}], "heap": [], "static": []}, {"line": 3, "caption": "oranges gets 5", "stack": [{"name": "main", "vars": [{"name": "apples", "type": "int", "v": "7"}, {"name": "oranges", "type": "int", "changed": true, "v": "5"}, {"name": "fruit", "type": "int", "v": "?"}]}], "heap": [], "static": []}, {"line": 4, "caption": "the expression apples + oranges is evaluated (12) and the result is copied into fruit", "stack": [{"name": "main", "vars": [{"name": "apples", "type": "int", "v": "7"}, {"name": "oranges", "type": "int", "v": "5"}, {"name": "fruit", "type": "int", "changed": true, "v": "12"}]}], "heap": [], "static": []}, {"line": 5, "caption": "assigning to apples overwrites its box. fruit keeps 12: it holds a copy of a value, not a formula", "stack": [{"name": "main", "vars": [{"name": "apples", "type": "int", "changed": true, "v": "10"}, {"name": "oranges", "type": "int", "v": "5"}, {"name": "fruit", "type": "int", "v": "12"}]}], "heap": [], "static": []}, {"line": 6, "caption": "return 0: the frame is destroyed and its memory is reused by later calls", "stack": [{"name": "main", "vars": [{"name": "apples", "type": "int", "v": "10"}, {"name": "oranges", "type": "int", "v": "5"}, {"name": "fruit", "type": "int", "v": "12"}]}], "heap": [], "static": []}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<div class="quiz" data-qid="01-how-c-works-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>#include &lt;stdio.h&gt;</code> do?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q3"><span class="opt-text">It links the program with the standard library at run time</span></label><label class="opt" data-correct="1"><input type="radio" name="01-how-c-works-q3"><span class="opt-text">Before compilation, the preprocessor inserts the contents of the header <code>stdio.h</code>, which declares functions such as <code>printf</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q3"><span class="opt-text">It imports a module object, like Python's <code>import</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q3"><span class="opt-text">It makes <code>main</code> the entry point</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Headers mostly contain <em>declarations</em> (what a function looks like). The <em>code</em> of <code>printf</code> lives in the C library, which the <strong>linker</strong> connects to your program (§1.3).</p></div></div>
+<div class="quiz" data-qid="01-how-c-works-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>int main(void) { ... return 0; }</code> are correct?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q4"><span class="opt-text"><code>main</code> is where execution of your code starts</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q4"><span class="opt-text">The returned value becomes the program's exit status</span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-how-c-works-q4"><span class="opt-text"><code>void</code> means <code>main</code> returns nothing</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q4"><span class="opt-text">Returning 0 conventionally signals success</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>(void)</code> in the parameter list means "takes no arguments". The <code>int</code> before <code>main</code> is the return type.</p></div></div>
+<div class="exercise" data-eid="01-how-c-works-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Seconds in a duration</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long to_seconds(int days, int hours, int minutes, int seconds)</code> that returns the total number of seconds. Use a <code>long</code> result so that large durations do not overflow a 32-bit <code>int</code>.</p></div><textarea class="ex-starter" hidden>long to_seconds(int days, int hours, int minutes, int seconds) {
+    return 0;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(to_seconds(0, 0, 0, 59), 59);
+    CHECK_INT(to_seconds(0, 1, 1, 1), 3661);
+    CHECK_INT(to_seconds(1, 0, 0, 0), 86400);
+    CHECK_INT(to_seconds(30000, 0, 0, 0), 2592000000L);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(to_seconds(0, 0, 0, 59), 59);</code></li><li><code>CHECK_INT(to_seconds(0, 1, 1, 1), 3661);</code></li><li><code>CHECK_INT(to_seconds(1, 0, 0, 0), 86400);</code></li><li><code>CHECK_INT(to_seconds(30000, 0, 0, 0), 2592000000L);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_seconds</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">59</span><span class="p">),</span><span class="w"> </span><span class="mi">59</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_seconds</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">3661</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_seconds</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">86400</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_seconds</span><span class="p">(</span><span class="mi">30000</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mf">2592000000L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(to_seconds(0, 0, 0, 59), 59);
+    CHECK_INT(to_seconds(0, 1, 1, 1), 3661);
+    CHECK_INT(to_seconds(1, 0, 0, 0), 86400);
+    CHECK_INT(to_seconds(30000, 0, 0, 0), 2592000000L);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">to_seconds</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">days</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">hours</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">minutes</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">seconds</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">days</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">24</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">hours</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">60</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">minutes</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">60</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">seconds</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">total</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long to_seconds(int days, int hours, int minutes, int seconds) {
+    long total = days;
+    total = total * 24 + hours;
+    total = total * 60 + minutes;
+    total = total * 60 + seconds;
+    return total;
+}</textarea></div><ul>
+<li><strong>L2</strong> Start from the days, stored in a <code>long</code> (64 bits on Linux x86-64). Every later multiplication is then done in <code>long</code> arithmetic. If we wrote <code>days * 86400</code> with <code>int</code> operands, 30000 days would overflow a 32-bit <code>int</code>, which is undefined behaviour (Module 02).</li>
+<li><strong>L3</strong> Convert to hours and add the extra hours (<em>Horner's scheme</em>: multiply, then add the next unit).</li>
+<li><strong>L4</strong> Convert to minutes and add the minutes.</li>
+<li><strong>L5</strong> Convert to seconds and add the seconds.</li>
+<li><strong>L6</strong> Return the total.</li>
+</ul></div></details></div>
+<h2 id="1-3-the-build-pipeline-preprocessor-compiler-assembler-linker"><a class="anchor" href="#1-3-the-build-pipeline-preprocessor-compiler-assembler-linker">#</a>1.3 The build pipeline: preprocessor → compiler → assembler → linker</h2>
+<p>When you run <code>gcc hello.c -o hello</code>, four separate programs run in sequence:</p>
+<figure class="diagram dg-flow"><div class="svgbox"><svg class="dg" viewBox="0 0 1093 58" width="1093" role="img"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ahead"/></marker></defs><rect class="ffile" x="10" y="10" width="83" height="38" rx="6"/><text class="ffile-t" x="52" y="34" text-anchor="middle">hello.c</text><line class="farrow" x1="96" y1="29" x2="120" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="125.39999999999999" y="10" width="124" height="38" rx="20"/><text class="fproc-t" x="188" y="34" text-anchor="middle">preprocessor</text><line class="farrow" x1="253" y1="29" x2="277" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="281.79999999999995" y="10" width="83" height="38" rx="6"/><text class="ffile-t" x="323" y="34" text-anchor="middle">hello.i</text><line class="farrow" x1="368" y1="29" x2="392" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="397.19999999999993" y="10" width="92" height="38" rx="20"/><text class="fproc-t" x="443" y="34" text-anchor="middle">compiler</text><line class="farrow" x1="492" y1="29" x2="516" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="520.8" y="10" width="83" height="38" rx="6"/><text class="ffile-t" x="562" y="34" text-anchor="middle">hello.s</text><line class="farrow" x1="607" y1="29" x2="631" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="636.1999999999999" y="10" width="100" height="38" rx="20"/><text class="fproc-t" x="686" y="34" text-anchor="middle">assembler</text><line class="farrow" x1="739" y1="29" x2="763" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="768.0" y="10" width="83" height="38" rx="6"/><text class="ffile-t" x="810" y="34" text-anchor="middle">hello.o</text><line class="farrow" x1="854" y1="29" x2="878" y2="29" marker-end="url(#ah)"/><rect class="fproc" x="883.4" y="10" width="75" height="38" rx="20"/><text class="fproc-t" x="921" y="34" text-anchor="middle">linker</text><line class="farrow" x1="962" y1="29" x2="986" y2="29" marker-end="url(#ah)"/><rect class="ffile" x="990.5999999999999" y="10" width="70" height="38" rx="6"/><text class="ffile-t" x="1026" y="34" text-anchor="middle">hello</text></svg></div><figcaption>The four stages behind one gcc command</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Input → output</th>
+<th>What it does</th>
+<th>See it with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Preprocessor</strong> (<code>cpp</code>)</td>
+<td><code>.c</code> → <code>.i</code></td>
+<td>Runs <code>#include</code>, <code>#define</code> and <code>#if</code>. Removes comments. Produces pure C text.</td>
+<td><code>gcc -E hello.c</code></td>
+</tr>
+<tr>
+<td><strong>Compiler</strong> (<code>cc1</code>)</td>
+<td><code>.i</code> → <code>.s</code></td>
+<td>Parses C, checks types, optimises, emits <strong>assembly</strong> for the target CPU</td>
+<td><code>gcc -S hello.c</code></td>
+</tr>
+<tr>
+<td><strong>Assembler</strong> (<code>as</code>)</td>
+<td><code>.s</code> → <code>.o</code></td>
+<td>Turns assembly into machine code in an <strong>object file</strong>, with unresolved references to external symbols such as <code>printf</code></td>
+<td><code>gcc -c hello.c</code></td>
+</tr>
+<tr>
+<td><strong>Linker</strong> (<code>ld</code>)</td>
+<td><code>.o</code> + libraries → executable</td>
+<td>Combines object files, resolves symbols (finds <code>printf</code> in libc) and adds startup code that calls <code>main</code></td>
+<td><code>gcc hello.o -o hello</code></td>
+</tr>
+</tbody>
+</table>
+<div class="code" data-lang="bash" data-mode=""><div class="code-head"><span class="code-label">Shell</span><span class="code-actions"></span></div><pre><code><span class="ln">gcc<span class="w"> </span>-E<span class="w"> </span>hello.c<span class="w"> </span>-o<span class="w"> </span>hello.i<span class="w">      </span><span class="c1"># 1. preprocess only: ~750 lines, because stdio.h is pasted in</span>
+</span><span class="ln">gcc<span class="w"> </span>-S<span class="w"> </span>hello.c<span class="w"> </span>-o<span class="w"> </span>hello.s<span class="w">      </span><span class="c1"># 2. compile to assembly</span>
+</span><span class="ln">gcc<span class="w"> </span>-c<span class="w"> </span>hello.c<span class="w"> </span>-o<span class="w"> </span>hello.o<span class="w">      </span><span class="c1"># 3. assemble to an object file (machine code)</span>
+</span><span class="ln">gcc<span class="w"> </span>hello.o<span class="w"> </span>-o<span class="w"> </span>hello<span class="w">           </span><span class="c1"># 4. link into an executable</span>
+</span><span class="ln">./hello<span class="w">                        </span><span class="c1"># run it</span>
+</span><span class="ln">gcc<span class="w"> </span>-std<span class="o">=</span>c17<span class="w"> </span>-Wall<span class="w"> </span>-Wextra<span class="w"> </span>-g<span class="w"> </span>-O2<span class="w"> </span>hello.c<span class="w"> </span>-o<span class="w"> </span>hello<span class="w">   </span><span class="c1"># all four steps, with the flags you should always use</span>
+</span></code></pre><textarea class="raw" hidden>gcc -E hello.c -o hello.i      # 1. preprocess only: ~750 lines, because stdio.h is pasted in
+gcc -S hello.c -o hello.s      # 2. compile to assembly
+gcc -c hello.c -o hello.o      # 3. assemble to an object file (machine code)
+gcc hello.o -o hello           # 4. link into an executable
+./hello                        # run it
+gcc -std=c17 -Wall -Wextra -g -O2 hello.c -o hello   # all four steps, with the flags you should always use</textarea></div>
+<p>Here is a tiny function, and the x86-64 assembly GCC produces for it with <code>-O2</code>:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">square_plus_one</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int square_plus_one(int x) {
+    return x * x + 1;
+}</textarea></div>
+<div class="code" data-lang="asm" data-mode=""><div class="code-head"><span class="code-label">Assembly</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nl">square_plus_one:</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">imul</span><span class="w">    </span><span class="no">edi</span><span class="p">,</span><span class="w"> </span><span class="no">edi</span><span class="w">        </span><span class="c1">; edi = x * x   (the first int argument arrives in register edi)</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">lea</span><span class="w">     </span><span class="no">eax</span><span class="p">,</span><span class="w"> </span><span class="p">[</span><span class="no">rdi</span><span class="err">+</span><span class="mi">1</span><span class="p">]</span><span class="w">    </span><span class="c1">; eax = edi + 1 (the return value goes in eax)</span>
+</span><span class="ln"><span class="w">        </span><span class="nf">ret</span><span class="w">                     </span><span class="c1">; return to the caller</span>
+</span></code></pre><textarea class="raw" hidden>square_plus_one:
+        imul    edi, edi        ; edi = x * x   (the first int argument arrives in register edi)
+        lea     eax, [rdi+1]    ; eax = edi + 1 (the return value goes in eax)
+        ret                     ; return to the caller</textarea></div>
+<p>C statements become a handful of instructions. There is no interpreter and no hidden runtime: what you write is what the CPU runs.</p>
+<aside class="callout deep"><div class="callout-title">Declarations vs definitions, and the linker</div><p><code>stdio.h</code> only <strong>declares</strong> <code>int printf(const char *format, ...);</code>, which tells the compiler how to call it. The <strong>definition</strong> (the actual machine code) is in the C standard library (<code>libc.so</code> on Linux). The object file <code>hello.o</code> contains a call to an <em>undefined symbol</em> <code>printf</code>, and the linker fills in the address. If you call a function that is declared but never defined, the program compiles, and the <strong>link</strong> fails with <code>undefined reference to 'foo'</code>.</p></aside>
+<div class="quiz" data-qid="01-how-c-works-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which stage turns <code>#include &lt;stdio.h&gt;</code> into actual text?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="01-how-c-works-q5"><span class="opt-text">The preprocessor</span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q5"><span class="opt-text">The compiler proper</span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q5"><span class="opt-text">The assembler</span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q5"><span class="opt-text">The linker</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The preprocessor is a text-substitution step that runs before any C parsing.</p></div></div>
+<div class="quiz" data-qid="01-how-c-works-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>You get the error <code>undefined reference to 'compute'</code>. Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q6"><span class="opt-text">It is a <strong>linker</strong> error: no object file or library defines <code>compute</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-how-c-works-q6"><span class="opt-text">It means you forgot a semicolon</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q6"><span class="opt-text">Each source file may have compiled successfully on its own</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q6"><span class="opt-text">Typical fixes: add the <code>.c</code> file that defines <code>compute</code> to the build, or link the right library (for example <code>-lm</code> for math functions)</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The compiler only needs a <em>declaration</em> to compile a call. The linker needs a <em>definition</em> to build the executable.</p></div></div>
+<div class="exercise" data-eid="01-how-c-works-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Largest of three</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int max3(int a, int b, int c)</code> returning the largest of the three values. (We will look at the compiler's output for functions like this in later modules.)</p></div><textarea class="ex-starter" hidden>int max3(int a, int b, int c) {
+    return a;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(max3(1, 2, 3), 3);
+    CHECK_INT(max3(3, 2, 1), 3);
+    CHECK_INT(max3(2, 3, 1), 3);
+    CHECK_INT(max3(-5, -9, -7), -5);
+    CHECK_INT(max3(4, 4, 4), 4);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(max3(1, 2, 3), 3);</code></li><li><code>CHECK_INT(max3(3, 2, 1), 3);</code></li><li><code>CHECK_INT(max3(2, 3, 1), 3);</code></li><li><code>CHECK_INT(max3(-5, -9, -7), -5);</code></li><li><code>CHECK_INT(max3(4, 4, 4), 4);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max3</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max3</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max3</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max3</span><span class="p">(</span><span class="mi">-5</span><span class="p">,</span><span class="w"> </span><span class="mi">-9</span><span class="p">,</span><span class="w"> </span><span class="mi">-7</span><span class="p">),</span><span class="w"> </span><span class="mi">-5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max3</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(max3(1, 2, 3), 3);
+    CHECK_INT(max3(3, 2, 1), 3);
+    CHECK_INT(max3(2, 3, 1), 3);
+    CHECK_INT(max3(-5, -9, -7), -5);
+    CHECK_INT(max3(4, 4, 4), 4);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">max3</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">m</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">m</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">m</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int max3(int a, int b, int c) {
+    int m = a;
+    if (b &gt; m)
+        m = b;
+    if (c &gt; m)
+        m = c;
+    return m;
+}</textarea></div><ul>
+<li><strong>L2</strong> Assume the first value is the largest so far.</li>
+<li><strong>L3–L4</strong> If <code>b</code> is larger than the current maximum, it becomes the new maximum.</li>
+<li><strong>L5–L6</strong> The same check for <code>c</code>. After two comparisons, <code>m</code> holds the largest of the three.</li>
+<li><strong>L7</strong> Return it. This "running maximum" pattern scales to any number of values (Module 06 uses it on arrays).</li>
+</ul></div></details></div>
+<h2 id="1-4-formatted-output-with-printf"><a class="anchor" href="#1-4-formatted-output-with-printf">#</a>1.4 Formatted output with printf</h2>
+<p><code>printf(format, args...)</code> prints the <strong>format string</strong>. Each <strong>conversion specification</strong> (starting with <code>%</code>) is replaced by the next argument.</p>
+<table>
+<thead>
+<tr>
+<th>Specifier</th>
+<th>Argument type</th>
+<th>Example</th>
+<th>Prints</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>%d</code> / <code>%i</code></td>
+<td><code>int</code></td>
+<td><code>printf("%d", -42)</code></td>
+<td><code>-42</code></td>
+</tr>
+<tr>
+<td><code>%u</code></td>
+<td><code>unsigned int</code></td>
+<td><code>printf("%u", 42u)</code></td>
+<td><code>42</code></td>
+</tr>
+<tr>
+<td><code>%ld</code> / <code>%lld</code></td>
+<td><code>long</code> / <code>long long</code></td>
+<td><code>printf("%ld", 5000000000L)</code></td>
+<td><code>5000000000</code></td>
+</tr>
+<tr>
+<td><code>%zu</code></td>
+<td><code>size_t</code> (result of <code>sizeof</code>)</td>
+<td><code>printf("%zu", sizeof(int))</code></td>
+<td><code>4</code></td>
+</tr>
+<tr>
+<td><code>%f</code></td>
+<td><code>double</code></td>
+<td><code>printf("%f", 3.14159)</code></td>
+<td><code>3.141590</code></td>
+</tr>
+<tr>
+<td><code>%.2f</code></td>
+<td><code>double</code>, 2 decimals</td>
+<td><code>printf("%.2f", 3.14159)</code></td>
+<td><code>3.14</code></td>
+</tr>
+<tr>
+<td><code>%e</code> / <code>%g</code></td>
+<td><code>double</code>, scientific / shortest</td>
+<td><code>printf("%e", 1234.5)</code></td>
+<td><code>1.234500e+03</code></td>
+</tr>
+<tr>
+<td><code>%c</code></td>
+<td>character (<code>int</code>)</td>
+<td><code>printf("%c", 'A')</code></td>
+<td><code>A</code></td>
+</tr>
+<tr>
+<td><code>%s</code></td>
+<td>string (<code>char *</code>)</td>
+<td><code>printf("%s", "hi")</code></td>
+<td><code>hi</code></td>
+</tr>
+<tr>
+<td><code>%x</code> / <code>%X</code> / <code>%o</code></td>
+<td><code>unsigned</code>, hex / octal</td>
+<td><code>printf("%x", 255)</code></td>
+<td><code>ff</code></td>
+</tr>
+<tr>
+<td><code>%p</code></td>
+<td>pointer (<code>void *</code>)</td>
+<td><code>printf("%p", (void *)&amp;x)</code></td>
+<td><code>0x7ffd…</code></td>
+</tr>
+<tr>
+<td><code>%%</code></td>
+<td>—</td>
+<td><code>printf("100%%")</code></td>
+<td><code>100%</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Width, precision and flags</strong> go between the <code>%</code> and the letter: <code>%8d</code> (right-align in 8 columns), <code>%-8s</code> (left-align), <code>%08.3f</code> (zero-pad to 8 columns, 3 decimals), <code>%+d</code> (always show the sign).</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"[%d] [%5d] [%-5d] [%05d] [%+d]</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"[%f] [%.2f] [%8.3f] [%e] [%g]</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="mf">3.14159</span><span class="p">,</span><span class="w"> </span><span class="mf">3.14159</span><span class="p">,</span><span class="w"> </span><span class="mf">3.14159</span><span class="p">,</span><span class="w"> </span><span class="mf">31415.9</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0001</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"[%s] [%10s] [%-10s] [%.3s]</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="s">"C rocks"</span><span class="p">,</span><span class="w"> </span><span class="s">"right"</span><span class="p">,</span><span class="w"> </span><span class="s">"left"</span><span class="p">,</span><span class="w"> </span><span class="s">"truncate"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"[%c%c%c] [%x] [%X] [%#o] [%#x]</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="sc">'a'</span><span class="p">,</span><span class="w"> </span><span class="sc">'b'</span><span class="p">,</span><span class="w"> </span><span class="sc">'c'</span><span class="p">,</span><span class="w"> </span><span class="mi">255</span><span class="p">,</span><span class="w"> </span><span class="mi">255</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">255</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"sizeof(double) = %zu bytes, 50%% done</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-10s|%8s|%8s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="s">"item"</span><span class="p">,</span><span class="w"> </span><span class="s">"qty"</span><span class="p">,</span><span class="w"> </span><span class="s">"price"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-10s|%8d|%8.2f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="s">"coffee"</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mf">3.5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-10s|%8d|%8.2f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="s">"croissant"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">2.25</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    printf(&quot;[%d] [%5d] [%-5d] [%05d] [%+d]\n&quot;, 42, 42, 42, 42, 42);
+    printf(&quot;[%f] [%.2f] [%8.3f] [%e] [%g]\n&quot;, 3.14159, 3.14159, 3.14159, 31415.9, 0.0001);
+    printf(&quot;[%s] [%10s] [%-10s] [%.3s]\n&quot;, &quot;C rocks&quot;, &quot;right&quot;, &quot;left&quot;, &quot;truncate&quot;);
+    printf(&quot;[%c%c%c] [%x] [%X] [%#o] [%#x]\n&quot;, &#x27;a&#x27;, &#x27;b&#x27;, &#x27;c&#x27;, 255, 255, 8, 255);
+    printf(&quot;sizeof(double) = %zu bytes, 50%% done\n&quot;, sizeof(double));
+    printf(&quot;%-10s|%8s|%8s\n&quot;, &quot;item&quot;, &quot;qty&quot;, &quot;price&quot;);
+    printf(&quot;%-10s|%8d|%8.2f\n&quot;, &quot;coffee&quot;, 2, 3.5);
+    printf(&quot;%-10s|%8d|%8.2f\n&quot;, &quot;croissant&quot;, 1, 2.25);
+    return 0;
+}</textarea></div>
+<aside class="callout warn"><div class="callout-title">The specifier must match the argument type</div><p><code>printf</code> cannot check its arguments at run time: it trusts the format string. Passing a <code>double</code> to <code>%d</code>, or an <code>int</code> to <code>%s</code>, is <strong>undefined behaviour</strong>. The output may be garbage, or the program may crash. Always compile with <code>-Wall</code>: GCC then checks format strings against the argument types.</p></aside>
+<div class="code runnable" data-lang="c" data-mode="warn"><div class="code-head"><span class="code-label">C · triggers a warning on purpose</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">average</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">7.5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"average = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">average</span><span class="p">);</span><span class="w">   </span><span class="cm">/* wrong specifier: GCC warns (-Wformat) */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    double average = 7.5;
+    printf(&quot;average = %d\n&quot;, average);   /* wrong specifier: GCC warns (-Wformat) */
+    return 0;
+}</textarea></div>
+<div class="quiz" data-qid="01-how-c-works-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which call prints <code>3.14</code> (two spaces, then 3.14, six characters in total)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q7"><span class="opt-text"><code>printf("%2.2f", 3.14159)</code></span></label><label class="opt" data-correct="1"><input type="radio" name="01-how-c-works-q7"><span class="opt-text"><code>printf("%6.2f", 3.14159)</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q7"><span class="opt-text"><code>printf("%.6f", 3.14159)</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q7"><span class="opt-text"><code>printf("%-6.2f", 3.14159)</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Width 6 (the total field width, including the decimal point) and precision 2 (the digits after the point), right-aligned by default. <code>%-6.2f</code> would put the padding on the right.</p></div></div>
+<div class="quiz" data-qid="01-how-c-works-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which pairs of specifier and argument are correct?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q8"><span class="opt-text"><code>%zu</code> with <code>sizeof(int)</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-how-c-works-q8"><span class="opt-text"><code>%d</code> with <code>2.5</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q8"><span class="opt-text"><code>%s</code> with <code>"text"</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q8"><span class="opt-text"><code>%c</code> with <code>'x'</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-how-c-works-q8"><span class="opt-text"><code>%f</code> with <code>10</code> (an <code>int</code> literal)</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>10</code> is an <code>int</code>. Use <code>%d</code> for it, or write <code>10.0</code> to make it a <code>double</code>. <code>sizeof</code> yields <code>size_t</code>, whose specifier is <code>%zu</code>.</p></div></div>
+<p><code>snprintf(buffer, size, format, ...)</code> works like <code>printf</code> but writes into a character array, never more than <code>size</code> bytes including the terminating <code>'\0'</code>. Exercises use it because text in memory is easy to test.</p>
+<div class="exercise" data-eid="01-how-c-works-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Format a price</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void format_price(char *buf, size_t size, long cents)</code> that stores the price as dollars with exactly two decimals into <code>buf</code>, for example <code>1205</code> → <code>"$12.05"</code> and <code>7</code> → <code>"$0.07"</code>. Negative amounts are refunds: <code>-250</code> → <code>"-$2.50"</code>. Use <code>snprintf</code> with integer arithmetic only (no floating point: money must be exact).</p></div><textarea class="ex-starter" hidden>#include &lt;stdio.h&gt;
+
+void format_price(char *buf, size_t size, long cents) {
+    snprintf(buf, size, &quot;$%ld&quot;, cents);
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    char b[32];
+    format_price(b, sizeof b, 1205);   CHECK_STR(b, &quot;$12.05&quot;);
+    format_price(b, sizeof b, 7);      CHECK_STR(b, &quot;$0.07&quot;);
+    format_price(b, sizeof b, 100);    CHECK_STR(b, &quot;$1.00&quot;);
+    format_price(b, sizeof b, -250);   CHECK_STR(b, &quot;-$2.50&quot;);
+    format_price(b, sizeof b, 123456789); CHECK_STR(b, &quot;$1234567.89&quot;);
+    char tiny[4];
+    format_price(tiny, sizeof tiny, 1205);  CHECK_STR(tiny, &quot;$12&quot;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">format_price</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">1205</span><span class="p">);</span><span class="w">   </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"$12.05"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">format_price</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span><span class="w">      </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"$0.07"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">format_price</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"$1.00"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">format_price</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">-250</span><span class="p">);</span><span class="w">   </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"-$2.50"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">format_price</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">123456789</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"$1234567.89"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">tiny</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">format_price</span><span class="p">(</span><span class="n">tiny</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">tiny</span><span class="p">,</span><span class="w"> </span><span class="mi">1205</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">tiny</span><span class="p">,</span><span class="w"> </span><span class="s">"$12"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    char b[32];
+    format_price(b, sizeof b, 1205);   CHECK_STR(b, &quot;$12.05&quot;);
+    format_price(b, sizeof b, 7);      CHECK_STR(b, &quot;$0.07&quot;);
+    format_price(b, sizeof b, 100);    CHECK_STR(b, &quot;$1.00&quot;);
+    format_price(b, sizeof b, -250);   CHECK_STR(b, &quot;-$2.50&quot;);
+    format_price(b, sizeof b, 123456789); CHECK_STR(b, &quot;$1234567.89&quot;);
+    char tiny[4];
+    format_price(tiny, sizeof tiny, 1205);  CHECK_STR(tiny, &quot;$12&quot;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">format_price</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">cents</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">sign</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cents</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sign</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"-"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">cents</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="n">cents</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">snprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="s">"%s$%ld.%02ld"</span><span class="p">,</span><span class="w"> </span><span class="n">sign</span><span class="p">,</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+void format_price(char *buf, size_t size, long cents) {
+    const char *sign = &quot;&quot;;
+    if (cents &lt; 0) {
+        sign = &quot;-&quot;;
+        cents = -cents;
+    }
+    snprintf(buf, size, &quot;%s$%ld.%02ld&quot;, sign, cents / 100, cents % 100);
+}</textarea></div><ul>
+<li><strong>L1</strong> <code>snprintf</code> is declared in <code>&lt;stdio.h&gt;</code>.</li>
+<li><strong>L3</strong> <code>buf</code> points to the caller's character array. <code>size</code> is its capacity in bytes (<code>size_t</code> is the type of sizes).</li>
+<li><strong>L4</strong> <code>sign</code> points to a string literal, initially the empty string <code>""</code>.</li>
+<li><strong>L5–L8</strong> For a negative amount, remember a minus sign and continue with the absolute value. That keeps the arithmetic simple: <code>-250 / 100</code> would be <code>-2</code> and <code>-250 % 100</code> would be <code>-50</code>, which would print as <code>-2.-50</code>.</li>
+<li><strong>L9</strong> <code>%s</code> prints the sign. <code>$</code> is literal. <code>%ld</code> prints the whole dollars (<code>cents / 100</code>, integer division truncates). <code>.</code> is literal. <code>%02ld</code> prints the remainder with <strong>at least 2 digits, zero-padded</strong>, so 7 cents becomes <code>07</code>. <code>snprintf</code> never writes past <code>size</code> bytes and always ends the text with <code>'\0'</code>, so the 4-byte buffer in the last test holds <code>"$12"</code>, safely truncated.</li>
+</ul></div></details></div>
+<h2 id="1-5-errors-warnings-and-the-compiler-as-your-ally"><a class="anchor" href="#1-5-errors-warnings-and-the-compiler-as-your-ally">#</a>1.5 Errors, warnings and the compiler as your ally</h2>
+<p>The compiler reports two kinds of problems:</p>
+<ul>
+<li><strong>Errors</strong> violate the language rules (a missing <code>;</code>, an undeclared name, mismatched types). No executable is produced.</li>
+<li><strong>Warnings</strong> flag legal code that is almost certainly a bug (an uninitialised variable, a wrong <code>printf</code> format, <code>if (x = 0)</code>). An executable <em>is</em> produced, and it <em>is</em> buggy.</li>
+</ul>
+<p>Always compile with <strong><code>-Wall -Wextra</code></strong> (and in projects, <code>-Werror</code> to turn warnings into errors). Read diagnostics from the <strong>first</strong> one. Later errors are often consequences of the first.</p>
+<div class="code runnable" data-lang="c" data-mode="error"><div class="code-head"><span class="code-label">C · buggy on purpose (sanitizers on)</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">totl</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int total = 0
+    for (int i = 1; i &lt;= 10; i++)
+        total += i;
+    printf(&quot;%d\n&quot;, totl);
+    return 0;
+}</textarea></div>
+<p>Run it and read GCC's messages. Each line has the form <code>file:line:column: error: message</code>, plus a caret <code>^</code> that points at the spot. Two separate mistakes:</p>
+<ol>
+<li><code>expected ',' or ';' before 'for'</code>: the missing semicolon is on line 4, but GCC only notices at the next token (line 5). <strong>The real error is often just before the reported position.</strong></li>
+<li><code>'totl' undeclared ... did you mean 'total'?</code>: a typo, and GCC even suggests the fix.</li>
+</ol>
+<p>A warning that points to a real bug:</p>
+<div class="code runnable" data-lang="c" data-mode="warn"><div class="code-head"><span class="code-label">C · triggers a warning on purpose</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">                 </span><span class="cm">/* assignment, not comparison! */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"empty</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"count is %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int count = 3;
+    if (count = 0)                 /* assignment, not comparison! */
+        printf(&quot;empty\n&quot;);
+    else
+        printf(&quot;count is %d\n&quot;, count);
+    return 0;
+}</textarea></div>
+<p><code>count = 0</code> <em>assigns</em> 0 and evaluates to 0 (false), so the program prints "count is 0", which is wrong twice over. GCC warns <code>suggest parentheses around assignment used as truth value</code>. The fix is <code>==</code>.</p>
+<aside class="callout tip"><div class="callout-title">The flags to use, every time</div><p><code>gcc -std=c17 -Wall -Wextra -Wpedantic -g -O0 -fsanitize=address,undefined prog.c -o prog</code> while developing. Then <code>-O2</code> without sanitizers for release builds. <code>-g</code> adds debug information for <code>gdb</code>, and the sanitizers report memory errors with file and line numbers.</p></aside>
+<div class="quiz" data-qid="01-how-c-works-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>GCC reports <code>error: expected ';' before 'return'</code> on line 9. Where is the missing semicolon most likely to be?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q9"><span class="opt-text">On line 9, after <code>return</code></span></label><label class="opt" data-correct="1"><input type="radio" name="01-how-c-works-q9"><span class="opt-text">At the end of the previous statement, on line 8 or earlier</span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q9"><span class="opt-text">In the header file <code>stdio.h</code></span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q9"><span class="opt-text">Nowhere: it's a linker error</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The parser notices the missing <code>;</code> only when it meets the next token, <code>return</code>.</p></div></div>
+<div class="quiz" data-qid="01-how-c-works-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about compiler warnings are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q10"><span class="opt-text">Code that compiles with warnings still produces an executable</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q10"><span class="opt-text"><code>-Wall -Wextra</code> enable many useful warnings that are off by default</span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-how-c-works-q10"><span class="opt-text">Warnings can be ignored safely because the program compiled</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q10"><span class="opt-text"><code>-Werror</code> makes the build fail on any warning</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Most warnings point to real bugs: uninitialised variables, format mismatches, assignments used as conditions. Treat them as errors.</p></div></div>
+<div class="exercise" data-eid="01-how-c-works-ex5"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Fix the average</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>The starter function is supposed to return the average of three integers as a <code>double</code>, but it has two bugs: one makes the result lose its fractional part, the other uses the wrong divisor. Fix both. (<code>average3(1, 2, 2)</code> must be <code>1.666…</code>.)</p></div><textarea class="ex-starter" hidden>double average3(int a, int b, int c) {
+    double avg = (a + b + c) / 2;
+    return avg;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_DBL(average3(1, 2, 2), 5.0 / 3.0, 1e-12);
+    CHECK_DBL(average3(3, 3, 3), 3.0, 1e-12);
+    CHECK_DBL(average3(-1, 0, 0), -1.0 / 3.0, 1e-12);
+    CHECK_DBL(average3(1, 1, 2), 4.0 / 3.0, 1e-12);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(average3(1, 2, 2), 5.0 / 3.0, 1e-12);</code></li><li><code>CHECK_DBL(average3(3, 3, 3), 3.0, 1e-12);</code></li><li><code>CHECK_DBL(average3(-1, 0, 0), -1.0 / 3.0, 1e-12);</code></li><li><code>CHECK_DBL(average3(1, 1, 2), 4.0 / 3.0, 1e-12);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">average3</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mf">5.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">3.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">average3</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mf">3.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">average3</span><span class="p">(</span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mf">-1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">3.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">average3</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mf">4.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">3.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_DBL(average3(1, 2, 2), 5.0 / 3.0, 1e-12);
+    CHECK_DBL(average3(3, 3, 3), 3.0, 1e-12);
+    CHECK_DBL(average3(-1, 0, 0), -1.0 / 3.0, 1e-12);
+    CHECK_DBL(average3(1, 1, 2), 4.0 / 3.0, 1e-12);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">average3</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">avg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">3.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">avg</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double average3(int a, int b, int c) {
+    double avg = (a + b + c) / 3.0;
+    return avg;
+}</textarea></div><ul>
+<li><strong>L2</strong> Bug 1: the divisor must be 3. Bug 2: <code>(a + b + c) / 3</code> divides <strong>two ints</strong>, so C performs <em>integer division</em> and throws away the fraction (5 / 3 → 1) <em>before</em> the result is converted to <code>double</code>. Writing <code>3.0</code> makes the divisor a <code>double</code>, so the <code>int</code> sum is converted to <code>double</code> and the division keeps the fraction. (Module 03 explains these <em>usual arithmetic conversions</em>.)</li>
+<li><strong>L3</strong> Return the exact average.</li>
+</ul></div></details></div>
+<h2 id="1-6-exit-status-and-talking-to-the-operating-system"><a class="anchor" href="#1-6-exit-status-and-talking-to-the-operating-system">#</a>1.6 Exit status and talking to the operating system</h2>
+<p><code>main</code>'s return value goes back to whoever started the program, such as a shell or a build script. By convention, <strong>0 = success</strong> and <strong>non-zero = failure</strong>. <code>&lt;stdlib.h&gt;</code> defines <code>EXIT_SUCCESS</code> and <code>EXIT_FAILURE</code>, and <code>exit(status)</code> ends the program from anywhere.</p>
+<div class="code runnable" data-lang="c" data-mode="exit"><div class="code-head"><span class="code-label">C · exits with an error status on purpose</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">check_config</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span><span class="w"> </span><span class="s">"error: value must be non-negative, got %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">exit</span><span class="p">(</span><span class="n">EXIT_FAILURE</span><span class="p">);</span><span class="w">           </span><span class="cm">/* terminates the whole program immediately */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"ok: %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">check_config</span><span class="p">(</span><span class="mi">21</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"ok: %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">check_config</span><span class="p">(</span><span class="mi">-1</span><span class="p">));</span><span class="w">   </span><span class="cm">/* never prints */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">EXIT_SUCCESS</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+int check_config(int value) {
+    if (value &lt; 0) {
+        fprintf(stderr, &quot;error: value must be non-negative, got %d\n&quot;, value);
+        exit(EXIT_FAILURE);           /* terminates the whole program immediately */
+    }
+    return value * 2;
+}
+
+int main(void) {
+    printf(&quot;ok: %d\n&quot;, check_config(21));
+    printf(&quot;ok: %d\n&quot;, check_config(-1));   /* never prints */
+    return EXIT_SUCCESS;
+}</textarea></div>
+<p>Notice the three standard streams. <code>stdout</code> (<code>printf</code>) is for normal output, and <code>stderr</code> (<code>fprintf(stderr, ...)</code>) is for errors. They are separate, so you can redirect them separately: <code>./prog &gt; out.txt 2&gt; errors.txt</code>. In a shell, <code>echo $?</code> prints the last exit status, and <code>./build &amp;&amp; ./test</code> runs the tests only if the build exited with 0.</p>
+<figure class="diagram custom"><div class="svgbox"><svg class="dg" viewBox="0 0 640 200" width="640" role="img">
+<defs><marker id="ah6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fA"/></marker></defs>
+<rect class="boxa" x="240" y="50" width="160" height="100" rx="12"/><text x="320" y="95" text-anchor="middle" class="b lg">your program</text><text x="320" y="118" text-anchor="middle" class="sm t-mut">a running process</text>
+<rect class="box" x="20" y="80" width="130" height="40" rx="6"/><text x="85" y="105" text-anchor="middle">keyboard / file</text>
+<line class="lnA" x1="150" y1="100" x2="236" y2="100" marker-end="url(#ah6)"/><text x="193" y="92" text-anchor="middle" class="mono sm">stdin (0)</text>
+<rect class="box" x="500" y="30" width="130" height="40" rx="6"/><text x="565" y="55" text-anchor="middle">terminal / file</text>
+<line class="lnA" x1="400" y1="75" x2="496" y2="52" marker-end="url(#ah6)"/><text x="448" y="52" text-anchor="middle" class="mono sm">stdout (1)</text>
+<rect class="boxr" x="500" y="130" width="130" height="40" rx="6"/><text x="565" y="155" text-anchor="middle">terminal / log</text>
+<line class="lnR" x1="400" y1="125" x2="496" y2="148" marker-end="url(#ah6)"/><text x="448" y="160" text-anchor="middle" class="mono sm">stderr (2)</text>
+<text x="320" y="185" text-anchor="middle" class="sm t-mut">return value of main → exit status → $? in the shell</text>
+</svg></div><figcaption>A process and its three standard streams</figcaption></figure>
+<div class="quiz" data-qid="01-how-c-works-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A script runs <code>./compile &amp;&amp; ./run_tests</code>. When does <code>./run_tests</code> run?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="01-how-c-works-q11"><span class="opt-text">Only if <code>./compile</code> exited with status 0</span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q11"><span class="opt-text">Only if <code>./compile</code> printed nothing</span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q11"><span class="opt-text">Always</span></label><label class="opt" data-correct="0"><input type="radio" name="01-how-c-works-q11"><span class="opt-text">Only if <code>./compile</code> exited with a non-zero status</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>&amp;&amp;</code> in the shell means "run the next command if the previous one succeeded", and success means exit status 0.</p></div></div>
+<div class="quiz" data-qid="01-how-c-works-q12" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are correct?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q12"><span class="opt-text"><code>exit(EXIT_FAILURE)</code> ends the program even when called deep inside other functions</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q12"><span class="opt-text">Error messages should go to <code>stderr</code> so they don't mix with normal output</span></label><label class="opt" data-correct="0"><input type="checkbox" name="01-how-c-works-q12"><span class="opt-text">Returning 1 from <code>main</code> means success</span></label><label class="opt" data-correct="1"><input type="checkbox" name="01-how-c-works-q12"><span class="opt-text"><code>return 0;</code> at the end of <code>main</code> and <code>exit(0)</code> both report success</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Since C99, reaching the closing <code>}</code> of <code>main</code> without <code>return</code> also returns 0, but write it explicitly.</p></div></div>
+<div class="exercise" data-eid="01-how-c-works-ex6"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Clamp a value</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int clamp(int x, int lo, int hi)</code> that returns <code>lo</code> if <code>x &lt; lo</code>, <code>hi</code> if <code>x &gt; hi</code>, and <code>x</code> otherwise. You may assume <code>lo &lt;= hi</code>. Programs use clamping to keep values such as volume levels or pixel intensities within valid ranges.</p></div><textarea class="ex-starter" hidden>int clamp(int x, int lo, int hi) {
+    return x;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(clamp(5, 0, 10), 5);
+    CHECK_INT(clamp(-3, 0, 10), 0);
+    CHECK_INT(clamp(42, 0, 10), 10);
+    CHECK_INT(clamp(0, 0, 10), 0);
+    CHECK_INT(clamp(10, 0, 10), 10);
+    CHECK_INT(clamp(7, 7, 7), 7);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(clamp(5, 0, 10), 5);</code></li><li><code>CHECK_INT(clamp(-3, 0, 10), 0);</code></li><li><code>CHECK_INT(clamp(42, 0, 10), 10);</code></li><li><code>CHECK_INT(clamp(0, 0, 10), 0);</code></li><li><code>CHECK_INT(clamp(10, 0, 10), 10);</code></li><li><code>CHECK_INT(clamp(7, 7, 7), 7);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">-3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">clamp</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(clamp(5, 0, 10), 5);
+    CHECK_INT(clamp(-3, 0, 10), 0);
+    CHECK_INT(clamp(42, 0, 10), 10);
+    CHECK_INT(clamp(0, 0, 10), 0);
+    CHECK_INT(clamp(10, 0, 10), 10);
+    CHECK_INT(clamp(7, 7, 7), 7);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">clamp</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">hi</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">lo</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">hi</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int clamp(int x, int lo, int hi) {
+    if (x &lt; lo)
+        return lo;
+    if (x &gt; hi)
+        return hi;
+    return x;
+}</textarea></div><ul>
+<li><strong>L2–L3</strong> Below the range: return the lower bound immediately. An early <code>return</code> exits the function.</li>
+<li><strong>L4–L5</strong> Above the range: return the upper bound.</li>
+<li><strong>L6</strong> Otherwise the value is already inside <code>[lo, hi]</code>: return it unchanged. Note the boundary tests: <code>clamp(0, 0, 10)</code> and <code>clamp(10, 0, 10)</code> must return the bound itself, so the comparisons are strict (<code>&lt;</code> and <code>&gt;</code>).</li>
+</ul></div></details></div>
+<h2 id="module-project-a-receipt-printer-with-a-spending-chart"><a class="anchor" href="#module-project-a-receipt-printer-with-a-spending-chart">#</a>Module project: a receipt printer with a spending chart</h2>
+<p><strong>Goal.</strong> Write a complete program that prints a shop receipt like a real till: an aligned table of items (name, quantity, unit price, line total), subtotal, 15% VAT rounded to the nearest cent, total, and a horizontal bar chart showing each item's share of the subtotal. All money is handled in <strong>integer cents</strong> (never floating point), and the program returns a non-zero exit status if any item is invalid.</p>
+<p>Expected output:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">==============================================
+</span><span class="ln">                 CORNER CAFE
+</span><span class="ln">==============================================
+</span><span class="ln">ITEM              QTY     UNIT       TOTAL
+</span><span class="ln">----------------------------------------------
+</span><span class="ln">Espresso            2     2.80        5.60
+</span><span class="ln">Croissant           3     2.15        6.45
+</span><span class="ln">Orange juice        1     3.90        3.90
+</span><span class="ln">Sandwich            2     6.50       13.00
+</span><span class="ln">----------------------------------------------
+</span><span class="ln">Subtotal                             28.95
+</span><span class="ln">VAT 15%                               4.34
+</span><span class="ln">TOTAL                                33.29
+</span><span class="ln">==============================================
+</span><span class="ln">Share of subtotal:
+</span><span class="ln">Espresso       |#####                     19.3%
+</span><span class="ln">Croissant      |######                    22.3%
+</span><span class="ln">Orange juice   |###                       13.5%
+</span><span class="ln">Sandwich       |###########               44.9%
+</span></code></pre><textarea class="raw" hidden>==============================================
+                 CORNER CAFE
+==============================================
+ITEM              QTY     UNIT       TOTAL
+----------------------------------------------
+Espresso            2     2.80        5.60
+Croissant           3     2.15        6.45
+Orange juice        1     3.90        3.90
+Sandwich            2     6.50       13.00
+----------------------------------------------
+Subtotal                             28.95
+VAT 15%                               4.34
+TOTAL                                33.29
+==============================================
+Share of subtotal:
+Espresso       |#####                     19.3%
+Croissant      |######                    22.3%
+Orange juice   |###                       13.5%
+Sandwich       |###########               44.9%</textarea></div>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define WIDTH 46</span>
+</span><span class="ln"><span class="cp">#define BAR_MAX 25</span>
+</span><span class="ln"><span class="cp">#define VAT_PERCENT 15</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">rule</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">WIDTH</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">putchar</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">money</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">cents</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">width</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">snprintf</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="s">"%ld.%02ld"</span><span class="p">,</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="n">cents</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%*s"</span><span class="p">,</span><span class="w"> </span><span class="n">width</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">names</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"Espresso"</span><span class="p">,</span><span class="w"> </span><span class="s">"Croissant"</span><span class="p">,</span><span class="w"> </span><span class="s">"Orange juice"</span><span class="p">,</span><span class="w"> </span><span class="s">"Sandwich"</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">qty</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">unit</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">280</span><span class="p">,</span><span class="w"> </span><span class="mi">215</span><span class="p">,</span><span class="w"> </span><span class="mi">390</span><span class="p">,</span><span class="w"> </span><span class="mi">650</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">qty</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">qty</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">line_total</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">subtotal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">qty</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">unit</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span><span class="w"> </span><span class="s">"invalid item: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">EXIT_FAILURE</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">line_total</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">qty</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">unit</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="n">subtotal</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">line_total</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">vat</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">subtotal</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">VAT_PERCENT</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">50</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">subtotal</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">vat</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="n">rule</span><span class="p">(</span><span class="sc">'='</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%*s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">WIDTH</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">11</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="s">"CORNER CAFE"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rule</span><span class="p">(</span><span class="sc">'='</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-16s%5s%9s%12s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="s">"ITEM"</span><span class="p">,</span><span class="w"> </span><span class="s">"QTY"</span><span class="p">,</span><span class="w"> </span><span class="s">"UNIT"</span><span class="p">,</span><span class="w"> </span><span class="s">"TOTAL"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rule</span><span class="p">(</span><span class="sc">'-'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-16s%5d"</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">qty</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">money</span><span class="p">(</span><span class="n">unit</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">money</span><span class="p">(</span><span class="n">line_total</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rule</span><span class="p">(</span><span class="sc">'-'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-30s"</span><span class="p">,</span><span class="w"> </span><span class="s">"Subtotal"</span><span class="p">);</span><span class="w">  </span><span class="n">money</span><span class="p">(</span><span class="n">subtotal</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span><span class="w"> </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-30s"</span><span class="p">,</span><span class="w"> </span><span class="s">"VAT 15%"</span><span class="p">);</span><span class="w">   </span><span class="n">money</span><span class="p">(</span><span class="n">vat</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span><span class="w">      </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-30s"</span><span class="p">,</span><span class="w"> </span><span class="s">"TOTAL"</span><span class="p">);</span><span class="w">     </span><span class="n">money</span><span class="p">(</span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span><span class="w">    </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rule</span><span class="p">(</span><span class="sc">'='</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"Share of subtotal:</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">bar</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)((</span><span class="n">line_total</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">BAR_MAX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">subtotal</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">subtotal</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-15s|"</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">BAR_MAX</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">putchar</span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">bar</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sc">'#'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sc">' '</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%5.1f%%</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="mf">100.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">line_total</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">subtotal</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">EXIT_SUCCESS</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+#define WIDTH 46
+#define BAR_MAX 25
+#define VAT_PERCENT 15
+
+static void rule(char c) {
+    for (int i = 0; i &lt; WIDTH; i++)
+        putchar(c);
+    putchar(&#x27;\n&#x27;);
+}
+
+static void money(long cents, int width) {
+    char buf[32];
+    snprintf(buf, sizeof buf, &quot;%ld.%02ld&quot;, cents / 100, cents % 100);
+    printf(&quot;%*s&quot;, width, buf);
+}
+
+int main(void) {
+    const char *names[] = {&quot;Espresso&quot;, &quot;Croissant&quot;, &quot;Orange juice&quot;, &quot;Sandwich&quot;};
+    int qty[] = {2, 3, 1, 2};
+    long unit[] = {280, 215, 390, 650};
+    int n = sizeof qty / sizeof qty[0];
+    long line_total[4];
+    long subtotal = 0;
+
+    for (int i = 0; i &lt; n; i++) {
+        if (qty[i] &lt;= 0 || unit[i] &lt; 0) {
+            fprintf(stderr, &quot;invalid item: %s\n&quot;, names[i]);
+            return EXIT_FAILURE;
+        }
+        line_total[i] = qty[i] * unit[i];
+        subtotal += line_total[i];
+    }
+    long vat = (subtotal * VAT_PERCENT + 50) / 100;
+    long total = subtotal + vat;
+
+    rule(&#x27;=&#x27;);
+    printf(&quot;%*s\n&quot;, (WIDTH + 11) / 2, &quot;CORNER CAFE&quot;);
+    rule(&#x27;=&#x27;);
+    printf(&quot;%-16s%5s%9s%12s\n&quot;, &quot;ITEM&quot;, &quot;QTY&quot;, &quot;UNIT&quot;, &quot;TOTAL&quot;);
+    rule(&#x27;-&#x27;);
+    for (int i = 0; i &lt; n; i++) {
+        printf(&quot;%-16s%5d&quot;, names[i], qty[i]);
+        money(unit[i], 9);
+        money(line_total[i], 12);
+        putchar(&#x27;\n&#x27;);
+    }
+    rule(&#x27;-&#x27;);
+    printf(&quot;%-30s&quot;, &quot;Subtotal&quot;);  money(subtotal, 12); putchar(&#x27;\n&#x27;);
+    printf(&quot;%-30s&quot;, &quot;VAT 15%&quot;);   money(vat, 12);      putchar(&#x27;\n&#x27;);
+    printf(&quot;%-30s&quot;, &quot;TOTAL&quot;);     money(total, 12);    putchar(&#x27;\n&#x27;);
+    rule(&#x27;=&#x27;);
+
+    printf(&quot;Share of subtotal:\n&quot;);
+    for (int i = 0; i &lt; n; i++) {
+        int bar = (int)((line_total[i] * BAR_MAX + subtotal / 2) / subtotal);
+        printf(&quot;%-15s|&quot;, names[i]);
+        for (int k = 0; k &lt; BAR_MAX; k++)
+            putchar(k &lt; bar ? &#x27;#&#x27; : &#x27; &#x27;);
+        printf(&quot;%5.1f%%\n&quot;, 100.0 * line_total[i] / subtotal);
+    }
+    return EXIT_SUCCESS;
+}</textarea></div>
+<ul>
+<li><strong>L1–L2</strong> <code>stdio.h</code> for <code>printf</code>/<code>putchar</code>/<code>snprintf</code>/<code>fprintf</code>, and <code>stdlib.h</code> for <code>EXIT_SUCCESS</code>/<code>EXIT_FAILURE</code>.</li>
+<li><strong>L4–L6</strong> <em>Object-like macros</em> (Module 12) name the layout constants: receipt width, maximum bar length and VAT rate. Changing one number reformats everything.</li>
+<li><strong>L8–L12</strong> <code>rule</code> prints a horizontal line of <code>WIDTH</code> copies of <code>c</code> followed by a newline. <code>static</code> keeps the helper private to this file. <code>putchar</code> writes one character.</li>
+<li><strong>L14–L18</strong> <code>money</code> formats cents as <code>D.CC</code> into a local buffer (zero-padding the cents with <code>%02ld</code>), then prints it <strong>right-aligned</strong> in a field of <code>width</code> columns. <code>%*s</code> takes the width from an argument, so one helper serves several column widths.</li>
+<li><strong>L21–L23</strong> Parallel arrays describe the items: names (pointers to string literals), quantities and unit prices <strong>in cents</strong>. Integer cents avoid binary floating-point rounding (0.1 cannot be represented exactly, Module 02).</li>
+<li><strong>L24</strong> The number of elements: total array size divided by the size of one element. This idiom only works on real arrays, not on pointers (Module 06).</li>
+<li><strong>L25–L26</strong> Storage for each line total, and the running subtotal (initialised to 0: local variables start as garbage).</li>
+<li><strong>L28–L35</strong> Validate each item. On bad data, report to <strong>stderr</strong> and return a failure status (<code>EXIT_FAILURE</code>), so a calling script can detect the problem. Otherwise compute the line total and add it to the subtotal. <code>qty[i] * unit[i]</code> multiplies an <code>int</code> by a <code>long</code>, so it is done in <code>long</code>.</li>
+<li><strong>L36</strong> VAT rounded to the <strong>nearest</strong> cent: adding 50 before dividing by 100 rounds half up (2895 × 15 = 43425 → (43425 + 50) / 100 = 434). Plain integer division would always round down.</li>
+<li><strong>L37</strong> The grand total.</li>
+<li><strong>L39–L41</strong> Header: a rule, the shop name roughly centred (field width <code>(46 + 11) / 2 = 28</code> right-aligns the 11-character title so that it ends near the middle), and another rule.</li>
+<li><strong>L42</strong> Column headings. <code>%-16s</code> left-aligns the name column, and <code>%5s</code>, <code>%9s</code> and <code>%12s</code> right-align the numeric columns. The widths add up to 42, and the money columns line up with the rows below.</li>
+<li><strong>L44–L49</strong> One row per item: name, quantity, then the two money columns via <code>money</code>. The widths match the headings exactly, which is the whole trick of tabular <code>printf</code> output.</li>
+<li><strong>L51–L53</strong> Summary lines: a 30-column left-aligned label, then a 12-column money field, giving the same right edge as the table (16 + 5 + 9 = 30).</li>
+<li><strong>L56–L63</strong> The bar chart. Each bar's length is the item's share of <code>BAR_MAX</code> characters, rounded to the nearest whole character (adding <code>subtotal / 2</code> before dividing rounds half up). The inner loop prints <code>#</code> for the bar and spaces to pad, so the percentages line up. The percentage itself is computed in <code>double</code> (<code>100.0 * ...</code> converts the operands) and printed with one decimal. <code>%%</code> prints a literal percent sign.</li>
+<li><strong>L64</strong> Success.</li>
+</ul>
+<p><strong>Extensions to try:</strong> read the items from standard input with <code>scanf</code> (Module 13), sort them by total before charting (Module 16), or add a discount line and a "change due" calculation.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="01-how-c-works">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><span></span><a class="next" href="02-types-and-data.html">02. Data in Memory: Integers, Floating Point and Characters →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/memviz.js" defer></script>
+<script src="../assets/widgets.js" defer></script>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

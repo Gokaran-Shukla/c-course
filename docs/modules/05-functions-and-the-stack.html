@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Functions and the Call Stack · C Mastery</title>
+<meta name="claude:search" content="An interactive C programming course from beginner to systems level, with tutorials, diagrams and step-by-step memory visualizations, single- and multiple-answer quizzes and an auto-graded exercise for every concept, and an ambitious project after every module, all with line-by-line solutions. Readers compile and run C in the browser. Similar to an online textbook or tutorial site.">
+<meta name="description" content="Learn C from the bits up: memory, pointers, data structures and systems programming">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232856b6'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>C</text></svg>">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">C</span> <span>C Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-how-c-works.html" data-mod="01-how-c-works"><span class="mnum">1</span><span class="mtitle">How C Works: From Source Code to a Running Program</span><span class="mprog" data-mod="01-how-c-works"></span></a></li><li class=""><a href="../modules/02-types-and-data.html" data-mod="02-types-and-data"><span class="mnum">2</span><span class="mtitle">Data in Memory: Integers, Floating Point and Characters</span><span class="mprog" data-mod="02-types-and-data"></span></a></li><li class=""><a href="../modules/03-operators-and-expressions.html" data-mod="03-operators-and-expressions"><span class="mnum">3</span><span class="mtitle">Operators, Expressions and Bit Manipulation</span><span class="mprog" data-mod="03-operators-and-expressions"></span></a></li><li class=""><a href="../modules/04-control-flow.html" data-mod="04-control-flow"><span class="mnum">4</span><span class="mtitle">Control Flow: Decisions and Loops</span><span class="mprog" data-mod="04-control-flow"></span></a></li><li class="active"><a href="../modules/05-functions-and-the-stack.html" data-mod="05-functions-and-the-stack"><span class="mnum">5</span><span class="mtitle">Functions and the Call Stack</span><span class="mprog" data-mod="05-functions-and-the-stack"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="05-functions-and-the-stack">
+  <div class="module-hero">
+    <div class="kicker">Module 05 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 8 h</span><span class="pill">10 quizzes</span><span class="pill">5 exercises</span><span class="pill">3 memory diagrams</span></div>
+    <h1>Functions and the Call Stack</h1>
+    <p class="lede">Declaring and defining functions; prototypes and header-style declarations; pass-by-value; what a stack frame contains and how calls push and pop frames; recursion and its cost; scope, lifetime and storage duration (automatic, static, global); static locals; why you must never return the address of a local. Project: a recursive-descent calculator for arithmetic expressions.</p>
+    <div class="mod-score" data-mod="05-functions-and-the-stack"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#5-1-defining-declaring-and-calling-functions">5.1 Defining, declaring and calling functions</a></li><li><a href="#5-2-pass-by-value">5.2 Pass-by-value</a></li><li><a href="#5-3-stack-frames-and-the-call-stack">5.3 Stack frames and the call stack</a></li><li><a href="#5-4-recursion">5.4 Recursion</a></li><li><a href="#5-5-scope-lifetime-and-storage-duration">5.5 Scope, lifetime and storage duration</a></li><li><a href="#module-project-a-recursive-descent-calculator">Module project: a recursive-descent calculator</a></li></ol></details>
+  <p>A <strong>function</strong> packages a computation behind a name and a typed interface. Functions are also how a C program uses memory: each call creates a <strong>stack frame</strong> for its parameters and local variables, and the frame disappears when the call returns. Understanding frames explains recursion, pass-by-value, and the most notorious beginner bug in C (returning a pointer to a dead local variable).</p>
+<h2 id="5-1-defining-declaring-and-calling-functions"><a class="anchor" href="#5-1-defining-declaring-and-calling-functions">#</a>5.1 Defining, declaring and calling functions</h2>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">area_of_circle</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">radius</span><span class="p">);</span><span class="w">          </span><span class="cm">/* declaration (prototype): name, parameters, return type */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"r = %d: area = %.3f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">area_of_circle</span><span class="p">(</span><span class="n">r</span><span class="p">));</span><span class="w">   </span><span class="cm">/* the int r is converted to double */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">area_of_circle</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">radius</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">         </span><span class="cm">/* definition: the body */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">pi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">3.14159265358979323846</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">pi</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">radius</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">radius</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+double area_of_circle(double radius);          /* declaration (prototype): name, parameters, return type */
+
+int main(void) {
+    for (int r = 1; r &lt;= 3; r++)
+        printf(&quot;r = %d: area = %.3f\n&quot;, r, area_of_circle(r));   /* the int r is converted to double */
+    return 0;
+}
+
+double area_of_circle(double radius) {         /* definition: the body */
+    const double pi = 3.14159265358979323846;
+    return pi * radius * radius;
+}</textarea></div>
+<ul>
+<li>A <strong>declaration</strong> (prototype) tells the compiler the function's name, parameter types and return type, so that calls can be type-checked and arguments converted. A <strong>definition</strong> also contains the body.</li>
+<li>A function must be declared <strong>before its first use</strong>. Either define it above <code>main</code>, or put a prototype at the top (or in a header file, Module 12).</li>
+<li><code>void</code> as the return type means "returns nothing". <code>(void)</code> as the parameter list means "takes no arguments". An empty list <code>()</code> meant "unspecified arguments" before C23, so always write <code>(void)</code> in C17.</li>
+<li>Calling a function <strong>without</strong> a visible declaration is an error in modern C (C99 removed implicit declarations, and GCC 14 rejects them).</li>
+</ul>
+<div class="quiz" data-qid="05-functions-and-the-stack-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does C need the prototype <code>double area_of_circle(double radius);</code> above <code>main</code> in this program?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q1"><span class="opt-text">Because functions must be defined in alphabetical order</span></label><label class="opt" data-correct="1"><input type="radio" name="05-functions-and-the-stack-q1"><span class="opt-text">Because the compiler reads top to bottom and must know the function's parameter and return types before it compiles the call</span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q1"><span class="opt-text">Because otherwise the linker cannot find the function</span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q1"><span class="opt-text">Because <code>main</code> must always be the last function</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>With the prototype, the call <code>area_of_circle(r)</code> converts the <code>int</code> to <code>double</code>, and the result is known to be a <code>double</code>.</p></div></div>
+<div class="quiz" data-qid="05-functions-and-the-stack-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q2"><span class="opt-text"><code>int f(void);</code> declares a function that takes no arguments</span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q2"><span class="opt-text">A function can be declared many times but defined only once in a program</span></label><label class="opt" data-correct="0"><input type="checkbox" name="05-functions-and-the-stack-q2"><span class="opt-text">A <code>void</code> function must contain a <code>return</code> statement with a value</span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q2"><span class="opt-text">Arguments are converted to the parameter types listed in the prototype</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A <code>void</code> function may use a bare <code>return;</code> to leave early, or simply reach its closing brace.</p></div></div>
+<div class="exercise" data-eid="05-functions-and-the-stack-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Power by repeated squaring</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long long ipow(long long base, unsigned exp)</code> that computes base^exp using <strong>exponentiation by squaring</strong> (O(log exp) multiplications): while <code>exp &gt; 0</code>, if <code>exp</code> is odd multiply the result by <code>base</code>; square <code>base</code>; halve <code>exp</code>. Assume the true result fits in <code>long long</code>, and note that <code>base</code> may be negative.</p></div><textarea class="ex-starter" hidden>long long ipow(long long base, unsigned exp) {
+    return 1;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(ipow(2, 10), 1024);
+    CHECK_INT(ipow(3, 0), 1);
+    CHECK_INT(ipow(-2, 3), -8);
+    CHECK_INT(ipow(10, 18), 1000000000000000000LL);
+    CHECK_INT(ipow(7, 13), 96889010407LL);
+    CHECK_INT(ipow(-1, 1000001), -1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(ipow(2, 10), 1024);</code></li><li><code>CHECK_INT(ipow(3, 0), 1);</code></li><li><code>CHECK_INT(ipow(-2, 3), -8);</code></li><li><code>CHECK_INT(ipow(10, 18), 1000000000000000000LL);</code></li><li><code>CHECK_INT(ipow(7, 13), 96889010407LL);</code></li><li><code>CHECK_INT(ipow(-1, 1000001), -1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">ipow</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">1024</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">ipow</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">ipow</span><span class="p">(</span><span class="mi">-2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">-8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">ipow</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">),</span><span class="w"> </span><span class="mf">1000000000000000000L</span><span class="n">L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">ipow</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">13</span><span class="p">),</span><span class="w"> </span><span class="mf">96889010407L</span><span class="n">L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">ipow</span><span class="p">(</span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">1000001</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(ipow(2, 10), 1024);
+    CHECK_INT(ipow(3, 0), 1);
+    CHECK_INT(ipow(-2, 3), -8);
+    CHECK_INT(ipow(10, 18), 1000000000000000000LL);
+    CHECK_INT(ipow(7, 13), 96889010407LL);
+    CHECK_INT(ipow(-1, 1000001), -1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">ipow</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">exp</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">exp</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exp</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1u</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">result</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="n">base</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">exp</span><span class="w"> </span><span class="o">&gt;&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exp</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">base</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="n">base</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">result</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long long ipow(long long base, unsigned exp) {
+    long long result = 1;
+    while (exp &gt; 0) {
+        if (exp &amp; 1u)
+            result *= base;
+        exp &gt;&gt;= 1;
+        if (exp &gt; 0)
+            base *= base;
+    }
+    return result;
+}</textarea></div><ul>
+<li><strong>L2</strong> Start with the multiplicative identity.</li>
+<li><strong>L3</strong> Process the exponent bit by bit, from least significant to most.</li>
+<li><strong>L4–L5</strong> If the current bit is 1, this power of the base contributes: multiply it in. <code>exp &amp; 1u</code> tests oddness without a division.</li>
+<li><strong>L6</strong> Move to the next bit.</li>
+<li><strong>L7–L8</strong> Square the base for the next bit position (base, base², base⁴, …). Skipping the final squaring when no bits remain avoids a needless multiplication that could overflow: for <code>ipow(10, 18)</code>, squaring 10¹⁶ would overflow <code>long long</code>, which is UB, even though the result never needed it.</li>
+<li><strong>L10</strong> 13 = 0b1101, so 7¹³ = 7⁸ · 7⁴ · 7¹: three multiplications into the result instead of twelve.</li>
+</ul></div></details></div>
+<h2 id="5-2-pass-by-value"><a class="anchor" href="#5-2-pass-by-value">#</a>5.2 Pass-by-value</h2>
+<p>C passes <strong>copies</strong>. The parameter is a new local variable initialised with the argument's value, so modifying it does not affect the caller's variable:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">try_to_double</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w">                     </span><span class="cm">/* modifies the local copy only */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"inside:  x = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">21</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">try_to_double</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"outside: n = %d (unchanged)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+void try_to_double(int x) {
+    x = x * 2;                     /* modifies the local copy only */
+    printf(&quot;inside:  x = %d\n&quot;, x);
+}
+
+int main(void) {
+    int n = 21;
+    try_to_double(n);
+    printf(&quot;outside: n = %d (unchanged)\n&quot;, n);
+    return 0;
+}</textarea></div>
+<div class="memviz" data-title="Pass-by-value: the parameter is a separate box in a new frame"><script type="application/json">{"code": ["void try_to_double(int x) {", "    x = x * 2;", "}", "", "int main(void) {", "    int n = 21;", "    try_to_double(n);", "    return 0;", "}"], "steps": [{"line": 6, "caption": "main's frame holds n", "stack": [{"name": "main", "vars": [{"name": "n", "type": "int", "changed": true, "v": "21"}]}], "heap": [], "static": []}, {"line": 1, "caption": "the call pushes a new frame; the VALUE 21 is copied into the parameter x", "stack": [{"name": "main", "vars": [{"name": "n", "type": "int", "v": "21"}]}, {"name": "try_to_double", "vars": [{"name": "x", "type": "int", "changed": true, "v": "21"}]}], "heap": [], "static": []}, {"line": 2, "caption": "x is doubled; n in main's frame is untouched", "stack": [{"name": "main", "vars": [{"name": "n", "type": "int", "v": "21"}]}, {"name": "try_to_double", "vars": [{"name": "x", "type": "int", "changed": true, "v": "42"}]}], "heap": [], "static": []}, {"line": 7, "caption": "return: try_to_double's frame is popped and x no longer exists; n is still 21", "stack": [{"name": "main", "vars": [{"name": "n", "type": "int", "v": "21"}]}], "heap": [], "static": []}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<p>To let a function change the caller's variable, pass its <strong>address</strong> (a pointer) and modify the variable <em>through</em> it. Module 07 covers this, and you've already seen it with <code>int *result</code> in <code>safe_add</code>. Arrays look like an exception, but they are not: what gets copied is a <em>pointer</em> to the first element (Module 06).</p>
+<div class="quiz" data-qid="05-functions-and-the-stack-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>After <code>void reset(int v) { v = 0; }</code> and <code>int a = 5; reset(a);</code>, what is <code>a</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="05-functions-and-the-stack-q3"><span class="opt-text">5</span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q3"><span class="opt-text">0</span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q3"><span class="opt-text">Undefined</span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q3"><span class="opt-text">Compile error</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>v</code> is a copy, so <code>a</code> is unchanged. To reset <code>a</code>, write <code>void reset(int *v) { *v = 0; }</code> and call <code>reset(&amp;a)</code>.</p></div></div>
+<div class="quiz" data-qid="05-functions-and-the-stack-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about pass-by-value are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q4"><span class="opt-text">Each call gets fresh copies of the arguments</span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q4"><span class="opt-text">Passing a large struct by value copies the whole struct</span></label><label class="opt" data-correct="0"><input type="checkbox" name="05-functions-and-the-stack-q4"><span class="opt-text">Changing a parameter changes the caller's variable</span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q4"><span class="opt-text">Passing a pointer by value still lets the function modify what it points to</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The pointer itself is copied, but both copies point to the same object.</p></div></div>
+<div class="exercise" data-eid="05-functions-and-the-stack-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Swap through pointers</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>The fix for pass-by-value: write <code>void swap(int *a, int *b)</code> that exchanges the two integers the pointers point to. (Pointers are covered fully in Module 07: <code>*a</code> means "the int that <code>a</code> points to".)</p></div><textarea class="ex-starter" hidden>void swap(int *a, int *b) {
+    int *t = a;
+    a = b;
+    b = t;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int x = 1, y = 2;
+    swap(&amp;x, &amp;y);
+    CHECK_INT(x, 2);
+    CHECK_INT(y, 1);
+    int z = -7;
+    swap(&amp;z, &amp;z);
+    CHECK_INT(z, -7);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(x, 2);</code></li><li><code>CHECK_INT(y, 1);</code></li><li><code>CHECK_INT(z, -7);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">swap</span><span class="p">(</span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">y</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">swap</span><span class="p">(</span><span class="o">&amp;</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">z</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="mi">-7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int x = 1, y = 2;
+    swap(&amp;x, &amp;y);
+    CHECK_INT(x, 2);
+    CHECK_INT(y, 1);
+    int z = -7;
+    swap(&amp;z, &amp;z);
+    CHECK_INT(z, -7);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">swap</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void swap(int *a, int *b) {
+    int t = *a;
+    *a = *b;
+    *b = t;
+}</textarea></div><ul>
+<li><strong>L1</strong> The parameters are <strong>addresses</strong> of the caller's integers. The starter's bug: it swapped the local pointer copies, which changes nothing outside the function.</li>
+<li><strong>L2</strong> Save the value at the first address (<code>*a</code> reads the caller's <code>x</code>).</li>
+<li><strong>L3</strong> Store the second value into the first object (<code>*a = ...</code> writes to the caller's <code>x</code>).</li>
+<li><strong>L4</strong> Store the saved value into the second object. Swapping a variable with itself (<code>swap(&amp;z, &amp;z)</code>) works too: <code>t</code> keeps the value, and both writes store it back.</li>
+</ul></div></details></div>
+<h2 id="5-3-stack-frames-and-the-call-stack"><a class="anchor" href="#5-3-stack-frames-and-the-call-stack">#</a>5.3 Stack frames and the call stack</h2>
+<p>Each call pushes a <strong>stack frame</strong> (activation record) onto the call stack. On x86-64 a frame typically holds:</p>
+<ul>
+<li>the <strong>return address</strong>: where to continue in the caller,</li>
+<li>the caller's saved frame pointer and any saved registers,</li>
+<li>the <strong>local variables</strong> and any parameters that don't stay in registers,</li>
+<li>space for the arguments of calls this function makes.</li>
+</ul>
+<p>The stack grows <strong>downward</strong> in memory (toward lower addresses), and <code>return</code> pops the frame.</p>
+<figure class="diagram custom"><div class="svgbox"><svg class="dg" viewBox="0 0 640 330" width="640" role="img">
+<text x="20" y="18" class="sm t-mut">high addresses</text>
+<rect class="boxa" x="20" y="28" width="260" height="88" rx="8"/><text x="32" y="48" class="b mono">main()</text>
+<text x="32" y="70" class="mono sm">int data[4] = {3, 8, 1, 4}</text><text x="32" y="90" class="mono sm">double avg</text><text x="32" y="108" class="mono sm t-mut">… saved registers</text>
+<rect class="boxw" x="20" y="122" width="260" height="88" rx="8"/><text x="32" y="142" class="b mono">average(a, n)</text>
+<text x="32" y="162" class="mono sm">return address → main</text><text x="32" y="182" class="mono sm">int *a, int n, int total</text><text x="32" y="200" class="mono sm t-mut">saved frame pointer</text>
+<rect class="boxg" x="20" y="216" width="260" height="88" rx="8"/><text x="32" y="236" class="b mono">sum(a, n)  ← top of stack</text>
+<text x="32" y="256" class="mono sm">return address → average</text><text x="32" y="276" class="mono sm">int *a, int n, int s, int i</text><text x="32" y="294" class="mono sm t-mut">rsp points here</text>
+<text x="20" y="322" class="sm t-mut">low addresses (the stack grows down ↓)</text>
+<defs><marker id="ah51" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fA"/></marker></defs>
+<path class="lnA" d="M290,260 C380,260 380,166 290,166" marker-end="url(#ah51)"/><text x="390" y="210" class="sm t-acc">return pops the frame;</text><text x="390" y="228" class="sm t-acc">execution resumes in average</text>
+<text x="390" y="60" class="sm">• each call = a new frame</text><text x="390" y="82" class="sm">• frames are created and destroyed</text><text x="390" y="100" class="sm">  in LIFO (last-in, first-out) order</text>
+<text x="390" y="128" class="sm">• locals vanish when the frame is popped</text><text x="390" y="150" class="sm t-bad">• default stack size ≈ 8 MB on Linux</text>
+</svg></div><figcaption>Three nested calls: main → average → sum. Each frame sits below its caller's; returning pops the top frame</figcaption></figure>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"  in sum: s lives at %p</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="o">&amp;</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">average</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">" in average: total lives at %p</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="o">&amp;</span><span class="n">total</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">total</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">data</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"in main: data lives at %p</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">data</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"average = %.2f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">average</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int sum(const int *a, int n) {
+    int s = 0;
+    for (int i = 0; i &lt; n; i++)
+        s += a[i];
+    printf(&quot;  in sum: s lives at %p\n&quot;, (void *)&amp;s);
+    return s;
+}
+
+double average(const int *a, int n) {
+    int total = sum(a, n);
+    printf(&quot; in average: total lives at %p\n&quot;, (void *)&amp;total);
+    return (double)total / n;
+}
+
+int main(void) {
+    int data[4] = {3, 8, 1, 4};
+    printf(&quot;in main: data lives at %p\n&quot;, (void *)data);
+    printf(&quot;average = %.2f\n&quot;, average(data, 4));
+    return 0;
+}</textarea></div>
+<p>Run it: each deeper frame's locals have <strong>lower</strong> addresses, which confirms that the stack grows down. (The exact numbers change from run to run because of address-space layout randomisation.)</p>
+<div class="quiz" data-qid="05-functions-and-the-stack-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does a stack frame NOT contain?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q5"><span class="opt-text">The function's local variables</span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q5"><span class="opt-text">The return address into the caller</span></label><label class="opt" data-correct="1"><input type="radio" name="05-functions-and-the-stack-q5"><span class="opt-text">Memory allocated with <code>malloc</code></span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q5"><span class="opt-text">Saved registers of the caller</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>malloc</code> memory lives on the <strong>heap</strong>, which is independent of any frame (Module 09). A local <em>pointer</em> to it lives in the frame.</p></div></div>
+<div class="quiz" data-qid="05-functions-and-the-stack-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about the call stack are correct?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q6"><span class="opt-text">Frames are pushed on call and popped on return (LIFO)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q6"><span class="opt-text">On x86-64 Linux the stack grows toward lower addresses</span></label><label class="opt" data-correct="0"><input type="checkbox" name="05-functions-and-the-stack-q6"><span class="opt-text">Local variables keep their values after the function returns</span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q6"><span class="opt-text">Very deep recursion can exhaust the stack (a stack overflow, usually a crash)</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>After return, the frame's memory is reused by the next call. Any pointer still aiming there is <em>dangling</em>.</p></div></div>
+<div class="exercise" data-eid="05-functions-and-the-stack-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Count the calls</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int count_calls(void)</code> that returns 1 the first time it is called, 2 the second time, and so on. Use a <strong><code>static</code> local variable</strong>: it lives for the whole program (not in a stack frame), but is visible only inside the function. (§5.5 explains storage duration.)</p></div><textarea class="ex-starter" hidden>int count_calls(void) {
+    int n = 0;
+    n++;
+    return n;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(count_calls(), 1);
+    CHECK_INT(count_calls(), 2);
+    CHECK_INT(count_calls(), 3);
+    for (int i = 0; i &lt; 7; i++)
+        count_calls();
+    CHECK_INT(count_calls(), 11);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(count_calls(), 1);</code></li><li><code>CHECK_INT(count_calls(), 2);</code></li><li><code>CHECK_INT(count_calls(), 3);</code></li><li><code>CHECK_INT(count_calls(), 11);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_calls</span><span class="p">(),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_calls</span><span class="p">(),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_calls</span><span class="p">(),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">count_calls</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_calls</span><span class="p">(),</span><span class="w"> </span><span class="mi">11</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(count_calls(), 1);
+    CHECK_INT(count_calls(), 2);
+    CHECK_INT(count_calls(), 3);
+    for (int i = 0; i &lt; 7; i++)
+        count_calls();
+    CHECK_INT(count_calls(), 11);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">count_calls</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">n</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int count_calls(void) {
+    static int n = 0;
+    n++;
+    return n;
+}</textarea></div><ul>
+<li><strong>L2</strong> <code>static</code> gives <code>n</code> <strong>static storage duration</strong>: it is created and initialised (to 0) once, before the program starts, in the data/bss segment, not in the stack frame. Without <code>static</code> (the starter), <code>n</code> would be a fresh automatic variable on every call, reinitialised to 0 each time.</li>
+<li><strong>L3</strong> Increment the persistent counter.</li>
+<li><strong>L4</strong> Return the updated count. Its <em>name</em> is still local: no other function can access <code>n</code>.</li>
+</ul></div></details></div>
+<h2 id="5-4-recursion"><a class="anchor" href="#5-4-recursion">#</a>5.4 Recursion</h2>
+<p>A recursive function calls itself on a smaller problem. It needs a <strong>base case</strong> that stops the recursion, and every recursive call must move toward it.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">factorial</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w">                      </span><span class="cm">/* base case */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">factorial</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">     </span><span class="cm">/* recursive case: smaller problem */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">5</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%2u! = %llu</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">factorial</span><span class="p">(</span><span class="n">n</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+unsigned long long factorial(unsigned n) {
+    if (n &lt;= 1)                      /* base case */
+        return 1;
+    return n * factorial(n - 1);     /* recursive case: smaller problem */
+}
+
+int main(void) {
+    for (unsigned n = 0; n &lt;= 20; n += 5)
+        printf(&quot;%2u! = %llu\n&quot;, n, factorial(n));
+    return 0;
+}</textarea></div>
+<div class="memviz" data-title="factorial(3): frames pile up, then unwind"><script type="application/json">{"code": ["unsigned long long factorial(unsigned n) {", "    if (n <= 1)", "        return 1;", "    return n * factorial(n - 1);", "}", "", "int main(void) {", "    unsigned long long r = factorial(3);", "    return 0;", "}"], "steps": [{"line": 8, "caption": "main calls factorial(3)", "stack": [{"name": "main", "vars": [{"name": "r", "type": "unsigned long long", "v": "?"}]}, {"name": "factorial", "vars": [{"name": "n", "type": "unsigned", "changed": true, "v": "3"}]}], "heap": [], "static": []}, {"line": 4, "caption": "3 > 1, so the call factorial(2) pushes another frame. The first frame waits, with its multiplication pending", "stack": [{"name": "main", "vars": [{"name": "r", "type": "unsigned long long", "v": "?"}]}, {"name": "factorial", "vars": [{"name": "n", "type": "unsigned", "v": "3"}]}, {"name": "factorial", "vars": [{"name": "n", "type": "unsigned", "changed": true, "v": "2"}]}], "heap": [], "static": []}, {"line": 4, "caption": "factorial(1) pushes a third frame", "stack": [{"name": "main", "vars": [{"name": "r", "type": "unsigned long long", "v": "?"}]}, {"name": "factorial", "vars": [{"name": "n", "type": "unsigned", "v": "3"}]}, {"name": "factorial", "vars": [{"name": "n", "type": "unsigned", "v": "2"}]}, {"name": "factorial", "vars": [{"name": "n", "type": "unsigned", "changed": true, "v": "1"}]}], "heap": [], "static": []}, {"line": 3, "caption": "base case: return 1, and the top frame is popped", "stack": [{"name": "main", "vars": [{"name": "r", "type": "unsigned long long", "v": "?"}]}, {"name": "factorial", "vars": [{"name": "n", "type": "unsigned", "v": "3"}]}, {"name": "factorial", "vars": [{"name": "n", "type": "unsigned", "v": "2"}]}], "heap": [], "static": []}, {"line": 4, "caption": "the n = 2 frame computes 2 * 1 = 2 and returns", "stack": [{"name": "main", "vars": [{"name": "r", "type": "unsigned long long", "v": "?"}]}, {"name": "factorial", "vars": [{"name": "n", "type": "unsigned", "v": "3"}]}], "heap": [], "static": []}, {"line": 4, "caption": "the n = 3 frame computes 3 * 2 = 6 and returns", "stack": [{"name": "main", "vars": [{"name": "r", "type": "unsigned long long", "v": "?"}]}], "heap": [], "static": []}, {"line": 8, "caption": "back in main: r = 6", "stack": [{"name": "main", "vars": [{"name": "r", "type": "unsigned long long", "changed": true, "v": "6"}]}], "heap": [], "static": []}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<p><strong>Recursion vs iteration.</strong> Every call costs a frame (tens of bytes) and some instructions. Recursion depth is limited by the stack size (~8 MB by default on Linux), so recursion 10 million levels deep will crash. Use recursion when the problem is naturally recursive and shallow (tree traversal, divide and conquer, parsing). Use loops for linear repetition. A naive recursive Fibonacci is the classic warning: <code>fib(n)</code> calls <code>fib(n-1)</code> and <code>fib(n-2)</code>, an exponential explosion of calls.</p>
+<div class="quiz" data-qid="05-functions-and-the-stack-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What happens if a recursive function has no reachable base case?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q7"><span class="opt-text">It returns 0</span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q7"><span class="opt-text">The compiler refuses to compile it</span></label><label class="opt" data-correct="1"><input type="radio" name="05-functions-and-the-stack-q7"><span class="opt-text">Frames pile up until the stack is exhausted, and the program crashes (stack overflow)</span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q7"><span class="opt-text">It runs forever without using memory</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each call consumes stack memory. With the default 8 MB stack and ~32–64 bytes per frame, that is roughly a few hundred thousand levels.</p></div></div>
+<div class="quiz" data-qid="05-functions-and-the-stack-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are good uses of recursion?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q8"><span class="opt-text">Traversing a binary tree</span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q8"><span class="opt-text">Merge sort / quicksort (divide and conquer)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="05-functions-and-the-stack-q8"><span class="opt-text">Summing a 10-million-element array one element per call</span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q8"><span class="opt-text">Parsing nested expressions such as <code>(1 + (2 * 3))</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Linear repetition is better as a loop: it uses constant stack space.</p></div></div>
+<div class="exercise" data-eid="05-functions-and-the-stack-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Recursive binary representation length</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int count_digits(unsigned long long n, unsigned base)</code> <strong>recursively</strong>: the number of digits of <code>n</code> written in <code>base</code> (2…36). 0 has one digit. Base case: <code>n &lt; base</code> → 1 digit. Recursive case: 1 + the digits of <code>n / base</code>.</p></div><textarea class="ex-starter" hidden>int count_digits(unsigned long long n, unsigned base) {
+    return 1;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(count_digits(0, 10), 1);
+    CHECK_INT(count_digits(9, 10), 1);
+    CHECK_INT(count_digits(10, 10), 2);
+    CHECK_INT(count_digits(255, 2), 8);
+    CHECK_INT(count_digits(256, 2), 9);
+    CHECK_INT(count_digits(255, 16), 2);
+    CHECK_INT(count_digits(18446744073709551615ULL, 10), 20);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(count_digits(0, 10), 1);</code></li><li><code>CHECK_INT(count_digits(9, 10), 1);</code></li><li><code>CHECK_INT(count_digits(10, 10), 2);</code></li><li><code>CHECK_INT(count_digits(255, 2), 8);</code></li><li><code>CHECK_INT(count_digits(256, 2), 9);</code></li><li><code>CHECK_INT(count_digits(255, 16), 2);</code></li><li><code>CHECK_INT(count_digits(18446744073709551615ULL, 10), 20);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_digits</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_digits</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_digits</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_digits</span><span class="p">(</span><span class="mi">255</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_digits</span><span class="p">(</span><span class="mi">256</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_digits</span><span class="p">(</span><span class="mi">255</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_digits</span><span class="p">(</span><span class="mi">18446744073709551615ULL</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">20</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(count_digits(0, 10), 1);
+    CHECK_INT(count_digits(9, 10), 1);
+    CHECK_INT(count_digits(10, 10), 2);
+    CHECK_INT(count_digits(255, 2), 8);
+    CHECK_INT(count_digits(256, 2), 9);
+    CHECK_INT(count_digits(255, 16), 2);
+    CHECK_INT(count_digits(18446744073709551615ULL, 10), 20);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">count_digits</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">base</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">base</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">count_digits</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="n">base</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int count_digits(unsigned long long n, unsigned base) {
+    if (n &lt; base)
+        return 1;
+    return 1 + count_digits(n / base, base);
+}</textarea></div><ul>
+<li><strong>L2–L3</strong> The base case: any value below the base, including 0, is a single digit.</li>
+<li><strong>L4</strong> Otherwise: one digit (the last one, <code>n % base</code>) plus however many digits the rest (<code>n / base</code>) has. Each call divides <code>n</code> by <code>base</code>, so the recursion depth is the digit count itself, at most 64 for base 2: shallow and safe.</li>
+</ul></div></details></div>
+<h2 id="5-5-scope-lifetime-and-storage-duration"><a class="anchor" href="#5-5-scope-lifetime-and-storage-duration">#</a>5.5 Scope, lifetime and storage duration</h2>
+<p>Two separate questions about every variable:</p>
+<ul>
+<li><strong>Scope</strong>: <em>where in the source</em> can the name be used? It is the block <code>{ … }</code> it is declared in (block scope), or the whole file from the declaration onward (file scope).</li>
+<li><strong>Storage duration / lifetime</strong>: <em>when</em> does the object exist at run time?</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Declared…</th>
+<th>Storage duration</th>
+<th>Lives</th>
+<th>Initial value if not initialised</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>inside a function (normal local)</td>
+<td><strong>automatic</strong></td>
+<td>from entry into its block until exit (stack frame)</td>
+<td><strong>indeterminate (garbage)</strong></td>
+</tr>
+<tr>
+<td>inside a function with <code>static</code></td>
+<td><strong>static</strong></td>
+<td>the whole program run</td>
+<td>0</td>
+</tr>
+<tr>
+<td>outside all functions (global)</td>
+<td><strong>static</strong></td>
+<td>the whole program run</td>
+<td>0</td>
+</tr>
+<tr>
+<td>with <code>malloc</code></td>
+<td><strong>allocated</strong></td>
+<td>until <code>free</code></td>
+<td>garbage (<code>calloc</code>: 0)</td>
+</tr>
+</tbody>
+</table>
+<p><code>static</code> on a global (file-scope) name means <strong>internal linkage</strong>: the name is private to that <code>.c</code> file (Module 12).</p>
+<figure class="diagram dg-memmap"><div class="svgbox"><svg class="dg" viewBox="0 0 720 366" width="720" role="img"><text class="addr" x="8" y="20">high addresses</text><rect class="seg" style="fill:#4c8bf5" x="120" y="24" width="230" height="46"/><text class="segt" x="235.0" y="52" text-anchor="middle">stack</text><text class="segnote" x="362" y="52">automatic locals and parameters, one frame per call (grows ↓)</text><rect class="gapseg" x="120" y="72" width="230" height="26"/><text class="segnote" x="235.0" y="89" text-anchor="middle">unused address space</text><rect class="seg" style="fill:#3fb57a" x="120" y="100" width="230" height="46"/><text class="segt" x="235.0" y="128" text-anchor="middle">heap</text><text class="segnote" x="362" y="128">malloc / calloc / realloc (grows ↑)</text><rect class="seg" style="fill:#e0b356" x="120" y="148" width="230" height="46"/><text class="segt" x="235.0" y="176" text-anchor="middle">bss</text><text class="segnote" x="362" y="176">static and global variables without an initialiser (zeroed)</text><rect class="seg" style="fill:#f2a93b" x="120" y="196" width="230" height="46"/><text class="segt" x="235.0" y="224" text-anchor="middle">data</text><text class="segnote" x="362" y="224">static and global variables with an initialiser</text><rect class="seg" style="fill:#c58ae0" x="120" y="244" width="230" height="46"/><text class="segt" x="235.0" y="272" text-anchor="middle">rodata</text><text class="segnote" x="362" y="272">string literals, const globals (read-only)</text><rect class="seg" style="fill:#8e6bd8" x="120" y="292" width="230" height="46"/><text class="segt" x="235.0" y="320" text-anchor="middle">text</text><text class="segnote" x="362" y="320">the machine code of your functions (read-only)</text><text class="addr" x="8" y="356">low addresses</text></svg></div><figcaption>Where each kind of variable lives in a running process</figcaption></figure>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="n">global_counter</span><span class="p">;</span><span class="w">                 </span><span class="cm">/* static storage, zero-initialised, visible in the whole file */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">greeting</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"hi"</span><span class="p">;</span><span class="w"> </span><span class="cm">/* static storage, internal linkage */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">tick</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">calls</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">           </span><span class="cm">/* initialised once; persists between calls */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">local</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                  </span><span class="cm">/* recreated (with value 0) on every call */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">calls</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">local</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">global_counter</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"calls=%d local=%d global=%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">calls</span><span class="p">,</span><span class="w"> </span><span class="n">local</span><span class="p">,</span><span class="w"> </span><span class="n">global_counter</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">tick</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span><span class="w">                               </span><span class="cm">/* a nested block creates a new scope */</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">global_counter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w">   </span><span class="cm">/* shadows the global: legal but confusing */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"inner global_counter = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">global_counter</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"outer global_counter = %d, greeting = %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">global_counter</span><span class="p">,</span><span class="w"> </span><span class="n">greeting</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int global_counter;                 /* static storage, zero-initialised, visible in the whole file */
+static const char *greeting = &quot;hi&quot;; /* static storage, internal linkage */
+
+void tick(void) {
+    static int calls = 0;           /* initialised once; persists between calls */
+    int local = 0;                  /* recreated (with value 0) on every call */
+    calls++;
+    local++;
+    global_counter++;
+    printf(&quot;calls=%d local=%d global=%d\n&quot;, calls, local, global_counter);
+}
+
+int main(void) {
+    for (int i = 0; i &lt; 3; i++)
+        tick();
+    {                               /* a nested block creates a new scope */
+        int global_counter = 100;   /* shadows the global: legal but confusing */
+        printf(&quot;inner global_counter = %d\n&quot;, global_counter);
+    }
+    printf(&quot;outer global_counter = %d, greeting = %s\n&quot;, global_counter, greeting);
+    return 0;
+}</textarea></div>
+<aside class="callout warn"><div class="callout-title">Never return the address of a local variable</div><p>When a function returns, its frame is popped. A pointer to one of its locals becomes <strong>dangling</strong>: it points to memory that the next call will overwrite. Using it is undefined behaviour, and AddressSanitizer reports <code>stack-use-after-return</code> (when that check is enabled).</p></aside>
+<div class="code runnable" data-lang="c" data-mode="error"><div class="code-head"><span class="code-label">C · buggy on purpose (sanitizers on)</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="nf">make_number</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">&amp;</span><span class="n">value</span><span class="p">;</span><span class="w">            </span><span class="cm">/* BUG: value dies when make_number returns */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_number</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">);</span><span class="w">       </span><span class="cm">/* undefined behaviour: reading a dead object */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int *make_number(void) {
+    int value = 42;
+    return &amp;value;            /* BUG: value dies when make_number returns */
+}
+
+int main(void) {
+    int *p = make_number();
+    printf(&quot;%d\n&quot;, *p);       /* undefined behaviour: reading a dead object */
+    return 0;
+}</textarea></div>
+<div class="memviz" data-title="The dangling pointer"><script type="application/json">{"code": ["int *make_number(void) {", "    int value = 42;", "    return &value;", "}", "", "int main(void) {", "    int *p = make_number();", "    printf(\"%d\\n\", *p);", "    return 0;", "}"], "steps": [{"line": 2, "caption": "value lives in make_number's frame", "stack": [{"name": "main", "vars": [{"name": "p", "type": "int*", "garbage": true, "ptr": true}]}, {"name": "make_number", "vars": [{"name": "value", "type": "int", "changed": true, "v": "42"}]}], "heap": [], "static": []}, {"line": 3, "caption": "the address of value is returned\u2026", "stack": [{"name": "main", "vars": [{"name": "p", "type": "int*", "garbage": true, "ptr": true}]}, {"name": "make_number", "vars": [{"name": "value", "type": "int", "v": "42"}]}], "heap": [], "static": []}, {"line": 7, "caption": "\u2026but the frame is popped: p now points to freed stack memory (dangling)", "stack": [{"name": "main", "vars": [{"name": "p", "type": "int*", "changed": true, "garbage": true, "ptr": true}]}], "heap": [], "static": []}, {"line": 8, "caption": "printf's own frame reuses that memory, so *p may print 42, garbage, or crash. GCC warns: \"function returns address of local variable\"", "stack": [{"name": "main", "vars": [{"name": "p", "type": "int*", "garbage": true, "ptr": true}]}, {"name": "printf", "vars": [{"name": "internals", "type": "char[4]", "items": [{"v": "?"}, {"v": "?"}, {"v": "?"}, {"v": "?"}]}]}], "heap": [], "static": []}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<p>The fixes: return the <strong>value</strong> instead (<code>int make_number(void)</code>), have the caller pass in a place to store it, or allocate the result on the heap with <code>malloc</code> (and have the caller <code>free</code> it).</p>
+<div class="quiz" data-qid="05-functions-and-the-stack-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A local variable declared without <code>static</code> and without an initialiser holds…</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q9"><span class="opt-text">0</span></label><label class="opt" data-correct="1"><input type="radio" name="05-functions-and-the-stack-q9"><span class="opt-text">an indeterminate value; reading it is a bug</span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q9"><span class="opt-text">the value from the previous call</span></label><label class="opt" data-correct="0"><input type="radio" name="05-functions-and-the-stack-q9"><span class="opt-text">NULL</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Automatic variables are not initialised. Only static-duration objects (globals and <code>static</code> locals) start at 0.</p></div></div>
+<div class="quiz" data-qid="05-functions-and-the-stack-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which variables still exist after <code>f()</code> returns?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q10"><span class="opt-text">A global variable modified by <code>f</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q10"><span class="opt-text">A <code>static int</code> declared inside <code>f</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="05-functions-and-the-stack-q10"><span class="opt-text">An ordinary local <code>int</code> declared inside <code>f</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="05-functions-and-the-stack-q10"><span class="opt-text">Memory that <code>f</code> allocated with <code>malloc</code> and did not free</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Heap memory has no connection to frames. If <code>f</code> loses the pointer to it, the memory leaks.</p></div></div>
+<div class="exercise" data-eid="05-functions-and-the-stack-ex5"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Running average with static state</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double running_average(double x)</code> that adds <code>x</code> to an internal running sum and count (both <code>static</code>), and returns the average of all values seen so far.</p></div><textarea class="ex-starter" hidden>double running_average(double x) {
+    double sum = 0;
+    int n = 0;
+    sum += x;
+    n++;
+    return sum / n;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_DBL(running_average(10.0), 10.0, 1e-12);
+    CHECK_DBL(running_average(20.0), 15.0, 1e-12);
+    CHECK_DBL(running_average(0.0), 10.0, 1e-12);
+    CHECK_DBL(running_average(-10.0), 5.0, 1e-12);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(running_average(10.0), 10.0, 1e-12);</code></li><li><code>CHECK_DBL(running_average(20.0), 15.0, 1e-12);</code></li><li><code>CHECK_DBL(running_average(0.0), 10.0, 1e-12);</code></li><li><code>CHECK_DBL(running_average(-10.0), 5.0, 1e-12);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">running_average</span><span class="p">(</span><span class="mf">10.0</span><span class="p">),</span><span class="w"> </span><span class="mf">10.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">running_average</span><span class="p">(</span><span class="mf">20.0</span><span class="p">),</span><span class="w"> </span><span class="mf">15.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">running_average</span><span class="p">(</span><span class="mf">0.0</span><span class="p">),</span><span class="w"> </span><span class="mf">10.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">running_average</span><span class="p">(</span><span class="mf">-10.0</span><span class="p">),</span><span class="w"> </span><span class="mf">5.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_DBL(running_average(10.0), 10.0, 1e-12);
+    CHECK_DBL(running_average(20.0), 15.0, 1e-12);
+    CHECK_DBL(running_average(0.0), 10.0, 1e-12);
+    CHECK_DBL(running_average(-10.0), 5.0, 1e-12);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">running_average</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">n</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double running_average(double x) {
+    static double sum = 0.0;
+    static long n = 0;
+    sum += x;
+    n++;
+    return sum / (double)n;
+}</textarea></div><ul>
+<li><strong>L2–L3</strong> <code>static</code> locals keep their values between calls. They are initialised once, at program start. The starter reset them on every call, so it always returned <code>x</code>.</li>
+<li><strong>L4–L5</strong> Accumulate the new value.</li>
+<li><strong>L6</strong> Divide as <code>double</code>. (A function with hidden state like this is simple but not thread-safe and cannot be reset. Later modules pass a state struct instead, Module 10.)</li>
+</ul></div></details></div>
+<h2 id="module-project-a-recursive-descent-calculator"><a class="anchor" href="#module-project-a-recursive-descent-calculator">#</a>Module project: a recursive-descent calculator</h2>
+<p><strong>Goal.</strong> Evaluate arithmetic expressions such as <code>2 * (3 + 4) - 10 / 4</code> with correct precedence (<code>*</code> <code>/</code> before <code>+</code> <code>-</code>), parentheses, unary minus and decimal numbers. Report errors (unexpected characters, missing <code>)</code>, division by zero) with the position.</p>
+<p>Use <strong>recursive descent</strong>: one function per grammar rule. They call each other, and the call stack naturally handles the nesting of parentheses.</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">expression := term   (('+' | '-') term)*
+</span><span class="ln">term       := factor (('*' | '/') factor)*
+</span><span class="ln">factor     := number | '(' expression ')' | '-' factor
+</span></code></pre><textarea class="raw" hidden>expression := term   ((&#x27;+&#x27; | &#x27;-&#x27;) term)*
+term       := factor ((&#x27;*&#x27; | &#x27;/&#x27;) factor)*
+factor     := number | &#x27;(&#x27; expression &#x27;)&#x27; | &#x27;-&#x27; factor</textarea></div>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ctype.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">src</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">pos</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">error</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">expression</span><span class="p">(</span><span class="kt">void</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">skip_spaces</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">src</span><span class="p">[</span><span class="n">pos</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">' '</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">src</span><span class="p">[</span><span class="n">pos</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'\t'</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">pos</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">fail</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">msg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">error</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  error at column %d: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">pos</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">msg</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">number</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">end</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strtod</span><span class="p">(</span><span class="n">src</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">pos</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">end</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">end</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">pos</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">fail</span><span class="p">(</span><span class="s">"expected a number"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)(</span><span class="n">end</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">src</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">factor</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">skip_spaces</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">src</span><span class="p">[</span><span class="n">pos</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'-'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">pos</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="o">-</span><span class="n">factor</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">src</span><span class="p">[</span><span class="n">pos</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'('</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">pos</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">expression</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="n">skip_spaces</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">src</span><span class="p">[</span><span class="n">pos</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">')'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">fail</span><span class="p">(</span><span class="s">"expected ')'"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">pos</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">number</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">term</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">factor</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(;;)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">skip_spaces</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">op</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">src</span><span class="p">[</span><span class="n">pos</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">op</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'*'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">op</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'/'</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">pos</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">rhs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">factor</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">op</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'*'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">v</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="n">rhs</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rhs</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">fail</span><span class="p">(</span><span class="s">"division by zero"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">v</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">rhs</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">expression</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">term</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(;;)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">skip_spaces</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">op</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">src</span><span class="p">[</span><span class="n">pos</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">op</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'+'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">op</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'-'</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">pos</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">rhs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">term</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">op</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'+'</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">rhs</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">rhs</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">evaluate</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">text</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">src</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">text</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">pos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">error</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">text</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">expression</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="n">skip_spaces</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">error</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">src</span><span class="p">[</span><span class="n">pos</span><span class="p">]</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">fail</span><span class="p">(</span><span class="s">"unexpected character"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">error</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  = %g</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">tests</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"1 + 2 * 3"</span><span class="p">,</span><span class="w"> </span><span class="s">"(1 + 2) * 3"</span><span class="p">,</span><span class="w"> </span><span class="s">"2 * (3 + 4) - 10 / 4"</span><span class="p">,</span><span class="w"> </span><span class="s">"-(2.5 * -4) + 0.5"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">        </span><span class="s">"((((7))))"</span><span class="p">,</span><span class="w"> </span><span class="s">"8 / (3 - 3)"</span><span class="p">,</span><span class="w"> </span><span class="s">"2 * (3 + 4"</span><span class="p">,</span><span class="w"> </span><span class="s">"4 + $"</span><span class="p">,</span><span class="w"> </span><span class="s">"10 / 4 / 5"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">    </span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">tests</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">tests</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">evaluate</span><span class="p">(</span><span class="n">tests</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;ctype.h&gt;
+#include &lt;stdlib.h&gt;
+
+static const char *src;
+static int pos;
+static int error;
+
+static double expression(void);
+
+static void skip_spaces(void) {
+    while (src[pos] == &#x27; &#x27; || src[pos] == &#x27;\t&#x27;)
+        pos++;
+}
+
+static void fail(const char *msg) {
+    if (!error) {
+        printf(&quot;  error at column %d: %s\n&quot;, pos + 1, msg);
+        error = 1;
+    }
+}
+
+static double number(void) {
+    char *end;
+    double v = strtod(src + pos, &amp;end);
+    if (end == src + pos) {
+        fail(&quot;expected a number&quot;);
+        return 0.0;
+    }
+    pos = (int)(end - src);
+    return v;
+}
+
+static double factor(void) {
+    skip_spaces();
+    if (src[pos] == &#x27;-&#x27;) {
+        pos++;
+        return -factor();
+    }
+    if (src[pos] == &#x27;(&#x27;) {
+        pos++;
+        double v = expression();
+        skip_spaces();
+        if (src[pos] != &#x27;)&#x27;) {
+            fail(&quot;expected &#x27;)&#x27;&quot;);
+            return 0.0;
+        }
+        pos++;
+        return v;
+    }
+    return number();
+}
+
+static double term(void) {
+    double v = factor();
+    for (;;) {
+        skip_spaces();
+        char op = src[pos];
+        if (op != &#x27;*&#x27; &amp;&amp; op != &#x27;/&#x27;)
+            return v;
+        pos++;
+        double rhs = factor();
+        if (op == &#x27;*&#x27;) {
+            v *= rhs;
+        } else if (rhs == 0.0) {
+            fail(&quot;division by zero&quot;);
+            return 0.0;
+        } else {
+            v /= rhs;
+        }
+    }
+}
+
+static double expression(void) {
+    double v = term();
+    for (;;) {
+        skip_spaces();
+        char op = src[pos];
+        if (op != &#x27;+&#x27; &amp;&amp; op != &#x27;-&#x27;)
+            return v;
+        pos++;
+        double rhs = term();
+        v = (op == &#x27;+&#x27;) ? v + rhs : v - rhs;
+    }
+}
+
+static void evaluate(const char *text) {
+    src = text;
+    pos = 0;
+    error = 0;
+    printf(&quot;%s\n&quot;, text);
+    double v = expression();
+    skip_spaces();
+    if (!error &amp;&amp; src[pos] != &#x27;\0&#x27;)
+        fail(&quot;unexpected character&quot;);
+    if (!error)
+        printf(&quot;  = %g\n&quot;, v);
+}
+
+int main(void) {
+    const char *tests[] = {
+        &quot;1 + 2 * 3&quot;, &quot;(1 + 2) * 3&quot;, &quot;2 * (3 + 4) - 10 / 4&quot;, &quot;-(2.5 * -4) + 0.5&quot;,
+        &quot;((((7))))&quot;, &quot;8 / (3 - 3)&quot;, &quot;2 * (3 + 4&quot;, &quot;4 + $&quot;, &quot;10 / 4 / 5&quot;,
+    };
+    for (size_t i = 0; i &lt; sizeof tests / sizeof tests[0]; i++)
+        evaluate(tests[i]);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L5–L7</strong> The parser's state: the text being parsed, the current position, and an error flag. File-scope <code>static</code> variables are shared by the parser functions and invisible outside this file.</li>
+<li><strong>L9</strong> A <strong>forward declaration</strong>: <code>factor</code> calls <code>expression</code> before <code>expression</code> is defined. The functions are <em>mutually recursive</em>.</li>
+<li><strong>L11–L14</strong> <code>skip_spaces</code> advances past blanks. <code>src[pos]</code> reads the character at the current position (string indexing is covered in Module 08).</li>
+<li><strong>L16–L21</strong> <code>fail</code> reports only the <strong>first</strong> error, with a 1-based column, and sets the flag. After an error, the parse continues harmlessly but the result is ignored.</li>
+<li><strong>L23–L32</strong> <code>number</code> uses the library's <code>strtod</code>, which parses a decimal number starting at <code>src + pos</code> and stores the address where it stopped in <code>end</code>. If nothing was consumed, there was no number here. Otherwise, move <code>pos</code> past the digits. <code>end - src</code> is pointer subtraction (Module 07): the index where parsing stopped.</li>
+<li><strong>L34–L39</strong> <code>factor</code>, the highest-precedence rule. A leading <code>-</code> negates the following factor recursively, so <code>--3</code> works.</li>
+<li><strong>L40–L50</strong> A parenthesised sub-expression: consume <code>(</code>, <strong>recursively</strong> parse a full expression (this is where nesting depth turns into call-stack depth), then require <code>)</code>.</li>
+<li><strong>L51</strong> Otherwise it must be a number.</li>
+<li><strong>L54–L72</strong> <code>term</code> parses a factor, then repeatedly applies <code>*</code> or <code>/</code> with the next factor. Looping left to right gives <strong>left associativity</strong>: <code>10 / 4 / 5</code> = <code>(10 / 4) / 5</code>. <code>for (;;)</code> is an infinite loop that we leave with <code>return</code>. Division by zero is reported rather than producing <code>inf</code>.</li>
+<li><strong>L74–L85</strong> <code>expression</code> has the same shape at the lowest precedence (<code>+</code> and <code>-</code>). Because it calls <code>term</code> for its operands, multiplication binds tighter. <strong>The grammar itself encodes precedence.</strong></li>
+<li><strong>L87–L98</strong> <code>evaluate</code> resets the state, parses one complete expression, and then insists that the entire input was consumed, which catches trailing junk like <code>4 + $</code> (the <code>$</code> makes <code>number</code> fail). Results print with <code>%g</code> (shortest form).</li>
+<li><strong>L100–L107</strong> A test table covering precedence, parentheses, unary minus, deep nesting, each kind of error, and left associativity.</li>
+</ul></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="05-functions-and-the-stack">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="04-control-flow.html">← 04. Control Flow: Decisions and Loops</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/memviz.js" defer></script>
+<script src="../assets/widgets.js" defer></script>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

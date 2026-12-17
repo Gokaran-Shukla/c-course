@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data in Memory: Integers, Floating Point and Characters · C Mastery</title>
+<meta name="claude:search" content="An interactive C programming course from beginner to systems level, with tutorials, diagrams and step-by-step memory visualizations, single- and multiple-answer quizzes and an auto-graded exercise for every concept, and an ambitious project after every module, all with line-by-line solutions. Readers compile and run C in the browser. Similar to an online textbook or tutorial site.">
+<meta name="description" content="Learn C from the bits up: memory, pointers, data structures and systems programming">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232856b6'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>C</text></svg>">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">C</span> <span>C Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-how-c-works.html" data-mod="01-how-c-works"><span class="mnum">1</span><span class="mtitle">How C Works: From Source Code to a Running Program</span><span class="mprog" data-mod="01-how-c-works"></span></a></li><li class="active"><a href="../modules/02-types-and-data.html" data-mod="02-types-and-data"><span class="mnum">2</span><span class="mtitle">Data in Memory: Integers, Floating Point and Characters</span><span class="mprog" data-mod="02-types-and-data"></span></a></li><li class=""><a href="../modules/03-operators-and-expressions.html" data-mod="03-operators-and-expressions"><span class="mnum">3</span><span class="mtitle">Operators, Expressions and Bit Manipulation</span><span class="mprog" data-mod="03-operators-and-expressions"></span></a></li><li class=""><a href="../modules/04-control-flow.html" data-mod="04-control-flow"><span class="mnum">4</span><span class="mtitle">Control Flow: Decisions and Loops</span><span class="mprog" data-mod="04-control-flow"></span></a></li><li class=""><a href="../modules/05-functions-and-the-stack.html" data-mod="05-functions-and-the-stack"><span class="mnum">5</span><span class="mtitle">Functions and the Call Stack</span><span class="mprog" data-mod="05-functions-and-the-stack"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="02-types-and-data">
+  <div class="module-hero">
+    <div class="kicker">Module 02 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 9 h</span><span class="pill">12 quizzes</span><span class="pill">6 exercises</span><span class="pill">0 memory diagrams</span></div>
+    <h1>Data in Memory: Integers, Floating Point and Characters</h1>
+    <p class="lede">Bits and bytes; the integer types and their ranges; binary, hexadecimal and two&#x27;s complement; overflow (unsigned wraparound vs signed undefined behaviour); IEEE-754 floating point and why 0.1 + 0.2 != 0.3; characters and ASCII; implicit conversions and casts. Project: a number inspector that dumps the bits of integers and floats.</p>
+    <div class="mod-score" data-mod="02-types-and-data"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#2-1-bits-bytes-and-the-integer-types">2.1 Bits, bytes and the integer types</a></li><li><a href="#2-2-binary-hexadecimal-and-twos-complement">2.2 Binary, hexadecimal and two&#x27;s complement</a></li><li><a href="#2-3-overflow-wraparound-and-undefined-behaviour">2.3 Overflow: wraparound and undefined behaviour</a></li><li><a href="#2-4-floating-point-ieee-754">2.4 Floating point: IEEE-754</a></li><li><a href="#2-5-characters-and-ascii">2.5 Characters and ASCII</a></li><li><a href="#2-6-conversions-and-casts">2.6 Conversions and casts</a></li><li><a href="#module-project-a-number-inspector">Module project: a number inspector</a></li></ol></details>
+  <p>Everything in a computer's memory is <strong>bytes</strong>. A <em>type</em> tells the compiler how many bytes a value occupies and how to interpret their bits. The same 4 bytes can be the integer 1078530011, the float 3.14159274 or the four characters <code>"\xdb\x0f\x49\x40"</code>. This module shows you the bits, because once you can see the bits, overflow, rounding errors and conversion bugs stop being mysterious.</p>
+<h2 id="2-1-bits-bytes-and-the-integer-types"><a class="anchor" href="#2-1-bits-bytes-and-the-integer-types">#</a>2.1 Bits, bytes and the integer types</h2>
+<p>A <strong>bit</strong> is 0 or 1. A <strong>byte</strong> is 8 bits and can hold 2⁸ = 256 different patterns. Memory is one huge array of bytes, each with a numeric <strong>address</strong>. A variable occupies <code>sizeof(type)</code> consecutive bytes, starting at its address.</p>
+<figure class="diagram dg-cells"><div class="svgbox"><svg class="dg" viewBox="0 0 618 118" width="618" role="img"><defs><marker id="ahp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="pahead"/></marker></defs><text class="dnote" x="70" y="14">unsigned char memory[8] · 1 byte per element</text><text class="dlabel" x="8" y="60">memory</text><rect class="cell hl" x="70" y="34" width="66" height="40"/><text class="cellv" x="103.0" y="60" text-anchor="middle">0x2A</text><text class="idx" x="103.0" y="26" text-anchor="middle">[0]</text><text class="addr" x="103.0" y="92" text-anchor="middle">0x7ffc1000</text><rect class="cell hl" x="136" y="34" width="66" height="40"/><text class="cellv" x="169.0" y="60" text-anchor="middle">0x00</text><text class="idx" x="169.0" y="26" text-anchor="middle">[1]</text><text class="addr" x="169.0" y="92" text-anchor="middle">0x7ffc1001</text><rect class="cell hl" x="202" y="34" width="66" height="40"/><text class="cellv" x="235.0" y="60" text-anchor="middle">0x00</text><text class="idx" x="235.0" y="26" text-anchor="middle">[2]</text><text class="addr" x="235.0" y="92" text-anchor="middle">0x7ffc1002</text><rect class="cell hl" x="268" y="34" width="66" height="40"/><text class="cellv" x="301.0" y="60" text-anchor="middle">0x00</text><text class="idx" x="301.0" y="26" text-anchor="middle">[3]</text><text class="addr" x="301.0" y="92" text-anchor="middle">0x7ffc1003</text><rect class="cell" x="334" y="34" width="66" height="40"/><text class="cellv" x="367.0" y="60" text-anchor="middle">0x41</text><text class="idx" x="367.0" y="26" text-anchor="middle">[4]</text><text class="addr" x="367.0" y="92" text-anchor="middle">0x7ffc1004</text><rect class="cell" x="400" y="34" width="66" height="40"/><text class="cellv" x="433.0" y="60" text-anchor="middle">0x42</text><text class="idx" x="433.0" y="26" text-anchor="middle">[5]</text><text class="addr" x="433.0" y="92" text-anchor="middle">0x7ffc1005</text><rect class="cell" x="466" y="34" width="66" height="40"/><text class="cellv" x="499.0" y="60" text-anchor="middle">0x43</text><text class="idx" x="499.0" y="26" text-anchor="middle">[6]</text><text class="addr" x="499.0" y="92" text-anchor="middle">0x7ffc1006</text><rect class="cell" x="532" y="34" width="66" height="40"/><text class="cellv" x="565.0" y="60" text-anchor="middle">0x00</text><text class="idx" x="565.0" y="26" text-anchor="middle">[7]</text><text class="addr" x="565.0" y="92" text-anchor="middle">0x7ffc1007</text></svg></div><figcaption>Eight bytes of memory. The highlighted four hold an <code>int</code> with value 42 (least significant byte first on x86-64); the next four hold the characters "ABC" followed by a 0 byte</figcaption></figure>
+<p>The integer types, from smallest to largest. The sizes shown are for 64-bit Linux and macOS; the C standard only guarantees <em>minimum</em> sizes.</p>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>Typical size</th>
+<th>Signed range</th>
+<th>Unsigned range</th>
+<th><code>printf</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>char</code></td>
+<td>1 byte</td>
+<td>−128 … 127</td>
+<td>0 … 255</td>
+<td><code>%c</code> / <code>%hhd</code></td>
+</tr>
+<tr>
+<td><code>short</code></td>
+<td>2 bytes</td>
+<td>−32 768 … 32 767</td>
+<td>0 … 65 535</td>
+<td><code>%hd</code> / <code>%hu</code></td>
+</tr>
+<tr>
+<td><code>int</code></td>
+<td>4 bytes</td>
+<td>−2 147 483 648 … 2 147 483 647</td>
+<td>0 … 4 294 967 295</td>
+<td><code>%d</code> / <code>%u</code></td>
+</tr>
+<tr>
+<td><code>long</code></td>
+<td>8 bytes*</td>
+<td>±9.22 × 10¹⁸</td>
+<td>0 … 1.8 × 10¹⁹</td>
+<td><code>%ld</code> / <code>%lu</code></td>
+</tr>
+<tr>
+<td><code>long long</code></td>
+<td>8 bytes</td>
+<td>±9.22 × 10¹⁸</td>
+<td>0 … 1.8 × 10¹⁹</td>
+<td><code>%lld</code> / <code>%llu</code></td>
+</tr>
+</tbody>
+</table>
+<p>* <code>long</code> is 4 bytes on 64-bit <strong>Windows</strong>. When the exact size matters (file formats, network protocols, hardware registers), use the <strong>fixed-width types</strong> from <code>&lt;stdint.h&gt;</code>: <code>int8_t</code>, <code>uint8_t</code>, <code>int16_t</code>, <code>uint32_t</code>, <code>int64_t</code>, …, and <code>size_t</code> for sizes and counts (unsigned, as wide as a pointer).</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"char %zu, short %zu, int %zu, long %zu, long long %zu bytes</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">           </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">char</span><span class="p">),</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">short</span><span class="p">),</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">int</span><span class="p">),</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">long</span><span class="p">),</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"int range:   [%d, %d]</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MIN</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MAX</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"unsigned:    [0, %u]</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">UINT_MAX</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"long range:  [%ld, %ld]</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">LONG_MIN</span><span class="p">,</span><span class="w"> </span><span class="n">LONG_MAX</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"int8_t:      [%d, %d]</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">INT8_MIN</span><span class="p">,</span><span class="w"> </span><span class="n">INT8_MAX</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"uint64_t max: %llu</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">UINT64_MAX</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"size_t is %zu bytes</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">size_t</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;limits.h&gt;
+#include &lt;stdint.h&gt;
+
+int main(void) {
+    printf(&quot;char %zu, short %zu, int %zu, long %zu, long long %zu bytes\n&quot;,
+           sizeof(char), sizeof(short), sizeof(int), sizeof(long), sizeof(long long));
+    printf(&quot;int range:   [%d, %d]\n&quot;, INT_MIN, INT_MAX);
+    printf(&quot;unsigned:    [0, %u]\n&quot;, UINT_MAX);
+    printf(&quot;long range:  [%ld, %ld]\n&quot;, LONG_MIN, LONG_MAX);
+    printf(&quot;int8_t:      [%d, %d]\n&quot;, INT8_MIN, INT8_MAX);
+    printf(&quot;uint64_t max: %llu\n&quot;, (unsigned long long)UINT64_MAX);
+    printf(&quot;size_t is %zu bytes\n&quot;, sizeof(size_t));
+    return 0;
+}</textarea></div>
+<aside class="callout tip"><div class="callout-title">Literal suffixes</div><p><code>42</code> is an <code>int</code>. <code>42u</code> is <code>unsigned</code>, <code>42L</code> is <code>long</code>, <code>42LL</code> is <code>long long</code>, <code>42.0</code> is a <code>double</code> and <code>42.0f</code> is a <code>float</code>. <code>0x2A</code> is hexadecimal, <code>052</code> is <strong>octal</strong> (a leading zero!) and <code>0b101010</code> is binary (a C23 feature, also a long-standing GCC extension).</p></aside>
+<div class="quiz" data-qid="02-types-and-data-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>On 64-bit Linux, which type is guaranteed by <code>&lt;stdint.h&gt;</code> to be exactly 32 bits on <em>every</em> platform where it exists?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q1"><span class="opt-text"><code>int</code></span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q1"><span class="opt-text"><code>long</code></span></label><label class="opt" data-correct="1"><input type="radio" name="02-types-and-data-q1"><span class="opt-text"><code>int32_t</code></span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q1"><span class="opt-text"><code>short</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>int</code> is 32 bits on mainstream platforms, but the standard only guarantees at least 16. <code>long</code> is 64 bits on Linux and 32 on Windows. Fixed-width types are exact.</p></div></div>
+<div class="quiz" data-qid="02-types-and-data-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q2"><span class="opt-text"><code>sizeof(char)</code> is 1 by definition</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q2"><span class="opt-text">An <code>unsigned int</code> of 4 bytes can hold values from 0 to 4 294 967 295</span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-types-and-data-q2"><span class="opt-text"><code>long</code> is 8 bytes on every operating system</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q2"><span class="opt-text"><code>010</code> is the octal literal for eight</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A leading zero makes an integer literal octal, a classic source of bugs: <code>int code = 0755;</code> is 493.</p></div></div>
+<div class="exercise" data-eid="02-types-and-data-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Does it fit in 16 bits?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int fits_int16(long x)</code> that returns 1 if <code>x</code> can be stored in an <code>int16_t</code> without changing its value, and 0 otherwise. Use the constants <code>INT16_MIN</code> and <code>INT16_MAX</code> from <code>&lt;stdint.h&gt;</code>.</p></div><textarea class="ex-starter" hidden>#include &lt;stdint.h&gt;
+
+int fits_int16(long x) {
+    return 1;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(fits_int16(0), 1);
+    CHECK_INT(fits_int16(32767), 1);
+    CHECK_INT(fits_int16(32768), 0);
+    CHECK_INT(fits_int16(-32768), 1);
+    CHECK_INT(fits_int16(-32769), 0);
+    CHECK_INT(fits_int16(1000000), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(fits_int16(0), 1);</code></li><li><code>CHECK_INT(fits_int16(32767), 1);</code></li><li><code>CHECK_INT(fits_int16(32768), 0);</code></li><li><code>CHECK_INT(fits_int16(-32768), 1);</code></li><li><code>CHECK_INT(fits_int16(-32769), 0);</code></li><li><code>CHECK_INT(fits_int16(1000000), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fits_int16</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fits_int16</span><span class="p">(</span><span class="mi">32767</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fits_int16</span><span class="p">(</span><span class="mi">32768</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fits_int16</span><span class="p">(</span><span class="mi">-32768</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fits_int16</span><span class="p">(</span><span class="mi">-32769</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">fits_int16</span><span class="p">(</span><span class="mi">1000000</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(fits_int16(0), 1);
+    CHECK_INT(fits_int16(32767), 1);
+    CHECK_INT(fits_int16(32768), 0);
+    CHECK_INT(fits_int16(-32768), 1);
+    CHECK_INT(fits_int16(-32769), 0);
+    CHECK_INT(fits_int16(1000000), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">fits_int16</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">INT16_MIN</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">INT16_MAX</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdint.h&gt;
+
+int fits_int16(long x) {
+    return x &gt;= INT16_MIN &amp;&amp; x &lt;= INT16_MAX;
+}</textarea></div><ul>
+<li><strong>L1</strong> <code>&lt;stdint.h&gt;</code> defines the fixed-width types and their limit macros: <code>INT16_MIN</code> is −32768 and <code>INT16_MAX</code> is 32767.</li>
+<li><strong>L4</strong> A comparison in C evaluates to the <code>int</code> <strong>1</strong> (true) or <strong>0</strong> (false), and <code>&amp;&amp;</code> combines two conditions. So the expression itself is the answer, and no <code>if</code> is needed. The constants are converted to <code>long</code> for the comparison, so no value is lost.</li>
+</ul></div></details></div>
+<h2 id="2-2-binary-hexadecimal-and-twos-complement"><a class="anchor" href="#2-2-binary-hexadecimal-and-twos-complement">#</a>2.2 Binary, hexadecimal and two's complement</h2>
+<p>An unsigned integer is a plain binary number: bit <em>i</em> has weight 2ⁱ. With 8 bits, <code>10110110</code> = 128 + 32 + 16 + 4 + 2 = 182.</p>
+<p><strong>Hexadecimal</strong> groups 4 bits into one digit 0–F, so a byte is exactly two hex digits: <code>1011 0110</code> = <code>0xB6</code>. Programmers use hex because converting it to bits is easy to do in your head.</p>
+<p><strong>Signed</strong> integers use <strong>two's complement</strong>. The top bit has a <em>negative</em> weight (−2⁷ for 8 bits), so <code>10110110</code> read as <code>int8_t</code> is −128 + 32 + 16 + 4 + 2 = <strong>−74</strong>. Its properties:</p>
+<ul>
+<li>There is exactly one zero, and the range is −2ⁿ⁻¹ … 2ⁿ⁻¹ − 1 (one more negative value than positive).</li>
+<li><strong>Negation = invert all bits, then add 1</strong>: 5 = <code>00000101</code> → <code>11111010</code> + 1 = <code>11111011</code> = −5.</li>
+<li>Addition and subtraction use the <em>same hardware</em> for signed and unsigned values. Only the interpretation differs.</li>
+<li>−1 is all ones: <code>11111111</code> (0xFF) = 255 when read as unsigned.</li>
+</ul>
+<p>Try it: click the bits, type negative numbers and press <em>negate</em>:</p>
+<div class="widget" data-widget="intbits" data-args="bits=8 value=182"><div class="widget-loading muted">Loading interactive widget…</div></div>
+<figure class="diagram custom"><div class="svgbox"><svg class="dg" viewBox="0 0 560 330" width="560" role="img">
+<circle cx="165" cy="165" r="118" class="ln2"/>
+<g class="mono">
+<text x="165" y="40" text-anchor="middle" class="b">0000</text><text x="165" y="64" text-anchor="middle" class="sm t-acc">0 | 0</text>
+<text x="252" y="76" text-anchor="middle" class="b">0001</text><text x="244" y="96" text-anchor="middle" class="sm t-acc">1 | 1</text>
+<text x="290" y="168" text-anchor="middle" class="b">0100</text><text x="262" y="186" text-anchor="middle" class="sm t-acc">4 | 4</text>
+<text x="252" y="262" text-anchor="middle" class="b">0110</text><text x="236" y="240" text-anchor="middle" class="sm t-acc">6 | 6</text>
+<text x="205" y="300" text-anchor="middle" class="b">0111</text><text x="198" y="278" text-anchor="middle" class="sm t-acc">7 | 7</text>
+<text x="125" y="300" text-anchor="middle" class="b">1000</text><text x="132" y="278" text-anchor="middle" class="sm t-bad">8 | −8</text>
+<text x="78" y="262" text-anchor="middle" class="b">1010</text><text x="96" y="240" text-anchor="middle" class="sm t-bad">10 | −6</text>
+<text x="40" y="168" text-anchor="middle" class="b">1100</text><text x="72" y="186" text-anchor="middle" class="sm t-bad">12 | −4</text>
+<text x="78" y="76" text-anchor="middle" class="b">1111</text><text x="88" y="96" text-anchor="middle" class="sm t-bad">15 | −1</text>
+</g>
+<line x1="165" y1="282" x2="165" y2="310" class="lnR"/><text x="165" y="324" text-anchor="middle" class="sm t-bad">signed overflow boundary (+7 → −8)</text>
+<line x1="165" y1="20" x2="165" y2="48" class="lnA"/><text x="165" y="14" text-anchor="middle" class="sm t-acc">unsigned wrap (15 → 0)</text>
+<text x="330" y="70" class="b">How to read it</text>
+<text x="330" y="96" class="sm">bit pattern, then  unsigned | signed</text>
+<text x="330" y="122" class="sm">same bits, two interpretations</text>
+<text x="330" y="148" class="sm">−x = ~x + 1  (invert, add one)</text>
+<text x="330" y="174" class="sm">1111 + 0001 = 0000 (carry discarded)</text>
+<text x="330" y="200" class="sm">unsigned: 15 + 1 = 0  (defined: mod 16)</text>
+<text x="330" y="226" class="sm t-bad">signed: 7 + 1 → undefined behaviour in C</text>
+</svg></div><figcaption>The 4-bit two's-complement wheel: adding 1 moves clockwise. Unsigned values wrap from 15 to 0; signed values jump from +7 to −8</figcaption></figure>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">uint8_t</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mh">0xB6</span><span class="p">;</span><span class="w">                 </span><span class="cm">/* 1011 0110 */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int8_t</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int8_t</span><span class="p">)</span><span class="n">u</span><span class="p">;</span><span class="w">             </span><span class="cm">/* same bits, signed interpretation */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"bits 0xB6: unsigned %u, signed %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"-x = %d, ~x + 1 = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="o">~</span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"-1 as unsigned 32-bit: %u = 0x%X</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="p">)</span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="p">)</span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"255 = 0x%X = %o (octal)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="mi">255</span><span class="p">,</span><span class="w"> </span><span class="mi">255</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+
+int main(void) {
+    uint8_t u = 0xB6;                 /* 1011 0110 */
+    int8_t s = (int8_t)u;             /* same bits, signed interpretation */
+    printf(&quot;bits 0xB6: unsigned %u, signed %d\n&quot;, u, s);
+    int x = 5;
+    printf(&quot;-x = %d, ~x + 1 = %d\n&quot;, -x, ~x + 1);
+    printf(&quot;-1 as unsigned 32-bit: %u = 0x%X\n&quot;, (unsigned)-1, (unsigned)-1);
+    printf(&quot;255 = 0x%X = %o (octal)\n&quot;, 255, 255);
+    return 0;
+}</textarea></div>
+<div class="quiz" data-qid="02-types-and-data-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What is the value of the 8-bit two's-complement pattern <code>11111110</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q3"><span class="opt-text">254</span></label><label class="opt" data-correct="1"><input type="radio" name="02-types-and-data-q3"><span class="opt-text">−2</span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q3"><span class="opt-text">−126</span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q3"><span class="opt-text">−1</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>−128 + 64 + 32 + 16 + 8 + 4 + 2 = −2. Check: invert the bits (<code>00000001</code>), add 1 (<code>00000010</code> = 2), so the value is −2.</p></div></div>
+<div class="quiz" data-qid="02-types-and-data-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about two's complement are correct?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q4"><span class="opt-text">An n-bit signed integer ranges from −2ⁿ⁻¹ to 2ⁿ⁻¹ − 1</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q4"><span class="opt-text">−x can be computed as <code>~x + 1</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-types-and-data-q4"><span class="opt-text">It has two representations of zero, +0 and −0</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q4"><span class="opt-text">Adding two numbers uses the same bit operation whether they are signed or unsigned</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Two's complement replaced sign-magnitude and ones' complement because of these properties. C23 finally <em>requires</em> it.</p></div></div>
+<div class="exercise" data-eid="02-types-and-data-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Binary string</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void to_binary8(unsigned char v, char out[9])</code> that writes the 8 bits of <code>v</code>, most significant first, as the characters <code>'0'</code>/<code>'1'</code> into <code>out</code>, followed by the terminating <code>'\0'</code>. For example, 182 → <code>"10110110"</code>.</p></div><textarea class="ex-starter" hidden>void to_binary8(unsigned char v, char out[9]) {
+    out[0] = &#x27;\0&#x27;;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    char b[9];
+    to_binary8(182, b);  CHECK_STR(b, &quot;10110110&quot;);
+    to_binary8(0, b);    CHECK_STR(b, &quot;00000000&quot;);
+    to_binary8(255, b);  CHECK_STR(b, &quot;11111111&quot;);
+    to_binary8(1, b);    CHECK_STR(b, &quot;00000001&quot;);
+    to_binary8(128, b);  CHECK_STR(b, &quot;10000000&quot;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">9</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">to_binary8</span><span class="p">(</span><span class="mi">182</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"10110110"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">to_binary8</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"00000000"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">to_binary8</span><span class="p">(</span><span class="mi">255</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"11111111"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">to_binary8</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"00000001"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">to_binary8</span><span class="p">(</span><span class="mi">128</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="s">"10000000"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    char b[9];
+    to_binary8(182, b);  CHECK_STR(b, &quot;10110110&quot;);
+    to_binary8(0, b);    CHECK_STR(b, &quot;00000000&quot;);
+    to_binary8(255, b);  CHECK_STR(b, &quot;11111111&quot;);
+    to_binary8(1, b);    CHECK_STR(b, &quot;00000001&quot;);
+    to_binary8(128, b);  CHECK_STR(b, &quot;10000000&quot;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">to_binary8</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">9</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">bit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="p">(</span><span class="mi">7</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">i</span><span class="p">))</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="p">)(</span><span class="sc">'0'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">bit</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">out</span><span class="p">[</span><span class="mi">8</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void to_binary8(unsigned char v, char out[9]) {
+    for (int i = 0; i &lt; 8; i++) {
+        int bit = (v &gt;&gt; (7 - i)) &amp; 1;
+        out[i] = (char)(&#x27;0&#x27; + bit);
+    }
+    out[8] = &#x27;\0&#x27;;
+}</textarea></div><ul>
+<li><strong>L2</strong> Fill the 8 character positions. Position 0 holds the <strong>most significant</strong> bit (bit 7).</li>
+<li><strong>L3</strong> <code>v &gt;&gt; (7 - i)</code> shifts bit number <code>7 - i</code> down to position 0, and <code>&amp; 1</code> masks off every other bit, so <code>bit</code> is 0 or 1. (Module 03 covers shifts and masks in depth.)</li>
+<li><strong>L4</strong> Characters are small integers: <code>'0'</code> is 48 and <code>'1'</code> is 49, so <code>'0' + bit</code> is the right digit character. The cast to <code>char</code> makes the narrowing explicit.</li>
+<li><strong>L6</strong> Terminate the string. Every C string ends with a <code>'\0'</code> byte, which is why the buffer needs 9 bytes for 8 digits.</li>
+</ul></div></details></div>
+<h2 id="2-3-overflow-wraparound-and-undefined-behaviour"><a class="anchor" href="#2-3-overflow-wraparound-and-undefined-behaviour">#</a>2.3 Overflow: wraparound and undefined behaviour</h2>
+<p>What happens when a result does not fit in its type?</p>
+<ul>
+<li><strong>Unsigned</strong> arithmetic is defined to <strong>wrap around</strong> modulo 2ⁿ: <code>UINT_MAX + 1u == 0</code> and <code>0u - 1u == UINT_MAX</code>. That is well defined and used deliberately in hashes and checksums.</li>
+<li><strong>Signed</strong> overflow is <strong>undefined behaviour (UB)</strong>: <code>INT_MAX + 1</code> is not "−2147483648". It is a broken program. The optimiser <em>assumes</em> signed overflow never happens and may remove your checks or produce any result.</li>
+</ul>
+<div class="code runnable" data-lang="c" data-mode="error"><div class="code-head"><span class="code-label">C · buggy on purpose (sanitizers on)</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">UINT_MAX</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">                        </span><span class="cm">/* fine: wraps to 0 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"UINT_MAX + 1 = %u</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">big</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">INT_MAX</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">boom</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">big</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">               </span><span class="cm">/* signed overflow: undefined behaviour */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"INT_MAX + 1 = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">boom</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;limits.h&gt;
+
+int main(void) {
+    unsigned int u = UINT_MAX;
+    u = u + 1;                        /* fine: wraps to 0 */
+    printf(&quot;UINT_MAX + 1 = %u\n&quot;, u);
+    int big = INT_MAX;
+    int boom = big + 1;               /* signed overflow: undefined behaviour */
+    printf(&quot;INT_MAX + 1 = %d\n&quot;, boom);
+    return 0;
+}</textarea></div>
+<p>Run it with sanitizers on: UBSan stops the program at line 9 with <code>signed integer overflow: 2147483647 + 1 cannot be represented in type 'int'</code>.</p>
+<aside class="callout warn"><div class="callout-title">Why UB is worse than a wrong answer</div><p>Because the compiler assumes signed overflow cannot happen, it may turn <code>if (x + 1 &lt; x)</code> ("did it overflow?") into <code>if (0)</code> and delete your check. <strong>Test for overflow before doing the operation</strong>, using the limits: <code>if (b &gt; 0 &amp;&amp; a &gt; INT_MAX - b) /* would overflow */</code>.</p></aside>
+<div class="quiz" data-qid="02-types-and-data-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>unsigned char c = 250; c = c + 10;</code> What is <code>c</code> afterwards?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q5"><span class="opt-text">260</span></label><label class="opt" data-correct="1"><input type="radio" name="02-types-and-data-q5"><span class="opt-text">4</span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q5"><span class="opt-text">255 (it saturates)</span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q5"><span class="opt-text">It is undefined behaviour</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The sum is computed in <code>int</code> (260), then converted to <code>unsigned char</code>, which keeps the value modulo 256: 260 − 256 = 4. Conversion to an unsigned type is always well defined.</p></div></div>
+<div class="quiz" data-qid="02-types-and-data-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these are undefined behaviour for <code>int</code> values on a 32-bit <code>int</code> platform?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q6"><span class="opt-text"><code>INT_MAX + 1</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-types-and-data-q6"><span class="opt-text"><code>UINT_MAX + 1u</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q6"><span class="opt-text"><code>INT_MIN - 1</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q6"><span class="opt-text"><code>-INT_MIN</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-types-and-data-q6"><span class="opt-text"><code>(unsigned)INT_MAX + 1u</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>-INT_MIN</code> overflows because +2147483648 does not fit. The unsigned expressions wrap legally.</p></div></div>
+<div class="exercise" data-eid="02-types-and-data-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Overflow-safe addition</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int safe_add(int a, int b, int *result)</code>. If <code>a + b</code> fits in an <code>int</code>, store the sum in <code>*result</code> and return 1. If it would overflow, leave <code>*result</code> unchanged and return 0. <strong>You must not perform an overflowing addition</strong> (the tests run with UBSan, which will catch you).</p></div><textarea class="ex-starter" hidden>int safe_add(int a, int b, int *result) {
+    *result = a + b;
+    return 1;
+}</textarea><textarea class="ex-tests" hidden>#include &lt;limits.h&gt;
+int main(void) {
+    int r = -7;
+    CHECK_INT(safe_add(2, 3, &amp;r), 1);              CHECK_INT(r, 5);
+    CHECK_INT(safe_add(INT_MAX, 0, &amp;r), 1);        CHECK_INT(r, INT_MAX);
+    r = -7;
+    CHECK_INT(safe_add(INT_MAX, 1, &amp;r), 0);        CHECK_INT(r, -7);
+    CHECK_INT(safe_add(INT_MIN, -1, &amp;r), 0);       CHECK_INT(r, -7);
+    CHECK_INT(safe_add(INT_MIN, INT_MAX, &amp;r), 1);  CHECK_INT(r, -1);
+    CHECK_INT(safe_add(-5, INT_MIN + 10, &amp;r), 1);  CHECK_INT(r, INT_MIN + 5);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(safe_add(2, 3, &amp;r), 1);              CHECK_INT(r, 5);</code></li><li><code>CHECK_INT(safe_add(INT_MAX, 0, &amp;r), 1);        CHECK_INT(r, INT_MAX);</code></li><li><code>CHECK_INT(safe_add(INT_MAX, 1, &amp;r), 0);        CHECK_INT(r, -7);</code></li><li><code>CHECK_INT(safe_add(INT_MIN, -1, &amp;r), 0);       CHECK_INT(r, -7);</code></li><li><code>CHECK_INT(safe_add(INT_MIN, INT_MAX, &amp;r), 1);  CHECK_INT(r, -1);</code></li><li><code>CHECK_INT(safe_add(-5, INT_MIN + 10, &amp;r), 1);  CHECK_INT(r, INT_MIN + 5);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">safe_add</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">              </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">safe_add</span><span class="p">(</span><span class="n">INT_MAX</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MAX</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">safe_add</span><span class="p">(</span><span class="n">INT_MAX</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">-7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">safe_add</span><span class="p">(</span><span class="n">INT_MIN</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">       </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">-7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">safe_add</span><span class="p">(</span><span class="n">INT_MIN</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MAX</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">safe_add</span><span class="p">(</span><span class="mi">-5</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MIN</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">INT_MIN</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">5</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;limits.h&gt;
+int main(void) {
+    int r = -7;
+    CHECK_INT(safe_add(2, 3, &amp;r), 1);              CHECK_INT(r, 5);
+    CHECK_INT(safe_add(INT_MAX, 0, &amp;r), 1);        CHECK_INT(r, INT_MAX);
+    r = -7;
+    CHECK_INT(safe_add(INT_MAX, 1, &amp;r), 0);        CHECK_INT(r, -7);
+    CHECK_INT(safe_add(INT_MIN, -1, &amp;r), 0);       CHECK_INT(r, -7);
+    CHECK_INT(safe_add(INT_MIN, INT_MAX, &amp;r), 1);  CHECK_INT(r, -1);
+    CHECK_INT(safe_add(-5, INT_MIN + 10, &amp;r), 1);  CHECK_INT(r, INT_MIN + 5);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;limits.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">safe_add</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">result</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">INT_MAX</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">INT_MIN</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;limits.h&gt;
+
+int safe_add(int a, int b, int *result) {
+    if (b &gt; 0 &amp;&amp; a &gt; INT_MAX - b)
+        return 0;
+    if (b &lt; 0 &amp;&amp; a &lt; INT_MIN - b)
+        return 0;
+    *result = a + b;
+    return 1;
+}</textarea></div><ul>
+<li><strong>L1</strong> <code>&lt;limits.h&gt;</code> provides <code>INT_MAX</code> and <code>INT_MIN</code>.</li>
+<li><strong>L3</strong> <code>int *result</code> is a <strong>pointer</strong> parameter: the caller passes the address of its variable (<code>&amp;r</code>), so the function can store a result there (Module 07). The return value reports success.</li>
+<li><strong>L4–L5</strong> With a positive <code>b</code>, the sum overflows exactly when <code>a &gt; INT_MAX - b</code>. The subtraction <code>INT_MAX - b</code> cannot overflow because <code>b &gt; 0</code>.</li>
+<li><strong>L6–L7</strong> With a negative <code>b</code>, the sum underflows when <code>a &lt; INT_MIN - b</code>. Again <code>INT_MIN - b</code> is safe because <code>b &lt; 0</code>.</li>
+<li><strong>L8–L9</strong> Only now is the addition known to be safe. <code>*result = ...</code> writes through the pointer into the caller's variable.</li>
+</ul></div></details></div>
+<h2 id="2-4-floating-point-ieee-754"><a class="anchor" href="#2-4-floating-point-ieee-754">#</a>2.4 Floating point: IEEE-754</h2>
+<p><code>float</code> (32 bits) and <code>double</code> (64 bits) store numbers in binary <strong>scientific notation</strong>: value = (−1)^sign × 1.fraction × 2^(exponent − bias).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>sign</th>
+<th>exponent</th>
+<th>fraction</th>
+<th>precision</th>
+<th>range</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>float</code></td>
+<td>1 bit</td>
+<td>8 bits (bias 127)</td>
+<td>23 bits</td>
+<td>~7 decimal digits</td>
+<td>±3.4 × 10³⁸</td>
+</tr>
+<tr>
+<td><code>double</code></td>
+<td>1 bit</td>
+<td>11 bits (bias 1023)</td>
+<td>52 bits</td>
+<td>~15–16 digits</td>
+<td>±1.8 × 10³⁰⁸</td>
+</tr>
+</tbody>
+</table>
+<p>Only numbers whose denominator is a power of 2 are exact. <strong>0.1 cannot be represented exactly</strong>: in binary it is 0.000110011001100…, repeating forever, so the stored value is the nearest representable number. Type <code>0.1</code> into the widget and look at the "exact" value:</p>
+<div class="widget" data-widget="floatbits" data-args="value=0.1"><div class="widget-loading muted">Loading interactive widget…</div></div>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;float.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"0.1 + 0.2 = %.17g</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"0.1 + 0.2 == 0.3 ? %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mf">0.3</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"|diff| &lt; 1e-12 ? %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">fabs</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">0.3</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mf">1e-12</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">big</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">16777217.0f</span><span class="p">;</span><span class="w">          </span><span class="cm">/* 2^24 + 1 does not fit in 24 bits of precision */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"16777217 as float = %.1f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">big</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"float epsilon = %g, double epsilon = %g</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">FLT_EPSILON</span><span class="p">,</span><span class="w"> </span><span class="n">DBL_EPSILON</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"1.0/0.0 = %f, sqrt(-1) = %f, 0.0/0.0 == itself? %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="mf">-1.0</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="mf">0.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="p">(</span><span class="mf">0.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">0.0</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;math.h&gt;
+#include &lt;float.h&gt;
+
+int main(void) {
+    double a = 0.1 + 0.2;
+    printf(&quot;0.1 + 0.2 = %.17g\n&quot;, a);
+    printf(&quot;0.1 + 0.2 == 0.3 ? %s\n&quot;, a == 0.3 ? &quot;yes&quot; : &quot;no&quot;);
+    printf(&quot;|diff| &lt; 1e-12 ? %s\n&quot;, fabs(a - 0.3) &lt; 1e-12 ? &quot;yes&quot; : &quot;no&quot;);
+    float big = 16777217.0f;          /* 2^24 + 1 does not fit in 24 bits of precision */
+    printf(&quot;16777217 as float = %.1f\n&quot;, big);
+    printf(&quot;float epsilon = %g, double epsilon = %g\n&quot;, FLT_EPSILON, DBL_EPSILON);
+    printf(&quot;1.0/0.0 = %f, sqrt(-1) = %f, 0.0/0.0 == itself? %d\n&quot;, 1.0 / 0.0, sqrt(-1.0), (0.0 / 0.0) == (0.0 / 0.0));
+    return 0;
+}</textarea></div>
+<p>Rules for floating point:</p>
+<ol>
+<li><strong>Never compare with <code>==</code></strong> after any arithmetic. Compare with a tolerance, preferably a <em>relative</em> one.</li>
+<li>Use <strong><code>double</code></strong> by default. <code>float</code> only saves memory in large arrays (graphics, ML).</li>
+<li>Don't use floating point for <strong>money</strong>: use integer cents.</li>
+<li>Special values: <code>inf</code>, <code>-inf</code> and <code>NaN</code> ("not a number"). <strong>NaN compares unequal to everything, including itself</strong>, so <code>x != x</code> is true exactly when <code>x</code> is NaN. Use <code>isnan(x)</code> and <code>isinf(x)</code> from <code>&lt;math.h&gt;</code>.</li>
+<li>Adding numbers of very different sizes loses the small one: in <code>float</code>, <code>1e8f + 1.0f == 1e8f</code>.</li>
+</ol>
+<div class="quiz" data-qid="02-types-and-data-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does <code>0.1 + 0.2 == 0.3</code> evaluate to false in C?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q7"><span class="opt-text">Because of a bug in the CPU</span></label><label class="opt" data-correct="1"><input type="radio" name="02-types-and-data-q7"><span class="opt-text">Because 0.1, 0.2 and 0.3 have no exact binary representation; the rounded values of 0.1 + 0.2 and of 0.3 differ in the last bit</span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q7"><span class="opt-text">Because <code>==</code> cannot compare doubles</span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q7"><span class="opt-text">Because C uses decimal floating point</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The sum is 0.30000000000000004 and the literal 0.3 is 0.29999999999999999. They differ by one <em>unit in the last place</em>.</p></div></div>
+<div class="quiz" data-qid="02-types-and-data-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about IEEE-754 doubles are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q8"><span class="opt-text">Every integer up to 2⁵³ in magnitude is represented exactly</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q8"><span class="opt-text"><code>NaN == NaN</code> is false</span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-types-and-data-q8"><span class="opt-text"><code>float</code> has about 15 significant decimal digits</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q8"><span class="opt-text">Dividing a positive number by 0.0 gives <code>+inf</code>, not a crash</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>float</code> has about 7 significant digits. Integer division by zero (<code>1 / 0</code>) <em>is</em> undefined behaviour; floating-point division by zero is defined by IEEE-754.</p></div></div>
+<div class="exercise" data-eid="02-types-and-data-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Approximately equal</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int nearly_equal(double a, double b, double rel_tol)</code> that returns 1 if <code>|a − b| ≤ rel_tol × max(|a|, |b|)</code>, or if <code>|a − b|</code> is at most <code>1e-12</code> (an absolute floor, so that values near zero compare sensibly), and 0 otherwise. NaN is never equal to anything.</p></div><textarea class="ex-starter" hidden>int nearly_equal(double a, double b, double rel_tol) {
+    return a == b;
+}</textarea><textarea class="ex-tests" hidden>#include &lt;math.h&gt;
+int main(void) {
+    CHECK_INT(nearly_equal(0.1 + 0.2, 0.3, 1e-9), 1);
+    CHECK_INT(nearly_equal(1e20, 1e20 + 1e5, 1e-9), 1);
+    CHECK_INT(nearly_equal(1.0, 1.001, 1e-9), 0);
+    CHECK_INT(nearly_equal(1e-15, 0.0, 1e-9), 1);
+    CHECK_INT(nearly_equal(1e-6, 0.0, 1e-9), 0);
+    CHECK_INT(nearly_equal(NAN, NAN, 1e-9), 0);
+    CHECK_INT(nearly_equal(-2.0, -2.0000000001, 1e-9), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(nearly_equal(0.1 + 0.2, 0.3, 1e-9), 1);</code></li><li><code>CHECK_INT(nearly_equal(1e20, 1e20 + 1e5, 1e-9), 1);</code></li><li><code>CHECK_INT(nearly_equal(1.0, 1.001, 1e-9), 0);</code></li><li><code>CHECK_INT(nearly_equal(1e-15, 0.0, 1e-9), 1);</code></li><li><code>CHECK_INT(nearly_equal(1e-6, 0.0, 1e-9), 0);</code></li><li><code>CHECK_INT(nearly_equal(NAN, NAN, 1e-9), 0);</code></li><li><code>CHECK_INT(nearly_equal(-2.0, -2.0000000001, 1e-9), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nearly_equal</span><span class="p">(</span><span class="mf">0.1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.2</span><span class="p">,</span><span class="w"> </span><span class="mf">0.3</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nearly_equal</span><span class="p">(</span><span class="mf">1e20</span><span class="p">,</span><span class="w"> </span><span class="mf">1e20</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1e5</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nearly_equal</span><span class="p">(</span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1.001</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nearly_equal</span><span class="p">(</span><span class="mf">1e-15</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nearly_equal</span><span class="p">(</span><span class="mf">1e-6</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nearly_equal</span><span class="p">(</span><span class="n">NAN</span><span class="p">,</span><span class="w"> </span><span class="n">NAN</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">nearly_equal</span><span class="p">(</span><span class="mf">-2.0</span><span class="p">,</span><span class="w"> </span><span class="mf">-2.0000000001</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;math.h&gt;
+int main(void) {
+    CHECK_INT(nearly_equal(0.1 + 0.2, 0.3, 1e-9), 1);
+    CHECK_INT(nearly_equal(1e20, 1e20 + 1e5, 1e-9), 1);
+    CHECK_INT(nearly_equal(1.0, 1.001, 1e-9), 0);
+    CHECK_INT(nearly_equal(1e-15, 0.0, 1e-9), 1);
+    CHECK_INT(nearly_equal(1e-6, 0.0, 1e-9), 0);
+    CHECK_INT(nearly_equal(NAN, NAN, 1e-9), 0);
+    CHECK_INT(nearly_equal(-2.0, -2.0000000001, 1e-9), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">nearly_equal</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">rel_tol</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">isnan</span><span class="p">(</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">isnan</span><span class="p">(</span><span class="n">b</span><span class="p">))</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">diff</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fabs</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">diff</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">scale</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fmax</span><span class="p">(</span><span class="n">fabs</span><span class="p">(</span><span class="n">a</span><span class="p">),</span><span class="w"> </span><span class="n">fabs</span><span class="p">(</span><span class="n">b</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">diff</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">rel_tol</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">scale</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;math.h&gt;
+
+int nearly_equal(double a, double b, double rel_tol) {
+    if (isnan(a) || isnan(b))
+        return 0;
+    double diff = fabs(a - b);
+    if (diff &lt;= 1e-12)
+        return 1;
+    double scale = fmax(fabs(a), fabs(b));
+    return diff &lt;= rel_tol * scale;
+}</textarea></div><ul>
+<li><strong>L1</strong> <code>&lt;math.h&gt;</code> declares <code>fabs</code>, <code>fmax</code> and <code>isnan</code>. (When building locally, link with <code>-lm</code>.)</li>
+<li><strong>L4–L5</strong> NaN must never compare equal. Check it explicitly first, because <code>fabs(NaN)</code> comparisons are always false and we want a clear rule.</li>
+<li><strong>L6</strong> The absolute difference.</li>
+<li><strong>L7–L8</strong> An <strong>absolute floor</strong>: values that are both essentially zero count as equal. A purely relative test would demand <code>diff &lt;= rel_tol * 1e-15</code>, which is practically never satisfied.</li>
+<li><strong>L9</strong> The scale is the larger magnitude, so the tolerance grows with the numbers: 10²⁰ and 10²⁰ + 10⁵ differ by 10⁵, which is tiny <em>relative</em> to 10²⁰.</li>
+<li><strong>L10</strong> The relative test. It returns 1 or 0 directly.</li>
+</ul></div></details></div>
+<h2 id="2-5-characters-and-ascii"><a class="anchor" href="#2-5-characters-and-ascii">#</a>2.5 Characters and ASCII</h2>
+<p>A <code>char</code> is just a small integer. The character literal <code>'A'</code> is the number 65 in <strong>ASCII</strong>, the 7-bit encoding that every modern system uses for the first 128 characters (UTF-8 is a superset, Module 08). Arithmetic on characters works because the letters and the digits are each <strong>contiguous</strong>:</p>
+<ul>
+<li><code>'0'</code>…<code>'9'</code> are 48…57, so <code>c - '0'</code> turns a digit character into its value.</li>
+<li><code>'A'</code>…<code>'Z'</code> are 65…90 and <code>'a'</code>…<code>'z'</code> are 97…122. Lower case = upper case + 32 (one bit: <code>0x20</code>).</li>
+</ul>
+<div class="widget" data-widget="ascii" data-args=""><div class="widget-loading muted">Loading interactive widget…</div></div>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;ctype.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'A'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"'%c' has code %d (0x%X)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"'%c' + 2 = '%c'</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'7'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"digit '%c' has value %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="sc">'0'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"lower of 'Q' via +32: '%c', via tolower: '%c'</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="sc">'Q'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="n">tolower</span><span class="p">(</span><span class="sc">'Q'</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"isdigit('5')=%d isalpha('5')=%d isspace('</span><span class="se">\\</span><span class="s">n')=%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="o">!!</span><span class="n">isdigit</span><span class="p">(</span><span class="sc">'5'</span><span class="p">),</span><span class="w"> </span><span class="o">!!</span><span class="n">isalpha</span><span class="p">(</span><span class="sc">'5'</span><span class="p">),</span><span class="w"> </span><span class="o">!!</span><span class="n">isspace</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">ch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'a'</span><span class="p">;</span><span class="w"> </span><span class="n">ch</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="sc">'e'</span><span class="p">;</span><span class="w"> </span><span class="n">ch</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%c=%d "</span><span class="p">,</span><span class="w"> </span><span class="n">ch</span><span class="p">,</span><span class="w"> </span><span class="n">ch</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;ctype.h&gt;
+
+int main(void) {
+    char c = &#x27;A&#x27;;
+    printf(&quot;&#x27;%c&#x27; has code %d (0x%X)\n&quot;, c, c, c);
+    printf(&quot;&#x27;%c&#x27; + 2 = &#x27;%c&#x27;\n&quot;, c, c + 2);
+    char d = &#x27;7&#x27;;
+    printf(&quot;digit &#x27;%c&#x27; has value %d\n&quot;, d, d - &#x27;0&#x27;);
+    printf(&quot;lower of &#x27;Q&#x27; via +32: &#x27;%c&#x27;, via tolower: &#x27;%c&#x27;\n&quot;, &#x27;Q&#x27; + 32, tolower(&#x27;Q&#x27;));
+    printf(&quot;isdigit(&#x27;5&#x27;)=%d isalpha(&#x27;5&#x27;)=%d isspace(&#x27;\\n&#x27;)=%d\n&quot;, !!isdigit(&#x27;5&#x27;), !!isalpha(&#x27;5&#x27;), !!isspace(&#x27;\n&#x27;));
+    for (char ch = &#x27;a&#x27;; ch &lt;= &#x27;e&#x27;; ch++)
+        printf(&quot;%c=%d &quot;, ch, ch);
+    printf(&quot;\n&quot;);
+    return 0;
+}</textarea></div>
+<aside class="callout note"><div class="callout-title">Is `char` signed?</div><p>Whether plain <code>char</code> is signed or unsigned is <strong>implementation-defined</strong> (it is signed on x86, unsigned on ARM Linux). When you store raw bytes, use <code>unsigned char</code> or <code>uint8_t</code>. The <code>&lt;ctype.h&gt;</code> functions require their argument to be representable as <code>unsigned char</code> (or <code>EOF</code>), so write <code>isalpha((unsigned char)c)</code> for arbitrary bytes.</p></aside>
+<div class="quiz" data-qid="02-types-and-data-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>'7' - '0'</code> evaluate to?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q9"><span class="opt-text">The character <code>'7'</code></span></label><label class="opt" data-correct="1"><input type="radio" name="02-types-and-data-q9"><span class="opt-text">The integer 7</span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q9"><span class="opt-text">55</span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q9"><span class="opt-text">It is a compile error</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>'7'</code> is 55 and <code>'0'</code> is 48, and 55 − 48 = 7. This works for any decimal digit because the digits are contiguous in ASCII.</p></div></div>
+<div class="quiz" data-qid="02-types-and-data-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which expressions convert the ASCII letter in <code>c</code> (assumed to be <code>'a'</code>…<code>'z'</code>) to upper case?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q10"><span class="opt-text"><code>c - 32</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q10"><span class="opt-text"><code>c - 'a' + 'A'</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q10"><span class="opt-text"><code>toupper(c)</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-types-and-data-q10"><span class="opt-text"><code>c + 32</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q10"><span class="opt-text"><code>c &amp; ~0x20</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Upper and lower case differ only in bit 5 (value 32). Prefer <code>toupper</code> in real code: it is clearer and also works for locales.</p></div></div>
+<div class="exercise" data-eid="02-types-and-data-ex5"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Caesar cipher</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>char caesar(char c, int k)</code> that shifts letters by <code>k</code> positions in the alphabet, wrapping around, and preserves case: <code>caesar('a', 3) == 'd'</code>, <code>caesar('Z', 1) == 'A'</code>, <code>caesar('b', -3) == 'y'</code>. Any non-letter is returned unchanged. <code>k</code> may be any integer, including large or negative values.</p></div><textarea class="ex-starter" hidden>char caesar(char c, int k) {
+    return c + k;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(caesar(&#x27;a&#x27;, 3), &#x27;d&#x27;);
+    CHECK_INT(caesar(&#x27;Z&#x27;, 1), &#x27;A&#x27;);
+    CHECK_INT(caesar(&#x27;b&#x27;, -3), &#x27;y&#x27;);
+    CHECK_INT(caesar(&#x27;m&#x27;, 26 * 4 + 1), &#x27;n&#x27;);
+    CHECK_INT(caesar(&#x27;A&#x27;, -27), &#x27;Z&#x27;);
+    CHECK_INT(caesar(&#x27;!&#x27;, 5), &#x27;!&#x27;);
+    CHECK_INT(caesar(&#x27;5&#x27;, 5), &#x27;5&#x27;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(caesar(&#x27;a&#x27;, 3), &#x27;d&#x27;);</code></li><li><code>CHECK_INT(caesar(&#x27;Z&#x27;, 1), &#x27;A&#x27;);</code></li><li><code>CHECK_INT(caesar(&#x27;b&#x27;, -3), &#x27;y&#x27;);</code></li><li><code>CHECK_INT(caesar(&#x27;m&#x27;, 26 * 4 + 1), &#x27;n&#x27;);</code></li><li><code>CHECK_INT(caesar(&#x27;A&#x27;, -27), &#x27;Z&#x27;);</code></li><li><code>CHECK_INT(caesar(&#x27;!&#x27;, 5), &#x27;!&#x27;);</code></li><li><code>CHECK_INT(caesar(&#x27;5&#x27;, 5), &#x27;5&#x27;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">caesar</span><span class="p">(</span><span class="sc">'a'</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="sc">'d'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">caesar</span><span class="p">(</span><span class="sc">'Z'</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="sc">'A'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">caesar</span><span class="p">(</span><span class="sc">'b'</span><span class="p">,</span><span class="w"> </span><span class="mi">-3</span><span class="p">),</span><span class="w"> </span><span class="sc">'y'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">caesar</span><span class="p">(</span><span class="sc">'m'</span><span class="p">,</span><span class="w"> </span><span class="mi">26</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="sc">'n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">caesar</span><span class="p">(</span><span class="sc">'A'</span><span class="p">,</span><span class="w"> </span><span class="mi">-27</span><span class="p">),</span><span class="w"> </span><span class="sc">'Z'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">caesar</span><span class="p">(</span><span class="sc">'!'</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="sc">'!'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">caesar</span><span class="p">(</span><span class="sc">'5'</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="sc">'5'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(caesar(&#x27;a&#x27;, 3), &#x27;d&#x27;);
+    CHECK_INT(caesar(&#x27;Z&#x27;, 1), &#x27;A&#x27;);
+    CHECK_INT(caesar(&#x27;b&#x27;, -3), &#x27;y&#x27;);
+    CHECK_INT(caesar(&#x27;m&#x27;, 26 * 4 + 1), &#x27;n&#x27;);
+    CHECK_INT(caesar(&#x27;A&#x27;, -27), &#x27;Z&#x27;);
+    CHECK_INT(caesar(&#x27;!&#x27;, 5), &#x27;!&#x27;);
+    CHECK_INT(caesar(&#x27;5&#x27;, 5), &#x27;5&#x27;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">char</span><span class="w"> </span><span class="nf">caesar</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">base</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="sc">'a'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="sc">'z'</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'a'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="sc">'A'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="sc">'Z'</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">base</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'A'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">shift</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">26</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">shift</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">shift</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">26</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="p">)(</span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">base</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">shift</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">26</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>char caesar(char c, int k) {
+    char base;
+    if (c &gt;= &#x27;a&#x27; &amp;&amp; c &lt;= &#x27;z&#x27;)
+        base = &#x27;a&#x27;;
+    else if (c &gt;= &#x27;A&#x27; &amp;&amp; c &lt;= &#x27;Z&#x27;)
+        base = &#x27;A&#x27;;
+    else
+        return c;
+    int shift = k % 26;
+    if (shift &lt; 0)
+        shift += 26;
+    return (char)(base + (c - base + shift) % 26);
+}</textarea></div><ul>
+<li><strong>L2–L8</strong> Find which alphabet <code>c</code> belongs to, and remember its first letter as <code>base</code>. Anything else is returned unchanged.</li>
+<li><strong>L9</strong> Reduce the shift to −25…25. In C, <code>%</code> with a negative left operand gives a <strong>negative</strong> remainder (−3 % 26 == −3), unlike Python.</li>
+<li><strong>L10–L11</strong> Map a negative shift to the equivalent positive one: shifting back 3 equals shifting forward 23.</li>
+<li><strong>L12</strong> <code>c - base</code> is the letter's index 0…25. Add the shift, wrap with <code>% 26</code>, and convert back to a character by adding <code>base</code>.</li>
+</ul></div></details></div>
+<h2 id="2-6-conversions-and-casts"><a class="anchor" href="#2-6-conversions-and-casts">#</a>2.6 Conversions and casts</h2>
+<p>When operands of different types meet, C converts them, often silently:</p>
+<ol>
+<li><strong>Integer promotion:</strong> <code>char</code> and <code>short</code> operands are first converted to <code>int</code>. All arithmetic happens in at least <code>int</code>.</li>
+<li><strong>Usual arithmetic conversions:</strong> if one operand is <code>double</code>, the other becomes <code>double</code>. Otherwise the "larger" integer type wins. <strong>If one operand is unsigned and the other signed of the same rank, the signed one becomes unsigned.</strong></li>
+<li><strong>Assignment</strong> converts to the target type. double → int <em>truncates toward zero</em>. A wider integer → a narrower one keeps the low bits (for unsigned targets).</li>
+</ol>
+<p>The famous trap is rule 2: <code>-1 &lt; 1u</code> is <strong>false</strong>, because −1 is converted to <code>unsigned</code> and becomes 4 294 967 295.</p>
+<div class="code runnable" data-lang="c" data-mode="warn"><div class="code-head"><span class="code-label">C · triggers a warning on purpose</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">neg</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">one</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">neg</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">one</span><span class="p">)</span><span class="w">                         </span><span class="cm">/* -Wsign-compare warns */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"-1 &lt; 1u, as expected</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"surprise: -1 &gt;= 1u because -1 became %u</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="p">)</span><span class="n">neg</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">3.99</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">d</span><span class="p">;</span><span class="w">                        </span><span class="cm">/* explicit cast: truncates toward zero */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="mf">-3.99</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"(int)3.99 = %d, (int)-3.99 = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="kt">byte</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)</span><span class="mi">300</span><span class="p">;</span><span class="w">   </span><span class="cm">/* keeps 300 mod 256 = 44 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"(unsigned char)300 = %u</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="kt">byte</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"7 / 2 = %d, 7 / 2.0 = %.1f, (double)7 / 2 = %.1f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="mi">7</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int neg = -1;
+    unsigned int one = 1;
+    if (neg &lt; one)                         /* -Wsign-compare warns */
+        printf(&quot;-1 &lt; 1u, as expected\n&quot;);
+    else
+        printf(&quot;surprise: -1 &gt;= 1u because -1 became %u\n&quot;, (unsigned)neg);
+    double d = 3.99;
+    int i = (int)d;                        /* explicit cast: truncates toward zero */
+    int j = (int)-3.99;
+    printf(&quot;(int)3.99 = %d, (int)-3.99 = %d\n&quot;, i, j);
+    unsigned char byte = (unsigned char)300;   /* keeps 300 mod 256 = 44 */
+    printf(&quot;(unsigned char)300 = %u\n&quot;, byte);
+    printf(&quot;7 / 2 = %d, 7 / 2.0 = %.1f, (double)7 / 2 = %.1f\n&quot;, 7 / 2, 7 / 2.0, (double)7 / 2);
+    return 0;
+}</textarea></div>
+<figure class="diagram custom"><div class="svgbox"><svg class="dg" viewBox="0 0 680 150" width="680" role="img">
+<defs><marker id="ah7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fM"/></marker></defs>
+<rect class="box" x="10" y="20" width="90" height="36" rx="6"/><text x="55" y="43" text-anchor="middle" class="mono">char</text>
+<rect class="box" x="10" y="70" width="90" height="36" rx="6"/><text x="55" y="93" text-anchor="middle" class="mono">short</text>
+<line class="ln2" x1="100" y1="38" x2="146" y2="60" marker-end="url(#ah7)"/><line class="ln2" x1="100" y1="88" x2="146" y2="70" marker-end="url(#ah7)"/>
+<rect class="boxa" x="150" y="46" width="80" height="36" rx="6"/><text x="190" y="69" text-anchor="middle" class="mono b">int</text>
+<line class="ln2" x1="230" y1="64" x2="256" y2="64" marker-end="url(#ah7)"/>
+<rect class="boxw" x="260" y="46" width="90" height="36" rx="6"/><text x="305" y="69" text-anchor="middle" class="mono">unsigned</text>
+<line class="ln2" x1="350" y1="64" x2="376" y2="64" marker-end="url(#ah7)"/>
+<rect class="box" x="380" y="46" width="60" height="36" rx="6"/><text x="410" y="69" text-anchor="middle" class="mono">long</text>
+<line class="ln2" x1="440" y1="64" x2="466" y2="64" marker-end="url(#ah7)"/>
+<rect class="box" x="470" y="46" width="60" height="36" rx="6"/><text x="500" y="69" text-anchor="middle" class="mono">float</text>
+<line class="ln2" x1="530" y1="64" x2="556" y2="64" marker-end="url(#ah7)"/>
+<rect class="boxg" x="560" y="46" width="80" height="36" rx="6"/><text x="600" y="69" text-anchor="middle" class="mono b">double</text>
+<text x="190" y="118" text-anchor="middle" class="sm t-mut">integer promotion</text>
+<text x="305" y="118" text-anchor="middle" class="sm t-bad">int + unsigned → unsigned!</text>
+<text x="560" y="118" text-anchor="middle" class="sm t-mut">any floating operand → floating</text>
+</svg></div><figcaption>Implicit conversions widen toward the type that can hold both operands; mixing signed and unsigned converts to unsigned</figcaption></figure>
+<div class="quiz" data-qid="02-types-and-data-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>printf("%d", 7 / 2 * 2.0)</code> print?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q11"><span class="opt-text">7</span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q11"><span class="opt-text">7.0</span></label><label class="opt" data-correct="1"><input type="radio" name="02-types-and-data-q11"><span class="opt-text">Nothing sensible: the expression is a <code>double</code>, so <code>%d</code> is the wrong specifier (undefined behaviour). With <code>%.1f</code> it would print 6.0</span></label><label class="opt" data-correct="0"><input type="radio" name="02-types-and-data-q11"><span class="opt-text">6</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>7 / 2</code> is integer division (3). Then <code>3 * 2.0</code> is a <code>double</code> (6.0). Passing a <code>double</code> to <code>%d</code> is UB, and <code>-Wall</code> warns about it.</p></div></div>
+<div class="quiz" data-qid="02-types-and-data-q12" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which comparisons evaluate to 1 (true)?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="checkbox" name="02-types-and-data-q12"><span class="opt-text"><code>-1 &lt; 1u</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q12"><span class="opt-text"><code>-1 &lt; 1</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q12"><span class="opt-text"><code>-1L &lt; 1u</code> on Linux x86-64 (where <code>long</code> is 64 bits)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-types-and-data-q12"><span class="opt-text"><code>(int)2.9 == 2</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>In <code>-1L &lt; 1u</code>, <code>long</code> can represent every <code>unsigned int</code> value, so the <code>unsigned</code> operand converts to <code>long</code>, and the comparison is the expected −1 &lt; 1. On Windows (32-bit <code>long</code>) it would be false.</p></div></div>
+<div class="exercise" data-eid="02-types-and-data-ex6"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Saturating conversion to a byte</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Image code often needs <code>uint8_t to_byte(double x)</code>: round <code>x</code> to the nearest integer (halves away from zero, like <code>lround</code>) and <strong>clamp</strong> it to 0…255. NaN maps to 0. Converting an out-of-range double straight to an integer type is undefined behaviour, so clamp <strong>before</strong> converting.</p></div><textarea class="ex-starter" hidden>#include &lt;stdint.h&gt;
+
+uint8_t to_byte(double x) {
+    return (uint8_t)x;
+}</textarea><textarea class="ex-tests" hidden>#include &lt;stdint.h&gt;
+#include &lt;math.h&gt;
+int main(void) {
+    CHECK_INT(to_byte(12.4), 12);
+    CHECK_INT(to_byte(12.5), 13);
+    CHECK_INT(to_byte(254.6), 255);
+    CHECK_INT(to_byte(1e9), 255);
+    CHECK_INT(to_byte(-3.7), 0);
+    CHECK_INT(to_byte(NAN), 0);
+    CHECK_INT(to_byte(0.49), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(to_byte(12.4), 12);</code></li><li><code>CHECK_INT(to_byte(12.5), 13);</code></li><li><code>CHECK_INT(to_byte(254.6), 255);</code></li><li><code>CHECK_INT(to_byte(1e9), 255);</code></li><li><code>CHECK_INT(to_byte(-3.7), 0);</code></li><li><code>CHECK_INT(to_byte(NAN), 0);</code></li><li><code>CHECK_INT(to_byte(0.49), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_byte</span><span class="p">(</span><span class="mf">12.4</span><span class="p">),</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_byte</span><span class="p">(</span><span class="mf">12.5</span><span class="p">),</span><span class="w"> </span><span class="mi">13</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_byte</span><span class="p">(</span><span class="mf">254.6</span><span class="p">),</span><span class="w"> </span><span class="mi">255</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_byte</span><span class="p">(</span><span class="mf">1e9</span><span class="p">),</span><span class="w"> </span><span class="mi">255</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_byte</span><span class="p">(</span><span class="mf">-3.7</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_byte</span><span class="p">(</span><span class="n">NAN</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">to_byte</span><span class="p">(</span><span class="mf">0.49</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdint.h&gt;
+#include &lt;math.h&gt;
+int main(void) {
+    CHECK_INT(to_byte(12.4), 12);
+    CHECK_INT(to_byte(12.5), 13);
+    CHECK_INT(to_byte(254.6), 255);
+    CHECK_INT(to_byte(1e9), 255);
+    CHECK_INT(to_byte(-3.7), 0);
+    CHECK_INT(to_byte(NAN), 0);
+    CHECK_INT(to_byte(0.49), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">uint8_t</span><span class="w"> </span><span class="nf">to_byte</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">isnan</span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mf">255.0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">255</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">uint8_t</span><span class="p">)</span><span class="n">lround</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdint.h&gt;
+#include &lt;math.h&gt;
+
+uint8_t to_byte(double x) {
+    if (isnan(x) || x &lt;= 0.0)
+        return 0;
+    if (x &gt;= 255.0)
+        return 255;
+    return (uint8_t)lround(x);
+}</textarea></div><ul>
+<li><strong>L2</strong> <code>&lt;math.h&gt;</code> declares <code>isnan</code> and <code>lround</code>.</li>
+<li><strong>L5–L6</strong> NaN and everything at or below zero map to 0. Comparisons involving NaN are false, so the explicit <code>isnan</code> check is required: without it, NaN would fall through to the conversion, which is undefined behaviour.</li>
+<li><strong>L7–L8</strong> Everything at or above 255 saturates to 255. Converting <code>1e9</code> to <code>uint8_t</code> directly would be undefined behaviour, so we never do it.</li>
+<li><strong>L9</strong> Now 0 &lt; x &lt; 255 is guaranteed, so <code>lround</code> returns 0…255 (12.5 → 13: halves round away from zero), and the cast to <code>uint8_t</code> is safe.</li>
+</ul></div></details></div>
+<h2 id="module-project-a-number-inspector"><a class="anchor" href="#module-project-a-number-inspector">#</a>Module project: a number inspector</h2>
+<p><strong>Goal.</strong> Write a program that, for a list of test values, prints how each is stored:</p>
+<ol>
+<li>For 32-bit integers: decimal, hexadecimal, the bit pattern grouped in bytes, and the byte order in memory.</li>
+<li>For floats: the sign, exponent and fraction fields, the formula they encode, and the classification (zero / subnormal / normal / infinity / NaN).</li>
+</ol>
+<p>Use <code>memcpy</code> to reinterpret the bytes of a <code>float</code> as a <code>uint32_t</code>. That is the well-defined way, whereas pointer casts violate C's aliasing rules (Module 18).</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">print_bits32</span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">31</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">--</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">putchar</span><span class="p">((</span><span class="n">v</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="n">i</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mi">1u</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sc">'1'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sc">'0'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">putchar</span><span class="p">(</span><span class="sc">' '</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">inspect_int</span><span class="p">(</span><span class="kt">int32_t</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">uint32_t</span><span class="p">)</span><span class="n">x</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">bytes</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="n">bytes</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">bytes</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"int32 %11d | hex 0x%08X | bits "</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">print_bits32</span><span class="p">(</span><span class="n">u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">" | memory:"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">" %02X"</span><span class="p">,</span><span class="w"> </span><span class="n">bytes</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">classify</span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">exp</span><span class="p">,</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">frac</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exp</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">frac</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"subnormal"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"zero"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exp</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">255</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">frac</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"NaN"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"infinity"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"normal"</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">inspect_float</span><span class="p">(</span><span class="kt">float</span><span class="w"> </span><span class="n">f</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">u</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="o">&amp;</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">sign</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">31</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">exp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">u</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">23</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mh">0xFFu</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">frac</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="mh">0x7FFFFFu</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">kind</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">classify</span><span class="p">(</span><span class="n">exp</span><span class="p">,</span><span class="w"> </span><span class="n">frac</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"float %-14.9g| %-9s | sign %u exp %3u frac 0x%06X"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="n">kind</span><span class="p">,</span><span class="w"> </span><span class="n">sign</span><span class="p">,</span><span class="w"> </span><span class="n">exp</span><span class="p">,</span><span class="w"> </span><span class="n">frac</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exp</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">exp</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">255</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">" = %s1.%06X(hex) x 2^%d"</span><span class="p">,</span><span class="w"> </span><span class="n">sign</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"-"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"+"</span><span class="p">,</span><span class="w"> </span><span class="n">frac</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">exp</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">127</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">exp</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">frac</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">" = %s0.%06X(hex) x 2^-126"</span><span class="p">,</span><span class="w"> </span><span class="n">sign</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"-"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"+"</span><span class="p">,</span><span class="w"> </span><span class="n">frac</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int32_t</span><span class="w"> </span><span class="n">ints</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="mi">-42</span><span class="p">,</span><span class="w"> </span><span class="n">INT32_MAX</span><span class="p">,</span><span class="w"> </span><span class="n">INT32_MIN</span><span class="p">,</span><span class="w"> </span><span class="mh">0x12345678</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">ints</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">ints</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">inspect_int</span><span class="p">(</span><span class="n">ints</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">float</span><span class="w"> </span><span class="n">floats</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mf">0.0f</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.0f</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0f</span><span class="p">,</span><span class="w"> </span><span class="mf">-2.5f</span><span class="p">,</span><span class="w"> </span><span class="mf">0.1f</span><span class="p">,</span><span class="w"> </span><span class="mf">3.14159265f</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-45f</span><span class="p">,</span><span class="w"> </span><span class="mf">16777217.0f</span><span class="p">,</span><span class="w"> </span><span class="n">INFINITY</span><span class="p">,</span><span class="w"> </span><span class="n">NAN</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">floats</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">floats</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">inspect_float</span><span class="p">(</span><span class="n">floats</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;string.h&gt;
+#include &lt;math.h&gt;
+
+static void print_bits32(uint32_t v) {
+    for (int i = 31; i &gt;= 0; i--) {
+        putchar((v &gt;&gt; i) &amp; 1u ? &#x27;1&#x27; : &#x27;0&#x27;);
+        if (i % 8 == 0 &amp;&amp; i != 0)
+            putchar(&#x27; &#x27;);
+    }
+}
+
+static void inspect_int(int32_t x) {
+    uint32_t u = (uint32_t)x;
+    unsigned char bytes[4];
+    memcpy(bytes, &amp;x, sizeof bytes);
+    printf(&quot;int32 %11d | hex 0x%08X | bits &quot;, x, u);
+    print_bits32(u);
+    printf(&quot; | memory:&quot;);
+    for (int i = 0; i &lt; 4; i++)
+        printf(&quot; %02X&quot;, bytes[i]);
+    putchar(&#x27;\n&#x27;);
+}
+
+static const char *classify(uint32_t exp, uint32_t frac) {
+    if (exp == 0)
+        return frac ? &quot;subnormal&quot; : &quot;zero&quot;;
+    if (exp == 255)
+        return frac ? &quot;NaN&quot; : &quot;infinity&quot;;
+    return &quot;normal&quot;;
+}
+
+static void inspect_float(float f) {
+    uint32_t u;
+    memcpy(&amp;u, &amp;f, sizeof u);
+    uint32_t sign = u &gt;&gt; 31;
+    uint32_t exp = (u &gt;&gt; 23) &amp; 0xFFu;
+    uint32_t frac = u &amp; 0x7FFFFFu;
+    const char *kind = classify(exp, frac);
+    printf(&quot;float %-14.9g| %-9s | sign %u exp %3u frac 0x%06X&quot;, (double)f, kind, sign, exp, frac);
+    if (exp != 0 &amp;&amp; exp != 255)
+        printf(&quot; = %s1.%06X(hex) x 2^%d&quot;, sign ? &quot;-&quot; : &quot;+&quot;, frac &lt;&lt; 1, (int)exp - 127);
+    else if (exp == 0 &amp;&amp; frac != 0)
+        printf(&quot; = %s0.%06X(hex) x 2^-126&quot;, sign ? &quot;-&quot; : &quot;+&quot;, frac &lt;&lt; 1);
+    putchar(&#x27;\n&#x27;);
+}
+
+int main(void) {
+    int32_t ints[] = {0, 1, -1, 42, -42, INT32_MAX, INT32_MIN, 0x12345678};
+    for (size_t i = 0; i &lt; sizeof ints / sizeof ints[0]; i++)
+        inspect_int(ints[i]);
+    putchar(&#x27;\n&#x27;);
+    float floats[] = {0.0f, -0.0f, 1.0f, -2.5f, 0.1f, 3.14159265f, 1e-45f, 16777217.0f, INFINITY, NAN};
+    for (size_t i = 0; i &lt; sizeof floats / sizeof floats[0]; i++)
+        inspect_float(floats[i]);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L1–L4</strong> Headers: <code>stdint.h</code> for the exact-width types, <code>string.h</code> for <code>memcpy</code>, and <code>math.h</code> for <code>INFINITY</code> and <code>NAN</code>.</li>
+<li><strong>L6–L12</strong> <code>print_bits32</code> prints bit 31 down to bit 0. <code>(v &gt;&gt; i) &amp; 1u</code> isolates bit <code>i</code>, the conditional operator picks the character, and a space after every 8th bit (except the last) groups the output into bytes.</li>
+<li><strong>L14–L24</strong> <code>inspect_int</code>: converting <code>int32_t</code> to <code>uint32_t</code> is <strong>always defined</strong> (modulo 2³²), so <code>u</code> has the same bit pattern as <code>x</code>. <code>memcpy</code> copies the 4 bytes of <code>x</code> exactly as they sit in memory. On x86-64 the least significant byte comes first (little-endian), so 0x12345678 appears as <code>78 56 34 12</code>. <code>%08X</code> prints 8 hex digits with leading zeros.</li>
+<li><strong>L26–L32</strong> <code>classify</code> applies the IEEE-754 rules: exponent 0 means zero or subnormal, exponent 255 means infinity or NaN, and anything else is a normal number.</li>
+<li><strong>L34–L40</strong> <code>inspect_float</code>: <code>memcpy</code> from a <code>float</code> into a <code>uint32_t</code> reinterprets the bits without breaking C's type rules. Shifts and masks extract the fields: the sign is bit 31, the exponent is bits 30–23 (<code>&gt;&gt; 23</code>, then mask 8 bits), and the fraction is the low 23 bits (<code>&amp; 0x7FFFFF</code>).</li>
+<li><strong>L41</strong> Print the value with 9 significant digits (enough to identify any float uniquely), its class and the raw fields. <code>(double)f</code> makes the default promotion explicit for <code>printf</code>.</li>
+<li><strong>L42–L45</strong> For normal numbers, show the formula with the hidden leading 1 and the unbiased exponent <code>exp − 127</code>. <code>frac &lt;&lt; 1</code> turns the 23 fraction bits into 24 bits, exactly 6 hex digits after the point. Subnormals have no hidden 1 and a fixed exponent of −126.</li>
+<li><strong>L50–L52</strong> Inspect a set of integers that show the interesting cases: −1 is all ones, <code>INT32_MIN</code> is <code>0x80000000</code>, and <code>0x12345678</code> reveals the byte order. <code>sizeof ints / sizeof ints[0]</code> counts the elements, and <code>size_t</code> is the right type for an index.</li>
+<li><strong>L54–L56</strong> The floats demonstrate the cases: −0.0 (sign bit set, otherwise zero), 0.1 (not exact: the fraction is a repeating hex pattern <code>0x4CCCCD</code>), the smallest subnormal <code>1e-45</code>, <code>16777217</code> rounding to 16777216, and the specials.</li>
+</ul></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="02-types-and-data">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="01-how-c-works.html">← 01. How C Works: From Source Code to a Running Program</a><a class="next" href="03-operators-and-expressions.html">03. Operators, Expressions and Bit Manipulation →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/memviz.js" defer></script>
+<script src="../assets/widgets.js" defer></script>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>

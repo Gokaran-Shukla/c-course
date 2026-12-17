@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control Flow: Decisions and Loops · C Mastery</title>
+<meta name="claude:search" content="An interactive C programming course from beginner to systems level, with tutorials, diagrams and step-by-step memory visualizations, single- and multiple-answer quizzes and an auto-graded exercise for every concept, and an ambitious project after every module, all with line-by-line solutions. Readers compile and run C in the browser. Similar to an online textbook or tutorial site.">
+<meta name="description" content="Learn C from the bits up: memory, pointers, data structures and systems programming">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232856b6'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>C</text></svg>">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">C</span> <span>C Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-how-c-works.html" data-mod="01-how-c-works"><span class="mnum">1</span><span class="mtitle">How C Works: From Source Code to a Running Program</span><span class="mprog" data-mod="01-how-c-works"></span></a></li><li class=""><a href="../modules/02-types-and-data.html" data-mod="02-types-and-data"><span class="mnum">2</span><span class="mtitle">Data in Memory: Integers, Floating Point and Characters</span><span class="mprog" data-mod="02-types-and-data"></span></a></li><li class=""><a href="../modules/03-operators-and-expressions.html" data-mod="03-operators-and-expressions"><span class="mnum">3</span><span class="mtitle">Operators, Expressions and Bit Manipulation</span><span class="mprog" data-mod="03-operators-and-expressions"></span></a></li><li class="active"><a href="../modules/04-control-flow.html" data-mod="04-control-flow"><span class="mnum">4</span><span class="mtitle">Control Flow: Decisions and Loops</span><span class="mprog" data-mod="04-control-flow"></span></a></li><li class=""><a href="../modules/05-functions-and-the-stack.html" data-mod="05-functions-and-the-stack"><span class="mnum">5</span><span class="mtitle">Functions and the Call Stack</span><span class="mprog" data-mod="05-functions-and-the-stack"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="04-control-flow">
+  <div class="module-hero">
+    <div class="kicker">Module 04 <span class="pill focus">★★ Essential</span><span class="pill">⏱ 7 h</span><span class="pill">12 quizzes</span><span class="pill">6 exercises</span><span class="pill">1 memory diagrams</span></div>
+    <h1>Control Flow: Decisions and Loops</h1>
+    <p class="lede">if/else chains and the dangling-else trap; switch with fall-through; while, do-while and for loops; loop invariants and off-by-one errors; break, continue and goto for cleanup; common loop patterns (accumulate, search, count, nest). Project: an ASCII-art Mandelbrot set renderer with an iteration histogram.</p>
+    <div class="mod-score" data-mod="04-control-flow"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#4-1-if-else-if-else">4.1 if, else if, else</a></li><li><a href="#4-2-switch">4.2 switch</a></li><li><a href="#4-3-while-and-do-while">4.3 while and do-while</a></li><li><a href="#4-4-for-loops">4.4 for loops</a></li><li><a href="#4-5-break-continue-and-goto">4.5 break, continue and goto</a></li><li><a href="#4-6-loop-patterns">4.6 Loop patterns</a></li><li><a href="#module-project-an-ascii-mandelbrot-renderer">Module project: an ASCII Mandelbrot renderer</a></li></ol></details>
+  <p>Programs make decisions and repeat work. C has a small, explicit set of control statements: <code>if</code>, <code>switch</code>, <code>while</code>, <code>do … while</code>, <code>for</code>, <code>break</code>, <code>continue</code>, <code>return</code> and <code>goto</code>. Every loop you will ever write, from a hash-table probe to a physics simulation step, is built from them.</p>
+<h2 id="4-1-if-else-if-else"><a class="anchor" href="#4-1-if-else-if-else">#</a>4.1 if, else if, else</h2>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">temperature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">23</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">temperature</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"freezing</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">temperature</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">15</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"cold</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">temperature</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">25</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"pleasant</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span><span class="w">          </span><span class="cm">/* the first true condition wins; the rest are skipped */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"hot</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="p">)</span><span class="w">                              </span><span class="cm">/* any non-zero value counts as true */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"x is non-zero</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int temperature = 23;
+    if (temperature &lt; 0) {
+        printf(&quot;freezing\n&quot;);
+    } else if (temperature &lt; 15) {
+        printf(&quot;cold\n&quot;);
+    } else if (temperature &lt; 25) {
+        printf(&quot;pleasant\n&quot;);          /* the first true condition wins; the rest are skipped */
+    } else {
+        printf(&quot;hot\n&quot;);
+    }
+    int x = 7;
+    if (x)                              /* any non-zero value counts as true */
+        printf(&quot;x is non-zero\n&quot;);
+    return 0;
+}</textarea></div>
+<figure class="diagram custom"><div class="svgbox"><svg class="dg" viewBox="0 0 660 200" width="660" role="img">
+<defs><marker id="ah41" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fM"/></marker></defs>
+<rect class="boxa" x="10" y="20" width="110" height="40" rx="18"/><text x="65" y="45" text-anchor="middle" class="mono sm">t &lt; 0 ?</text>
+<rect class="boxa" x="170" y="20" width="110" height="40" rx="18"/><text x="225" y="45" text-anchor="middle" class="mono sm">t &lt; 15 ?</text>
+<rect class="boxa" x="330" y="20" width="110" height="40" rx="18"/><text x="385" y="45" text-anchor="middle" class="mono sm">t &lt; 25 ?</text>
+<rect class="box" x="490" y="20" width="110" height="40" rx="8"/><text x="545" y="45" text-anchor="middle">"hot"</text>
+<line class="ln2" x1="120" y1="40" x2="166" y2="40" marker-end="url(#ah41)"/><text x="143" y="33" text-anchor="middle" class="sm t-bad">no</text>
+<line class="ln2" x1="280" y1="40" x2="326" y2="40" marker-end="url(#ah41)"/><text x="303" y="33" text-anchor="middle" class="sm t-bad">no</text>
+<line class="ln2" x1="440" y1="40" x2="486" y2="40" marker-end="url(#ah41)"/><text x="463" y="33" text-anchor="middle" class="sm t-bad">no</text>
+<rect class="box" x="10" y="100" width="110" height="36" rx="8"/><text x="65" y="123" text-anchor="middle">"freezing"</text>
+<rect class="box" x="170" y="100" width="110" height="36" rx="8"/><text x="225" y="123" text-anchor="middle">"cold"</text>
+<rect class="boxg" x="330" y="100" width="110" height="36" rx="8"/><text x="385" y="123" text-anchor="middle" class="b">"pleasant"</text>
+<line class="ln2" x1="65" y1="60" x2="65" y2="96" marker-end="url(#ah41)"/><line class="ln2" x1="225" y1="60" x2="225" y2="96" marker-end="url(#ah41)"/><line class="lnA" x1="385" y1="60" x2="385" y2="96" marker-end="url(#ah41)"/>
+<text x="75" y="83" class="sm t-good">yes</text><text x="235" y="83" class="sm t-good">yes</text><text x="395" y="83" class="sm t-good">yes (t = 23)</text>
+<line class="ln2" x1="20" y1="170" x2="620" y2="170"/><text x="320" y="190" text-anchor="middle" class="sm t-mut">all branches continue after the if statement</text>
+</svg></div><figcaption>An if / else-if chain tests conditions top to bottom and runs exactly one branch</figcaption></figure>
+<aside class="callout warn"><div class="callout-title">Always use braces</div><p>Without braces, an <code>if</code> controls only the <strong>next statement</strong>. Adding a second, indented line does not put it inside the <code>if</code>, and the indentation lies. The <strong>dangling else</strong> problem: in <code>if (a) if (b) x(); else y();</code> the <code>else</code> belongs to the <em>nearest</em> <code>if</code> (the <code>if (b)</code>), whatever the indentation suggests. Braces make the structure explicit. (Apple's famous 2014 "goto fail" TLS bug was a missing pair of braces.)</p></aside>
+<div class="quiz" data-qid="04-control-flow-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does this print?</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"X"</span><span class="p">);</span>
+</span><span class="ln"><span class="k">else</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"Y"</span><span class="p">);</span>
+</span></code></pre><textarea class="raw" hidden>int a = 0, b = 1;
+if (a)
+    if (b) printf(&quot;X&quot;);
+else printf(&quot;Y&quot;);</textarea></div></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q1"><span class="opt-text"><code>Y</code></span></label><label class="opt" data-correct="1"><input type="radio" name="04-control-flow-q1"><span class="opt-text">Nothing</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q1"><span class="opt-text"><code>X</code></span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q1"><span class="opt-text"><code>XY</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The <code>else</code> binds to the nearest <code>if</code>, the inner <code>if (b)</code>. Since <code>a</code> is 0, the whole inner <code>if</code>/<code>else</code> is skipped and nothing prints.</p></div></div>
+<div class="quiz" data-qid="04-control-flow-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which conditions are true for <code>int n = -3;</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q2"><span class="opt-text"><code>if (n)</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-control-flow-q2"><span class="opt-text"><code>if (!n)</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q2"><span class="opt-text"><code>if (n &lt; 0 &amp;&amp; n % 2 != 0)</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-control-flow-q2"><span class="opt-text"><code>if (n &gt; -3)</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Any non-zero value is true. −3 % 2 is −1, which is <code>!= 0</code>.</p></div></div>
+<div class="exercise" data-eid="04-control-flow-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Letter grade</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>const char *grade(int score)</code> that returns <code>"A"</code> for 90–100, <code>"B"</code> for 80–89, <code>"C"</code> for 70–79, <code>"D"</code> for 60–69, <code>"F"</code> for 0–59, and <code>"invalid"</code> for anything outside 0–100. Returning a string literal is safe: literals live for the whole program.</p></div><textarea class="ex-starter" hidden>const char *grade(int score) {
+    return &quot;F&quot;;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_STR(grade(100), &quot;A&quot;);  CHECK_STR(grade(90), &quot;A&quot;);
+    CHECK_STR(grade(89), &quot;B&quot;);   CHECK_STR(grade(80), &quot;B&quot;);
+    CHECK_STR(grade(75), &quot;C&quot;);   CHECK_STR(grade(60), &quot;D&quot;);
+    CHECK_STR(grade(59), &quot;F&quot;);   CHECK_STR(grade(0), &quot;F&quot;);
+    CHECK_STR(grade(-1), &quot;invalid&quot;); CHECK_STR(grade(101), &quot;invalid&quot;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_STR(grade(100), &quot;A&quot;);  CHECK_STR(grade(90), &quot;A&quot;);</code></li><li><code>CHECK_STR(grade(89), &quot;B&quot;);   CHECK_STR(grade(80), &quot;B&quot;);</code></li><li><code>CHECK_STR(grade(75), &quot;C&quot;);   CHECK_STR(grade(60), &quot;D&quot;);</code></li><li><code>CHECK_STR(grade(59), &quot;F&quot;);   CHECK_STR(grade(0), &quot;F&quot;);</code></li><li><code>CHECK_STR(grade(-1), &quot;invalid&quot;); CHECK_STR(grade(101), &quot;invalid&quot;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">grade</span><span class="p">(</span><span class="mi">100</span><span class="p">),</span><span class="w"> </span><span class="s">"A"</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">grade</span><span class="p">(</span><span class="mi">90</span><span class="p">),</span><span class="w"> </span><span class="s">"A"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">grade</span><span class="p">(</span><span class="mi">89</span><span class="p">),</span><span class="w"> </span><span class="s">"B"</span><span class="p">);</span><span class="w">   </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">grade</span><span class="p">(</span><span class="mi">80</span><span class="p">),</span><span class="w"> </span><span class="s">"B"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">grade</span><span class="p">(</span><span class="mi">75</span><span class="p">),</span><span class="w"> </span><span class="s">"C"</span><span class="p">);</span><span class="w">   </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">grade</span><span class="p">(</span><span class="mi">60</span><span class="p">),</span><span class="w"> </span><span class="s">"D"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">grade</span><span class="p">(</span><span class="mi">59</span><span class="p">),</span><span class="w"> </span><span class="s">"F"</span><span class="p">);</span><span class="w">   </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">grade</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="s">"F"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">grade</span><span class="p">(</span><span class="mi">-1</span><span class="p">),</span><span class="w"> </span><span class="s">"invalid"</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">grade</span><span class="p">(</span><span class="mi">101</span><span class="p">),</span><span class="w"> </span><span class="s">"invalid"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_STR(grade(100), &quot;A&quot;);  CHECK_STR(grade(90), &quot;A&quot;);
+    CHECK_STR(grade(89), &quot;B&quot;);   CHECK_STR(grade(80), &quot;B&quot;);
+    CHECK_STR(grade(75), &quot;C&quot;);   CHECK_STR(grade(60), &quot;D&quot;);
+    CHECK_STR(grade(59), &quot;F&quot;);   CHECK_STR(grade(0), &quot;F&quot;);
+    CHECK_STR(grade(-1), &quot;invalid&quot;); CHECK_STR(grade(101), &quot;invalid&quot;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">grade</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">score</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">score</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">score</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">100</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"invalid"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">score</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">90</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"A"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">score</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">80</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"B"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">score</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">70</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"C"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">score</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">60</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"D"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"F"</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>const char *grade(int score) {
+    if (score &lt; 0 || score &gt; 100)
+        return &quot;invalid&quot;;
+    if (score &gt;= 90)
+        return &quot;A&quot;;
+    if (score &gt;= 80)
+        return &quot;B&quot;;
+    if (score &gt;= 70)
+        return &quot;C&quot;;
+    if (score &gt;= 60)
+        return &quot;D&quot;;
+    return &quot;F&quot;;
+}</textarea></div><ul>
+<li><strong>L2–L3</strong> Reject invalid input first. This <em>guard clause</em> keeps the rest of the function simple.</li>
+<li><strong>L4–L11</strong> Test the thresholds from the top down. Each <code>return</code> leaves the function, so reaching a later test implies the earlier ones failed: at <code>score &gt;= 80</code> we already know <code>score &lt; 90</code>. No <code>else</code> is needed after a <code>return</code>.</li>
+<li><strong>L12</strong> Everything left is 0–59.</li>
+</ul></div></details></div>
+<h2 id="4-2-switch"><a class="anchor" href="#4-2-switch">#</a>4.2 switch</h2>
+<p><code>switch</code> jumps to the <code>case</code> label whose constant matches an integer expression. Execution then <strong>falls through</strong> into the following cases until a <code>break</code>.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">day</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">day</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span><span class="w"> </span><span class="n">day</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"day %d: "</span><span class="p">,</span><span class="w"> </span><span class="n">day</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">day</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="mi">6</span><span class="p">:</span>
+</span><span class="ln"><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="mi">7</span><span class="p">:</span><span class="w">                        </span><span class="cm">/* two labels share one body (deliberate fall-through) */</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"weekend"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">break</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">case</span><span class="w"> </span><span class="mi">5</span><span class="p">:</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"Friday, "</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="cm">/* fall through */</span><span class="w">          </span><span class="cm">/* intentional: say so in a comment */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">default</span><span class="o">:</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"workday"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">break</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    for (int day = 1; day &lt;= 7; day++) {
+        printf(&quot;day %d: &quot;, day);
+        switch (day) {
+        case 6:
+        case 7:                        /* two labels share one body (deliberate fall-through) */
+            printf(&quot;weekend&quot;);
+            break;
+        case 5:
+            printf(&quot;Friday, &quot;);
+            /* fall through */          /* intentional: say so in a comment */
+        default:
+            printf(&quot;workday&quot;);
+            break;
+        }
+        printf(&quot;\n&quot;);
+    }
+    return 0;
+}</textarea></div>
+<p>Rules: the case labels must be <strong>integer constant expressions</strong> (no strings, no variables), each label is unique, and <code>default</code> catches everything else. Forgetting <code>break</code> is a classic bug, and GCC's <code>-Wimplicit-fallthrough</code> (part of <code>-Wextra</code>) warns about it unless a comment or <code>__attribute__((fallthrough))</code> marks it as intentional.</p>
+<div class="quiz" data-qid="04-control-flow-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In a <code>switch</code>, what happens after the code for the matching <code>case</code> runs if there is no <code>break</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q3"><span class="opt-text">The switch ends automatically</span></label><label class="opt" data-correct="1"><input type="radio" name="04-control-flow-q3"><span class="opt-text">Execution continues into the next case's statements</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q3"><span class="opt-text">The default case runs, then the switch ends</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q3"><span class="opt-text">Compile error</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>This is fall-through. It is useful for grouping labels, and a bug when unintended.</p></div></div>
+<div class="quiz" data-qid="04-control-flow-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which can be used as a <code>case</code> label?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q4"><span class="opt-text"><code>case 42:</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q4"><span class="opt-text"><code>case 'q':</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-control-flow-q4"><span class="opt-text"><code>case "quit":</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-control-flow-q4"><span class="opt-text"><code>case n:</code> where <code>n</code> is an <code>int</code> variable</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q4"><span class="opt-text"><code>case RED:</code> where <code>RED</code> is an enum constant</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Labels must be integer constant expressions. Character literals and enum constants are integers. Strings must be compared with <code>strcmp</code> in an <code>if</code> chain.</p></div></div>
+<div class="exercise" data-eid="04-control-flow-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Days in a month</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int days_in_month(int month, int leap)</code> using a <code>switch</code> with grouped (fall-through) cases: months 4, 6, 9 and 11 have 30 days, February has 28 or 29 (<code>leap</code> is 1 in a leap year), the rest have 31, and an invalid month returns −1.</p></div><textarea class="ex-starter" hidden>int days_in_month(int month, int leap) {
+    return 31;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(days_in_month(1, 0), 31);  CHECK_INT(days_in_month(4, 0), 30);
+    CHECK_INT(days_in_month(2, 0), 28);  CHECK_INT(days_in_month(2, 1), 29);
+    CHECK_INT(days_in_month(11, 1), 30); CHECK_INT(days_in_month(12, 0), 31);
+    CHECK_INT(days_in_month(0, 0), -1);  CHECK_INT(days_in_month(13, 0), -1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(days_in_month(1, 0), 31);  CHECK_INT(days_in_month(4, 0), 30);</code></li><li><code>CHECK_INT(days_in_month(2, 0), 28);  CHECK_INT(days_in_month(2, 1), 29);</code></li><li><code>CHECK_INT(days_in_month(11, 1), 30); CHECK_INT(days_in_month(12, 0), 31);</code></li><li><code>CHECK_INT(days_in_month(0, 0), -1);  CHECK_INT(days_in_month(13, 0), -1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">31</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">30</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">28</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">29</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">30</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">31</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">days_in_month</span><span class="p">(</span><span class="mi">13</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(days_in_month(1, 0), 31);  CHECK_INT(days_in_month(4, 0), 30);
+    CHECK_INT(days_in_month(2, 0), 28);  CHECK_INT(days_in_month(2, 1), 29);
+    CHECK_INT(days_in_month(11, 1), 30); CHECK_INT(days_in_month(12, 0), 31);
+    CHECK_INT(days_in_month(0, 0), -1);  CHECK_INT(days_in_month(13, 0), -1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">days_in_month</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">month</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">leap</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">switch</span><span class="w"> </span><span class="p">(</span><span class="n">month</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">4</span><span class="p">:</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="mi">6</span><span class="p">:</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="mi">9</span><span class="p">:</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="mi">11</span><span class="p">:</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">30</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">2</span><span class="p">:</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">leap</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">29</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">28</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">case</span><span class="w"> </span><span class="mi">1</span><span class="p">:</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="mi">3</span><span class="p">:</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="mi">5</span><span class="p">:</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="mi">7</span><span class="p">:</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="mi">8</span><span class="p">:</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="mi">10</span><span class="p">:</span><span class="w"> </span><span class="k">case</span><span class="w"> </span><span class="mi">12</span><span class="p">:</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">31</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">default</span><span class="o">:</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int days_in_month(int month, int leap) {
+    switch (month) {
+    case 4: case 6: case 9: case 11:
+        return 30;
+    case 2:
+        return leap ? 29 : 28;
+    case 1: case 3: case 5: case 7: case 8: case 10: case 12:
+        return 31;
+    default:
+        return -1;
+    }
+}</textarea></div><ul>
+<li><strong>L2</strong> Dispatch on the month number.</li>
+<li><strong>L3–L4</strong> Four labels share one body. Since the body is a <code>return</code>, no <code>break</code> is needed: <code>return</code> leaves the function, and therefore the switch.</li>
+<li><strong>L5–L6</strong> February depends on <code>leap</code>. The conditional operator picks 29 or 28.</li>
+<li><strong>L7–L8</strong> The 31-day months are listed explicitly, so invalid numbers do <em>not</em> land here.</li>
+<li><strong>L9–L10</strong> Everything else is invalid.</li>
+</ul></div></details></div>
+<h2 id="4-3-while-and-do-while"><a class="anchor" href="#4-3-while-and-do-while">#</a>4.3 while and do-while</h2>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9875</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                 </span><span class="cm">/* test first: the body may run zero times */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w">              </span><span class="cm">/* take the last digit */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">n</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w">                    </span><span class="cm">/* drop it */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"digit sum = %u</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">tries</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">do</span><span class="w"> </span><span class="p">{</span><span class="w">                            </span><span class="cm">/* body first, test after: runs at least once */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tries</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tries</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">tries</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">50</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"first square &gt;= 50 is %d (after %d tries)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="n">tries</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    unsigned n = 9875, sum = 0;
+    while (n &gt; 0) {                 /* test first: the body may run zero times */
+        sum += n % 10;              /* take the last digit */
+        n /= 10;                    /* drop it */
+    }
+    printf(&quot;digit sum = %u\n&quot;, sum);
+
+    int tries = 0, value;
+    do {                            /* body first, test after: runs at least once */
+        value = tries * tries;
+        tries++;
+    } while (value &lt; 50);
+    printf(&quot;first square &gt;= 50 is %d (after %d tries)\n&quot;, value, tries);
+    return 0;
+}</textarea></div>
+<p>A loop needs three things: <strong>initialisation</strong> before it, a <strong>condition</strong> that eventually becomes false, and <strong>progress</strong> in the body that moves toward that point. Forget the progress and you have an infinite loop (on this site the compiler service stops it after a few seconds).</p>
+<div class="quiz" data-qid="04-control-flow-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How many times does the body of <code>do { x--; } while (x &gt; 10);</code> run if <code>x</code> starts at 5?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q5"><span class="opt-text">0</span></label><label class="opt" data-correct="1"><input type="radio" name="04-control-flow-q5"><span class="opt-text">1</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q5"><span class="opt-text">5</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q5"><span class="opt-text">Forever</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>do … while</code> always runs once before testing. After the first pass x is 4, and the condition is false.</p></div></div>
+<div class="quiz" data-qid="04-control-flow-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which loops terminate, starting from <code>unsigned u = 10;</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q6"><span class="opt-text"><code>while (u &gt; 0) u--;</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-control-flow-q6"><span class="opt-text"><code>while (u &gt;= 0) u--;</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q6"><span class="opt-text"><code>while (u != 0) u /= 2;</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-control-flow-q6"><span class="opt-text"><code>while (u &lt; 20) u = u;</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>An unsigned value is always <code>&gt;= 0</code>, so the second loop never ends: when <code>u</code> reaches 0, <code>u--</code> wraps to <code>UINT_MAX</code>. GCC warns that the comparison is always true.</p></div></div>
+<div class="exercise" data-eid="04-control-flow-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Collatz steps</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>The Collatz rule: if n is even, n → n/2; otherwise n → 3n + 1. Write <code>int collatz_steps(unsigned long n)</code> that returns how many steps it takes to reach 1 (0 if n is already 1). Assume n ≥ 1.</p></div><textarea class="ex-starter" hidden>int collatz_steps(unsigned long n) {
+    return 0;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(collatz_steps(1), 0);
+    CHECK_INT(collatz_steps(2), 1);
+    CHECK_INT(collatz_steps(6), 8);
+    CHECK_INT(collatz_steps(27), 111);
+    CHECK_INT(collatz_steps(837799), 524);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(collatz_steps(1), 0);</code></li><li><code>CHECK_INT(collatz_steps(2), 1);</code></li><li><code>CHECK_INT(collatz_steps(6), 8);</code></li><li><code>CHECK_INT(collatz_steps(27), 111);</code></li><li><code>CHECK_INT(collatz_steps(837799), 524);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">collatz_steps</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">collatz_steps</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">collatz_steps</span><span class="p">(</span><span class="mi">6</span><span class="p">),</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">collatz_steps</span><span class="p">(</span><span class="mi">27</span><span class="p">),</span><span class="w"> </span><span class="mi">111</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">collatz_steps</span><span class="p">(</span><span class="mi">837799</span><span class="p">),</span><span class="w"> </span><span class="mi">524</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(collatz_steps(1), 0);
+    CHECK_INT(collatz_steps(2), 1);
+    CHECK_INT(collatz_steps(6), 8);
+    CHECK_INT(collatz_steps(27), 111);
+    CHECK_INT(collatz_steps(837799), 524);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">collatz_steps</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">steps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">n</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">else</span>
+</span><span class="ln"><span class="w">            </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">steps</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">steps</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int collatz_steps(unsigned long n) {
+    int steps = 0;
+    while (n != 1) {
+        if (n % 2 == 0)
+            n /= 2;
+        else
+            n = 3 * n + 1;
+        steps++;
+    }
+    return steps;
+}</textarea></div><ul>
+<li><strong>L2</strong> Count the steps taken.</li>
+<li><strong>L3</strong> Repeat until we reach 1. <code>while</code> tests first, so <code>n == 1</code> gives 0 steps.</li>
+<li><strong>L4–L7</strong> Apply the rule. <code>unsigned long</code> (64-bit) gives headroom: from 837799 the sequence climbs above 2.9 billion, which would overflow a 32-bit type.</li>
+<li><strong>L8</strong> One step done.</li>
+<li><strong>L10</strong> Return the count. (Whether every starting value reaches 1 is the famous unsolved Collatz conjecture.)</li>
+</ul></div></details></div>
+<h2 id="4-4-for-loops"><a class="anchor" href="#4-4-for-loops">#</a>4.4 for loops</h2>
+<p><code>for (init; condition; step) body</code> is shorthand for a <code>while</code> loop with the three ingredients in one place:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w">       </span><span class="cm">/* i exists only inside the loop (C99) */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"1+2+3+4+5 = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">row</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">          </span><span class="cm">/* nested loops: a multiplication table */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">col</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">col</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">6</span><span class="p">;</span><span class="w"> </span><span class="n">col</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"%4d"</span><span class="p">,</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">col</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">-=</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w">    </span><span class="cm">/* any step, any direction */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d "</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int sum = 0;
+    for (int i = 1; i &lt;= 5; i++)       /* i exists only inside the loop (C99) */
+        sum += i;
+    printf(&quot;1+2+3+4+5 = %d\n&quot;, sum);
+
+    for (int row = 1; row &lt;= 4; row++) {          /* nested loops: a multiplication table */
+        for (int col = 1; col &lt;= 6; col++)
+            printf(&quot;%4d&quot;, row * col);
+        printf(&quot;\n&quot;);
+    }
+    for (int i = 10; i &gt; 0; i -= 3)    /* any step, any direction */
+        printf(&quot;%d &quot;, i);
+    printf(&quot;\n&quot;);
+    return 0;
+}</textarea></div>
+<p>Step through the first loop and watch <code>i</code> and <code>sum</code> evolve:</p>
+<div class="memviz" data-title="A for loop, iteration by iteration"><script type="application/json">{"code": ["int main(void) {", "    int sum = 0;", "    for (int i = 1; i <= 3; i++)", "        sum += i;", "    return 0;", "}"], "steps": [{"line": 2, "caption": "sum starts at 0", "stack": [{"name": "main", "vars": [{"name": "sum", "type": "int", "changed": true, "v": "0"}]}], "heap": [], "static": []}, {"line": 3, "caption": "init: i = 1; test 1 <= 3 is true, so the body runs", "stack": [{"name": "main", "vars": [{"name": "sum", "type": "int", "v": "0"}, {"name": "i", "type": "int", "changed": true, "v": "1"}]}], "heap": [], "static": []}, {"line": 4, "caption": "body: sum += i \u2192 1", "stack": [{"name": "main", "vars": [{"name": "sum", "type": "int", "changed": true, "v": "1"}, {"name": "i", "type": "int", "v": "1"}]}], "heap": [], "static": []}, {"line": 3, "caption": "step: i++ \u2192 2; test 2 <= 3 is true", "stack": [{"name": "main", "vars": [{"name": "sum", "type": "int", "v": "1"}, {"name": "i", "type": "int", "changed": true, "v": "2"}]}], "heap": [], "static": []}, {"line": 4, "caption": "body: sum = 3", "stack": [{"name": "main", "vars": [{"name": "sum", "type": "int", "changed": true, "v": "3"}, {"name": "i", "type": "int", "v": "2"}]}], "heap": [], "static": []}, {"line": 3, "caption": "i++ \u2192 3; 3 <= 3 is true", "stack": [{"name": "main", "vars": [{"name": "sum", "type": "int", "v": "3"}, {"name": "i", "type": "int", "changed": true, "v": "3"}]}], "heap": [], "static": []}, {"line": 4, "caption": "body: sum = 6", "stack": [{"name": "main", "vars": [{"name": "sum", "type": "int", "changed": true, "v": "6"}, {"name": "i", "type": "int", "v": "3"}]}], "heap": [], "static": []}, {"line": 3, "caption": "i++ \u2192 4; 4 <= 3 is false, so the loop ends and i goes out of scope", "stack": [{"name": "main", "vars": [{"name": "sum", "type": "int", "v": "6"}, {"name": "i", "type": "int", "changed": true, "v": "4"}]}], "heap": [], "static": []}, {"line": 5, "caption": "after the loop: only sum remains", "stack": [{"name": "main", "vars": [{"name": "sum", "type": "int", "v": "6"}]}], "heap": [], "static": []}]}</script><div class="memviz-loading muted">Loading memory diagram…</div></div>
+<aside class="callout tip"><div class="callout-title">Off-by-one errors</div><p>For <em>n</em> iterations over indices 0…n−1, write <code>for (int i = 0; i &lt; n; i++)</code>: start at 0, compare with <code>&lt;</code>. Arrays (Module 06) are indexed from 0, so <code>i &lt;= n</code> reads one element past the end, a buffer overflow.</p></aside>
+<div class="quiz" data-qid="04-control-flow-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How many times does <code>for (int i = 3; i &lt; 10; i += 2)</code> iterate?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q7"><span class="opt-text">3</span></label><label class="opt" data-correct="1"><input type="radio" name="04-control-flow-q7"><span class="opt-text">4</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q7"><span class="opt-text">5</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q7"><span class="opt-text">7</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>i takes the values 3, 5, 7, 9, then 11 fails the test: 4 iterations.</p></div></div>
+<div class="quiz" data-qid="04-control-flow-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which loops run exactly 10 times?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q8"><span class="opt-text"><code>for (int i = 0; i &lt; 10; i++)</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-control-flow-q8"><span class="opt-text"><code>for (int i = 0; i &lt;= 10; i++)</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q8"><span class="opt-text"><code>for (int i = 10; i &gt; 0; i--)</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q8"><span class="opt-text"><code>for (int i = 1; i &lt;= 10; i++)</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-control-flow-q8"><span class="opt-text"><code>for (int i = 0; i &lt; 10; i += 2)</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>i &lt;= 10</code> from 0 runs 11 times, and stepping by 2 runs 5 times.</p></div></div>
+<div class="exercise" data-eid="04-control-flow-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Primality test</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>int is_prime(unsigned n)</code>: returns 1 if <code>n</code> is prime, otherwise 0. Use trial division by 2 and then by odd numbers <code>i</code> while <code>i &lt;= n / i</code> (that is <code>i*i &lt;= n</code>, written so that <code>i*i</code> cannot overflow). 0 and 1 are not prime.</p></div><textarea class="ex-starter" hidden>int is_prime(unsigned n) {
+    return n % 2 == 1;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(is_prime(0), 0);  CHECK_INT(is_prime(1), 0);
+    CHECK_INT(is_prime(2), 1);  CHECK_INT(is_prime(3), 1);
+    CHECK_INT(is_prime(9), 0);  CHECK_INT(is_prime(97), 1);
+    CHECK_INT(is_prime(1000003), 1);  CHECK_INT(is_prime(1000001), 0);
+    CHECK_INT(is_prime(4294967291u), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(is_prime(0), 0);  CHECK_INT(is_prime(1), 0);</code></li><li><code>CHECK_INT(is_prime(2), 1);  CHECK_INT(is_prime(3), 1);</code></li><li><code>CHECK_INT(is_prime(9), 0);  CHECK_INT(is_prime(97), 1);</code></li><li><code>CHECK_INT(is_prime(1000003), 1);  CHECK_INT(is_prime(1000001), 0);</code></li><li><code>CHECK_INT(is_prime(4294967291u), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_prime</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_prime</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_prime</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_prime</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_prime</span><span class="p">(</span><span class="mi">9</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_prime</span><span class="p">(</span><span class="mi">97</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_prime</span><span class="p">(</span><span class="mi">1000003</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_prime</span><span class="p">(</span><span class="mi">1000001</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_prime</span><span class="p">(</span><span class="mi">4294967291u</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(is_prime(0), 0);  CHECK_INT(is_prime(1), 0);
+    CHECK_INT(is_prime(2), 1);  CHECK_INT(is_prime(3), 1);
+    CHECK_INT(is_prime(9), 0);  CHECK_INT(is_prime(97), 1);
+    CHECK_INT(is_prime(1000003), 1);  CHECK_INT(is_prime(1000001), 0);
+    CHECK_INT(is_prime(4294967291u), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">is_prime</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int is_prime(unsigned n) {
+    if (n &lt; 2)
+        return 0;
+    if (n % 2 == 0)
+        return n == 2;
+    for (unsigned i = 3; i &lt;= n / i; i += 2) {
+        if (n % i == 0)
+            return 0;
+    }
+    return 1;
+}</textarea></div><ul>
+<li><strong>L2–L3</strong> 0 and 1 are not prime by definition.</li>
+<li><strong>L4–L5</strong> Handle the even numbers in one step: 2 is the only even prime. <code>n == 2</code> evaluates to 1 or 0.</li>
+<li><strong>L6</strong> Try odd divisors only. If <code>n</code> has a divisor above √n, it also has one below √n, so stopping at √n is enough. <code>i &lt;= n / i</code> is equivalent to <code>i * i &lt;= n</code> but cannot overflow: for n near 2³², <code>i * i</code> would wrap around.</li>
+<li><strong>L7–L8</strong> Found a divisor: not prime.</li>
+<li><strong>L10</strong> No divisor up to √n: prime. The largest 32-bit prime, 4294967291, needs about 32768 iterations, which is instant.</li>
+</ul></div></details></div>
+<h2 id="4-5-break-continue-and-goto"><a class="anchor" href="#4-5-break-continue-and-goto">#</a>4.5 break, continue and goto</h2>
+<ul>
+<li><code>break</code> exits the innermost loop (or <code>switch</code>) immediately.</li>
+<li><code>continue</code> skips the rest of the current iteration and goes on with the next one (in a <code>for</code> loop, it runs the step expression first).</li>
+<li><code>goto label;</code> jumps to <code>label:</code> in the same function. Avoid it for ordinary control flow. In C, its one idiomatic use is <strong>centralised cleanup on error</strong>, which you will see in Module 09.</li>
+</ul>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">continue</span><span class="p">;</span><span class="w">                 </span><span class="cm">/* skip multiples of 3 */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">break</span><span class="p">;</span><span class="w">                    </span><span class="cm">/* stop the loop completely */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d "</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">grid</span><span class="p">[</span><span class="mi">3</span><span class="p">][</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">},</span><span class="w"> </span><span class="p">{</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">}};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">found_r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="n">found_c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">grid</span><span class="p">[</span><span class="n">r</span><span class="p">][</span><span class="n">c</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">42</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">                </span><span class="n">found_r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="w">                </span><span class="n">found_c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+</span><span class="ln"><span class="w">                </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span><span class="w">            </span><span class="cm">/* break only leaves the inner loop; goto leaves both */</span>
+</span><span class="ln"><span class="w">            </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="nl">done</span><span class="p">:</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"42 found at row %d, column %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">found_r</span><span class="p">,</span><span class="w"> </span><span class="n">found_c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    for (int i = 1; i &lt;= 10; i++) {
+        if (i % 3 == 0)
+            continue;                 /* skip multiples of 3 */
+        if (i &gt; 8)
+            break;                    /* stop the loop completely */
+        printf(&quot;%d &quot;, i);
+    }
+    printf(&quot;\n&quot;);
+
+    int grid[3][3] = {{1, 2, 3}, {4, 42, 6}, {7, 8, 9}};
+    int found_r = -1, found_c = -1;
+    for (int r = 0; r &lt; 3; r++) {
+        for (int c = 0; c &lt; 3; c++) {
+            if (grid[r][c] == 42) {
+                found_r = r;
+                found_c = c;
+                goto done;            /* break only leaves the inner loop; goto leaves both */
+            }
+        }
+    }
+done:
+    printf(&quot;42 found at row %d, column %d\n&quot;, found_r, found_c);
+    return 0;
+}</textarea></div>
+<div class="quiz" data-qid="04-control-flow-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In a nested loop, <code>break</code> inside the inner loop…</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="04-control-flow-q9"><span class="opt-text">exits only the inner loop; the outer loop continues</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q9"><span class="opt-text">exits both loops</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q9"><span class="opt-text">exits the function</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q9"><span class="opt-text">skips to the next iteration of the inner loop</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>break</code> affects the innermost enclosing loop or switch only. To leave several loops, use a flag, <code>return</code> from a helper function, or <code>goto</code>.</p></div></div>
+<div class="quiz" data-qid="04-control-flow-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q10"><span class="opt-text"><code>continue</code> in a <code>for</code> loop still executes the step expression (e.g. <code>i++</code>)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q10"><span class="opt-text"><code>break</code> inside a <code>switch</code> that is inside a loop leaves only the <code>switch</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-control-flow-q10"><span class="opt-text"><code>goto</code> can jump into another function</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q10"><span class="opt-text">Moving a nested search into its own function and using <code>return</code> is often cleaner than <code>goto</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>goto</code> is limited to labels in the same function.</p></div></div>
+<div class="exercise" data-eid="04-control-flow-ex5"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Greatest common divisor</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>unsigned gcd(unsigned a, unsigned b)</code> using Euclid's algorithm: while <code>b</code> is non-zero, replace <code>(a, b)</code> with <code>(b, a % b)</code>, then return <code>a</code>. Define <code>gcd(0, 0) = 0</code>.</p></div><textarea class="ex-starter" hidden>unsigned gcd(unsigned a, unsigned b) {
+    return 1;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_UINT(gcd(12, 18), 6u);
+    CHECK_UINT(gcd(17, 5), 1u);
+    CHECK_UINT(gcd(0, 9), 9u);
+    CHECK_UINT(gcd(9, 0), 9u);
+    CHECK_UINT(gcd(0, 0), 0u);
+    CHECK_UINT(gcd(1071, 462), 21u);
+    CHECK_UINT(gcd(4294967295u, 65535u), 65535u);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_UINT(gcd(12, 18), 6u);</code></li><li><code>CHECK_UINT(gcd(17, 5), 1u);</code></li><li><code>CHECK_UINT(gcd(0, 9), 9u);</code></li><li><code>CHECK_UINT(gcd(9, 0), 9u);</code></li><li><code>CHECK_UINT(gcd(0, 0), 0u);</code></li><li><code>CHECK_UINT(gcd(1071, 462), 21u);</code></li><li><code>CHECK_UINT(gcd(4294967295u, 65535u), 65535u);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">18</span><span class="p">),</span><span class="w"> </span><span class="mi">6u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">17</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">1u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">),</span><span class="w"> </span><span class="mi">9u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">9u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">1071</span><span class="p">,</span><span class="w"> </span><span class="mi">462</span><span class="p">),</span><span class="w"> </span><span class="mi">21u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_UINT</span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="mi">4294967295u</span><span class="p">,</span><span class="w"> </span><span class="mi">65535u</span><span class="p">),</span><span class="w"> </span><span class="mi">65535u</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_UINT(gcd(12, 18), 6u);
+    CHECK_UINT(gcd(17, 5), 1u);
+    CHECK_UINT(gcd(0, 9), 9u);
+    CHECK_UINT(gcd(9, 0), 9u);
+    CHECK_UINT(gcd(0, 0), 0u);
+    CHECK_UINT(gcd(1071, 462), 21u);
+    CHECK_UINT(gcd(4294967295u, 65535u), 65535u);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">unsigned</span><span class="w"> </span><span class="nf">gcd</span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>unsigned gcd(unsigned a, unsigned b) {
+    while (b != 0) {
+        unsigned r = a % b;
+        a = b;
+        b = r;
+    }
+    return a;
+}</textarea></div><ul>
+<li><strong>L2</strong> Euclid's invariant: gcd(a, b) = gcd(b, a mod b). Repeat until the second number is 0.</li>
+<li><strong>L3</strong> Compute the remainder first, because the next line overwrites <code>a</code>.</li>
+<li><strong>L4–L5</strong> Shift the pair: the new <code>a</code> is the old <code>b</code>, and the new <code>b</code> is the remainder. (A swap through a temporary variable, since C has no tuple assignment.)</li>
+<li><strong>L7</strong> gcd(a, 0) = a. If both inputs are 0 the loop never runs and 0 is returned, matching our definition. The remainders shrink at least as fast as the Fibonacci numbers, so Euclid needs at most about 47 iterations for 32-bit inputs.</li>
+</ul></div></details></div>
+<h2 id="4-6-loop-patterns"><a class="anchor" href="#4-6-loop-patterns">#</a>4.6 Loop patterns</h2>
+<p>Most loops are one of a few patterns:</p>
+<table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>Shape</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Accumulate</strong></td>
+<td><code>total = 0; for (...) total += f(i);</code></td>
+<td>sums, products, string building</td>
+</tr>
+<tr>
+<td><strong>Count</strong></td>
+<td><code>count = 0; for (...) if (cond) count++;</code></td>
+<td>matches, vowels, primes</td>
+</tr>
+<tr>
+<td><strong>Search</strong></td>
+<td><code>for (...) if (cond) { found = i; break; }</code></td>
+<td>first match, membership</td>
+</tr>
+<tr>
+<td><strong>Extremum</strong></td>
+<td><code>best = first; for (...) if (x &gt; best) best = x;</code></td>
+<td>max, min, argmax</td>
+</tr>
+<tr>
+<td><strong>Nested</strong></td>
+<td><code>for (r ...) for (c ...)</code></td>
+<td>grids, tables, pairs</td>
+</tr>
+<tr>
+<td><strong>Until convergence</strong></td>
+<td><code>do { x = step(x); } while (fabs(change) &gt; tol);</code></td>
+<td>Newton's method, simulations</td>
+</tr>
+</tbody>
+</table>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="n">guess</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="n">prev</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">iterations</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">do</span><span class="w"> </span><span class="p">{</span><span class="w">                                         </span><span class="cm">/* Newton's method for sqrt(x) */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">prev</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">guess</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">guess</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.5</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">guess</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">guess</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">iterations</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">fabs</span><span class="p">(</span><span class="n">guess</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">prev</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">1e-15</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"sqrt(2) ~ %.15f after %d iterations (library: %.15f)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">guess</span><span class="p">,</span><span class="w"> </span><span class="n">iterations</span><span class="p">,</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="mf">2.0</span><span class="p">));</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">row</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">          </span><span class="cm">/* nested: a right-aligned triangle */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">row</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">putchar</span><span class="p">(</span><span class="sc">' '</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">row</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"* "</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;math.h&gt;
+
+int main(void) {
+    double x = 2.0, guess = 1.0, prev;
+    int iterations = 0;
+    do {                                         /* Newton&#x27;s method for sqrt(x) */
+        prev = guess;
+        guess = 0.5 * (guess + x / guess);
+        iterations++;
+    } while (fabs(guess - prev) &gt; 1e-15);
+    printf(&quot;sqrt(2) ~ %.15f after %d iterations (library: %.15f)\n&quot;, guess, iterations, sqrt(2.0));
+
+    for (int row = 0; row &lt; 5; row++) {          /* nested: a right-aligned triangle */
+        for (int s = 0; s &lt; 4 - row; s++)
+            putchar(&#x27; &#x27;);
+        for (int k = 0; k &lt;= row; k++)
+            printf(&quot;* &quot;);
+        putchar(&#x27;\n&#x27;);
+    }
+    return 0;
+}</textarea></div>
+<div class="quiz" data-qid="04-control-flow-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which pattern finds the index of the largest element?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q11"><span class="opt-text">Accumulate</span></label><label class="opt" data-correct="1"><input type="radio" name="04-control-flow-q11"><span class="opt-text">Extremum (keeping the best value <em>and</em> its index)</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q11"><span class="opt-text">Count</span></label><label class="opt" data-correct="0"><input type="radio" name="04-control-flow-q11"><span class="opt-text">Until convergence</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Track <code>best_value</code> and <code>best_index</code>, updating both whenever a larger value is found.</p></div></div>
+<div class="quiz" data-qid="04-control-flow-q12" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>For a search loop that stops at the first match, which statements are good practice?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q12"><span class="opt-text">Initialise a result variable to a "not found" value (such as −1) before the loop</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q12"><span class="opt-text"><code>break</code> (or <code>return</code>) as soon as the match is found</span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-control-flow-q12"><span class="opt-text">Keep looping after a match, in case a better one appears</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-control-flow-q12"><span class="opt-text">Check the result after the loop to tell "found" from "not found"</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>"First match" means stop at the first one. If you want the <em>best</em> match, that is the extremum pattern, which must scan everything.</p></div></div>
+<div class="exercise" data-eid="04-control-flow-ex6"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Sum of multiples</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long long sum_multiples(int limit, int a, int b)</code> that returns the sum of all positive integers <strong>below</strong> <code>limit</code> that are divisible by <code>a</code> <strong>or</strong> by <code>b</code> (each number counted once). For example <code>sum_multiples(10, 3, 5) = 3+5+6+9 = 23</code>. Assume <code>a, b ≥ 1</code>.</p></div><textarea class="ex-starter" hidden>long long sum_multiples(int limit, int a, int b) {
+    return 0;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(sum_multiples(10, 3, 5), 23);
+    CHECK_INT(sum_multiples(1000, 3, 5), 233168);
+    CHECK_INT(sum_multiples(1, 3, 5), 0);
+    CHECK_INT(sum_multiples(16, 3, 3), 45);
+    CHECK_INT(sum_multiples(1000000, 7, 11), 110389889610LL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(sum_multiples(10, 3, 5), 23);</code></li><li><code>CHECK_INT(sum_multiples(1000, 3, 5), 233168);</code></li><li><code>CHECK_INT(sum_multiples(1, 3, 5), 0);</code></li><li><code>CHECK_INT(sum_multiples(16, 3, 3), 45);</code></li><li><code>CHECK_INT(sum_multiples(1000000, 7, 11), 110389889610LL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sum_multiples</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">23</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sum_multiples</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">233168</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sum_multiples</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sum_multiples</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">45</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">sum_multiples</span><span class="p">(</span><span class="mi">1000000</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">11</span><span class="p">),</span><span class="w"> </span><span class="mf">110389889610L</span><span class="n">L</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(sum_multiples(10, 3, 5), 23);
+    CHECK_INT(sum_multiples(1000, 3, 5), 233168);
+    CHECK_INT(sum_multiples(1, 3, 5), 0);
+    CHECK_INT(sum_multiples(16, 3, 3), 45);
+    CHECK_INT(sum_multiples(1000000, 7, 11), 110389889610LL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">sum_multiples</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">limit</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">limit</span><span class="p">;</span><span class="w"> </span><span class="n">n</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">total</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long long sum_multiples(int limit, int a, int b) {
+    long long total = 0;
+    for (int n = 1; n &lt; limit; n++) {
+        if (n % a == 0 || n % b == 0)
+            total += n;
+    }
+    return total;
+}</textarea></div><ul>
+<li><strong>L2</strong> The accumulator is <code>long long</code>, because for large limits the sum exceeds 2³¹ (the last test sums to about 1.1 × 10¹¹).</li>
+<li><strong>L3</strong> Visit every candidate below the limit. The <code>&lt;</code> comparison excludes <code>limit</code> itself, as specified.</li>
+<li><strong>L4–L5</strong> <code>||</code> counts a number once even when it is a multiple of both (15 for 3 and 5). Adding inside a single <code>if</code> avoids double counting.</li>
+<li><strong>L7</strong> Return the total. (There is also an O(1) formula using arithmetic series and inclusion–exclusion: S(a) + S(b) − S(lcm(a, b)).)</li>
+</ul></div></details></div>
+<h2 id="module-project-an-ascii-mandelbrot-renderer"><a class="anchor" href="#module-project-an-ascii-mandelbrot-renderer">#</a>Module project: an ASCII Mandelbrot renderer</h2>
+<p><strong>Goal.</strong> Render the Mandelbrot set as ASCII art, using only loops, conditions and floating-point arithmetic. For each character cell, map it to a complex number c = x + iy, iterate z → z² + c starting from z = 0, and count how many iterations it takes for |z| to exceed 2 (maximum 80). Points that never escape are in the set (<code>@</code>). Others get a character from a "palette" according to how fast they escaped. Finally, print a histogram of the escape counts.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define W 72</span>
+</span><span class="ln"><span class="cp">#define H 28</span>
+</span><span class="ln"><span class="cp">#define MAX_ITER 80</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">palette</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">" .:-=+*#%"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">levels</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">9</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x_min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-2.2</span><span class="p">,</span><span class="w"> </span><span class="n">x_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span><span class="w"> </span><span class="n">y_min</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-1.2</span><span class="p">,</span><span class="w"> </span><span class="n">y_max</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">histogram</span><span class="p">[</span><span class="mi">10</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">H</span><span class="p">;</span><span class="w"> </span><span class="n">row</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">ci</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y_max</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="p">(</span><span class="n">y_max</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y_min</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">row</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">H</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">col</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">col</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">W</span><span class="p">;</span><span class="w"> </span><span class="n">col</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">cr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x_min</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">x_max</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">x_min</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">col</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">W</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">zr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">zi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">iter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">iter</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">MAX_ITER</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">zr</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">zr</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">zi</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">zi</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mf">4.0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">                </span><span class="kt">double</span><span class="w"> </span><span class="n">new_zr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">zr</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">zr</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">zi</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">zi</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">cr</span><span class="p">;</span>
+</span><span class="ln"><span class="w">                </span><span class="n">zi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">zr</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">zi</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">ci</span><span class="p">;</span>
+</span><span class="ln"><span class="w">                </span><span class="n">zr</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">new_zr</span><span class="p">;</span>
+</span><span class="ln"><span class="w">                </span><span class="n">iter</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="p">}</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">iter</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MAX_ITER</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">                </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'@'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">                </span><span class="n">histogram</span><span class="p">[</span><span class="mi">9</span><span class="p">]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">                </span><span class="kt">int</span><span class="w"> </span><span class="n">level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">iter</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">levels</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">MAX_ITER</span><span class="p">;</span>
+</span><span class="ln"><span class="w">                </span><span class="n">putchar</span><span class="p">(</span><span class="n">palette</span><span class="p">[</span><span class="n">level</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">                </span><span class="n">histogram</span><span class="p">[</span><span class="n">level</span><span class="p">]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="p">)</span><span class="n">W</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">H</span><span class="p">,</span><span class="w"> </span><span class="n">max_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">histogram</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">max_count</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">max_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">histogram</span><span class="p">[</span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">Escape-speed histogram (%ld cells):</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%c %5ld |"</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">9</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">palette</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sc">'@'</span><span class="p">,</span><span class="w"> </span><span class="n">histogram</span><span class="p">[</span><span class="n">k</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">bar</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)(</span><span class="n">histogram</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">50</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">max_count</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">bar</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'#'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+#define W 72
+#define H 28
+#define MAX_ITER 80
+
+int main(void) {
+    const char *palette = &quot; .:-=+*#%&quot;;
+    int levels = 9;
+    double x_min = -2.2, x_max = 0.8, y_min = -1.2, y_max = 1.2;
+    long histogram[10] = {0};
+
+    for (int row = 0; row &lt; H; row++) {
+        double ci = y_max - (y_max - y_min) * row / (H - 1);
+        for (int col = 0; col &lt; W; col++) {
+            double cr = x_min + (x_max - x_min) * col / (W - 1);
+            double zr = 0.0, zi = 0.0;
+            int iter = 0;
+            while (iter &lt; MAX_ITER &amp;&amp; zr * zr + zi * zi &lt;= 4.0) {
+                double new_zr = zr * zr - zi * zi + cr;
+                zi = 2.0 * zr * zi + ci;
+                zr = new_zr;
+                iter++;
+            }
+            if (iter == MAX_ITER) {
+                putchar(&#x27;@&#x27;);
+                histogram[9]++;
+            } else {
+                int level = iter * levels / MAX_ITER;
+                putchar(palette[level]);
+                histogram[level]++;
+            }
+        }
+        putchar(&#x27;\n&#x27;);
+    }
+
+    long total = (long)W * H, max_count = 0;
+    for (int k = 0; k &lt; 10; k++)
+        if (histogram[k] &gt; max_count)
+            max_count = histogram[k];
+    printf(&quot;\nEscape-speed histogram (%ld cells):\n&quot;, total);
+    for (int k = 0; k &lt; 10; k++) {
+        printf(&quot;%c %5ld |&quot;, k &lt; 9 ? palette[k] : &#x27;@&#x27;, histogram[k]);
+        int bar = (int)(histogram[k] * 50 / max_count);
+        for (int b = 0; b &lt; bar; b++)
+            putchar(&#x27;#&#x27;);
+        putchar(&#x27;\n&#x27;);
+    }
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L3–L5</strong> The image size in characters and the iteration cap. More iterations give finer detail at the set's boundary.</li>
+<li><strong>L8–L9</strong> The palette, from fast escape (space) to slow (<code>%</code>). <code>palette[k]</code> indexes a string literal like an array. There are 9 levels plus <code>@</code> for "inside".</li>
+<li><strong>L10</strong> The rectangle of the complex plane to draw. The interesting part of the set lies within −2.2…0.8 on the real axis.</li>
+<li><strong>L11</strong> <code>histogram[10] = {0}</code> creates a 10-element array, all zeros (Module 06). Slot 9 counts the points inside the set.</li>
+<li><strong>L13–L14</strong> Outer loop over rows. Map the row index to the imaginary part <code>ci</code>: row 0 is the top (<code>y_max</code>), row H−1 the bottom. <code>(y_max - y_min) * row / (H - 1)</code> is evaluated left to right in <code>double</code> because the first operand is a <code>double</code>.</li>
+<li><strong>L15–L16</strong> Inner loop over columns, mapping each one to the real part <code>cr</code>.</li>
+<li><strong>L17–L18</strong> Start the iteration at z = 0 with zero iterations counted.</li>
+<li><strong>L19</strong> Loop while we haven't hit the cap <strong>and</strong> |z|² ≤ 4 (|z| ≤ 2). Comparing squared magnitudes avoids a square root. Once |z| &gt; 2 the sequence is guaranteed to escape to infinity. <code>&amp;&amp;</code> short-circuits, so the cap is checked first.</li>
+<li><strong>L20–L22</strong> Complex squaring by hand: (a + bi)² = a² − b² + 2abi, plus c. The new real part goes into a temporary first, because computing <code>zi</code> still needs the <strong>old</strong> <code>zr</code>. Updating <code>zr</code> in place would be a subtle bug.</li>
+<li><strong>L23</strong> Count the iteration.</li>
+<li><strong>L25–L27</strong> Never escaped: a point of the set. Print <code>@</code> and count it in slot 9.</li>
+<li><strong>L28–L31</strong> Escaped after <code>iter</code> steps: scale 0…79 to 0…8 with integer arithmetic, print that palette character and count it.</li>
+<li><strong>L34</strong> End of the row.</li>
+<li><strong>L37–L40</strong> Find the largest histogram bucket so the bars can be scaled to at most 50 characters (the extremum pattern). <code>(long)W * H</code> makes sure the multiplication is done in <code>long</code>.</li>
+<li><strong>L41–L48</strong> Print one bar per bucket: the palette character, the count, then a scaled bar. <code>histogram[k] * 50 / max_count</code> multiplies <strong>before</strong> dividing, which keeps precision in integer arithmetic.</li>
+</ul></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="04-control-flow">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="03-operators-and-expressions.html">← 03. Operators, Expressions and Bit Manipulation</a><a class="next" href="05-functions-and-the-stack.html">05. Functions and the Call Stack →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/memviz.js" defer></script>
+<script src="../assets/widgets.js" defer></script>
+<script src="../assets/app.js" defer></script>
+</body>
+</html>
