@@ -124,3 +124,42 @@ Share nothing if you can; lock in a fixed global order; never call unknown code 
 | `pipe(fds)` | `fds[0]` read end, `fds[1]` write end — close unused ends |
 | `sigaction` | install a handler; handler only sets a `volatile sig_atomic_t` flag |
 | `mmap` / `munmap` | map a file or anonymous memory |
+
+## Debugging and tooling ([Module 22](modules/22-debugging-and-tooling.html))
+
+| Command | Does |
+|---|---|
+| `gdb ./prog` → `break f`, `run`, `bt`, `p x`, `next`, `step`, `finish` | breakpoints, backtrace, inspect, step over / into / out |
+| `watch x` | stop whenever `x` changes |
+| `valgrind --leak-check=full ./prog` | leaks and invalid accesses, no recompile needed |
+| `perf record -g ./prog` then `perf report` | where the time goes, with call graphs |
+| `cmake -S . -B build && cmake --build build` | configure and build out of tree |
+
+## Linking ([Module 23](modules/23-linking-libraries-abi.html))
+
+| Command | Does |
+|---|---|
+| `nm -C file.o` | list symbols: `T` defined, `U` undefined, `t` static |
+| `ldd ./prog` | which shared libraries a program loads |
+| `readelf -h -S file` / `objdump -d file` | ELF header and sections / disassembly |
+| `ar rcs libx.a a.o b.o` | build a static library |
+| `gcc -shared -fPIC -o libx.so x.c` | build a shared library |
+| `dlopen` / `dlsym` / `dlclose` | load a library and look up a symbol at run time |
+
+## Sockets ([Module 24](modules/24-network-programming.html))
+
+| Server | Client |
+|---|---|
+| `socket` → `bind` → `listen` → `accept` → `recv`/`send` → `close` | `socket` → `connect` → `send`/`recv` → `close` |
+
+`send` and `recv` may transfer fewer bytes than asked — always loop. Use `htons`/`ntohl` for byte order and `poll` to wait on many sockets.
+
+## C in practice ([Module 25](modules/25-c-in-practice.html))
+
+| Tool | Rule |
+|---|---|
+| `va_start` / `va_arg(ap, T)` / `va_end` / `va_copy` | `char`/`short` arrive as `int`, `float` as `double` |
+| `setjmp` / `longjmp` | locals changed after `setjmp` must be `volatile`; skipped frames don't clean up |
+| UTF-8 | 1–4 bytes; continuation bytes are `10xxxxxx`; `strlen` counts bytes |
+| `_Generic(x, int: f, double: g)(x)` | compile-time dispatch on type |
+| `volatile uint32_t *reg` | every hardware register access really happens |

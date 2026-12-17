@@ -177,18 +177,18 @@ On Linux and most Unix systems, object files, executables, shared libraries and 
 :::figure The ELF64 header. Every multi-byte field is stored in the byte order given by EI_DATA, so a reader must not assume its own CPU's order
 <svg class="dg" viewBox="0 0 680 160" width="680" role="img">
 <g class="mono sm">
-<rect class="boxr" x="10" y="20" width="100" height="40"/><text x="60" y="38" text-anchor="middle">7F 'E' 'L' 'F'</text><text x="60" y="54" text-anchor="middle" class="t-mut">0–3 magic</text>
-<rect class="boxa" x="110" y="20" width="70" height="40"/><text x="145" y="38" text-anchor="middle">class</text><text x="145" y="54" text-anchor="middle" class="t-mut">4: 1=32 2=64</text>
-<rect class="boxa" x="180" y="20" width="80" height="40"/><text x="220" y="38" text-anchor="middle">data</text><text x="220" y="54" text-anchor="middle" class="t-mut">5: 1=LE 2=BE</text>
-<rect class="boxw" x="260" y="20" width="120" height="40"/><text x="320" y="44" text-anchor="middle">version, ABI, pad</text>
-<rect class="boxg" x="380" y="20" width="70" height="40"/><text x="415" y="38" text-anchor="middle">e_type</text><text x="415" y="54" text-anchor="middle" class="t-mut">16</text>
-<rect class="boxg" x="450" y="20" width="80" height="40"/><text x="490" y="38" text-anchor="middle">e_machine</text><text x="490" y="54" text-anchor="middle" class="t-mut">18</text>
-<rect class="box" x="530" y="20" width="140" height="40"/><text x="600" y="38" text-anchor="middle">e_entry</text><text x="600" y="54" text-anchor="middle" class="t-mut">24 (8 bytes)</text>
-<rect class="box" x="10" y="80" width="150" height="40"/><text x="85" y="98" text-anchor="middle">e_phoff</text><text x="85" y="114" text-anchor="middle" class="t-mut">32</text>
-<rect class="box" x="160" y="80" width="150" height="40"/><text x="235" y="98" text-anchor="middle">e_shoff</text><text x="235" y="114" text-anchor="middle" class="t-mut">40</text>
-<rect class="boxw" x="310" y="80" width="200" height="40"/><text x="410" y="104" text-anchor="middle">flags, sizes, phnum</text>
-<rect class="boxg" x="510" y="80" width="80" height="40"/><text x="550" y="98" text-anchor="middle">e_shnum</text><text x="550" y="114" text-anchor="middle" class="t-mut">60</text>
-<rect class="box" x="590" y="80" width="80" height="40"/><text x="630" y="98" text-anchor="middle">shstrndx</text><text x="630" y="114" text-anchor="middle" class="t-mut">62</text>
+<rect class="boxr" x="10" y="20" width="130" height="40"/><text x="75" y="38" text-anchor="middle">7F 'E' 'L' 'F'</text><text x="75" y="54" text-anchor="middle" class="t-mut">0–3 magic</text>
+<rect class="boxa" x="140" y="20" width="110" height="40"/><text x="195" y="38" text-anchor="middle">class</text><text x="195" y="54" text-anchor="middle" class="t-mut">4: 1=32 2=64</text>
+<rect class="boxa" x="250" y="20" width="110" height="40"/><text x="305" y="38" text-anchor="middle">data</text><text x="305" y="54" text-anchor="middle" class="t-mut">5: 1=LE 2=BE</text>
+<rect class="boxw" x="360" y="20" width="110" height="40"/><text x="415" y="44" text-anchor="middle">ver/ABI/pad</text>
+<rect class="boxg" x="470" y="20" width="100" height="40"/><text x="520" y="38" text-anchor="middle">e_type</text><text x="520" y="54" text-anchor="middle" class="t-mut">16</text>
+<rect class="boxg" x="570" y="20" width="110" height="40"/><text x="625" y="38" text-anchor="middle">e_machine</text><text x="625" y="54" text-anchor="middle" class="t-mut">18</text>
+<rect class="box" x="10" y="80" width="130" height="40"/><text x="75" y="98" text-anchor="middle">e_entry</text><text x="75" y="114" text-anchor="middle" class="t-mut">24 (8 bytes)</text>
+<rect class="box" x="140" y="80" width="110" height="40"/><text x="195" y="98" text-anchor="middle">e_phoff</text><text x="195" y="114" text-anchor="middle" class="t-mut">32</text>
+<rect class="box" x="250" y="80" width="110" height="40"/><text x="305" y="98" text-anchor="middle">e_shoff</text><text x="305" y="114" text-anchor="middle" class="t-mut">40</text>
+<rect class="boxw" x="360" y="80" width="110" height="40"/><text x="415" y="104" text-anchor="middle">flags, sizes</text>
+<rect class="boxg" x="470" y="80" width="100" height="40"/><text x="520" y="98" text-anchor="middle">e_shnum</text><text x="520" y="114" text-anchor="middle" class="t-mut">60</text>
+<rect class="box" x="570" y="80" width="110" height="40"/><text x="625" y="98" text-anchor="middle">shstrndx</text><text x="625" y="114" text-anchor="middle" class="t-mut">62</text>
 </g>
 <text x="10" y="148" class="sm t-mut">e_type: 1 relocatable (.o), 2 executable, 3 shared object / PIE · e_machine: 62 = x86-64, 183 = AArch64</text>
 </svg>
