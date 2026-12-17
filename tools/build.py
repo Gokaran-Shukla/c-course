@@ -25,7 +25,7 @@ Blocks
     :::layout struct Name      struct layout with offsets & padding (x86-64 sizes)
     :::memmap [caption]        process address-space diagram: "label | note"
     :::figure [caption]        raw SVG/HTML figure
-    :::widget name [args]      interactive widget (intbits, floatbits, endian, ptrarith, structpad, ascii, shift)
+    :::widget name [args]      interactive widget (intbits, floatbits, endian, ptrarith, structpad, ascii, bitops, sortviz, bsearch, bigo, editdist)
 """
 from __future__ import annotations
 
@@ -806,6 +806,11 @@ int main(void) {
 <div class="widget" data-widget="intbits" data-args=""></div>
 <div class="widget" data-widget="floatbits" data-args=""></div>
 <div class="widget" data-widget="structpad" data-args=""></div>
+<div class="widget" data-widget="endian" data-args=""></div>
+<div class="widget" data-widget="bitops" data-args=""></div>
+<div class="widget" data-widget="sortviz" data-args="alg=quick n=48"></div>
+<div class="widget" data-widget="bsearch" data-args=""></div>
+<div class="widget" data-widget="editdist" data-args=""></div>
 """
     (OUT / "playground.html").write_text(page("Playground", pg, nav, "", page_id="playground"))
     arena = """
