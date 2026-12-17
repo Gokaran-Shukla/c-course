@@ -448,3 +448,4 @@ figure.custom svg { max-width: 100%; height: auto; display: block; margin: 0 aut
 .cs-c.cur { outline: 3px solid var(--ink); outline-offset: 1px; }
 .cs-line { display: inline-block; font: 12px var(--mono); background: var(--bg2); border-radius: 4px; padding: 1px 6px; margin: 2px; }
 .t-good { color: var(--good); } .t-bad { color: var(--bad); }
+.am-svg { color: var(--ink); background: var(--bg2); border-radius: 8px; max-width: 100%; height: auto; display: block; margin: 8px 0; }
