@@ -1,0 +1,24 @@
+{
+  "title": "C Mastery: from first program to systems programming",
+  "upload_type": "lesson",
+  "description": "An exhaustive, interactive, open C course in 25 modules (~240 hours). It takes you from hello, world to memory layout, pointers, the heap, hand-built data structures, undefined behaviour and security, performance engineering, threads, POSIX systems programming — a complete bytecode language implementation — and then professional practice: debugging and profiling tools, linking and the ABI, network programming, Unicode, modern C23 and embedded C.",
+  "creators": [
+    {
+      "name": "Shukla, Gokaran",
+      "orcid": "0000-0001-9332-3332",
+    }
+  ],
+  "license": "cc-by-4.0",
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/Gokaran-Shukla/c-course",
+      "relation": "isSupplementTo",
+      "scheme": "url"
+    },
+    {
+      "identifier": "https://gokaran-shukla.github.io/c-course/",
+      "relation": "isDocumentedBy",
+      "scheme": "url"
+    }
+  ]
+}
