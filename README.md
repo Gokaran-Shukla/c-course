@@ -1,8 +1,33 @@
 # C Mastery: from first program to systems programming
 
-An exhaustive, interactive, open C course in **25 modules (~240 hours)**. It takes you from `hello, world` to memory layout, pointers, the heap, hand-built data structures, undefined behaviour and security, performance engineering, threads, POSIX systems programming — a complete bytecode language implementation — and then professional practice: debugging and profiling tools, linking and the ABI, network programming, Unicode, modern C23 and embedded C.
+An exhaustive, interactive, open C course in **29 modules (~270 hours)**. It takes you from `hello, world` to memory layout, pointers, the heap, hand-built data structures, undefined behaviour and security, performance engineering, threads, POSIX systems programming — a complete bytecode language implementation — and then professional practice: debugging and profiling tools, linking and the ABI, network programming, Unicode, modern C23 and embedded C.
 
 **▶ Open the course website: https://gokaran-shukla.github.io/c-course/**
+
+## Built on twenty books
+
+Every module ends with **Twenty books, one chapter**: what the books agree on about its topic, what each adds, and where they differ. The site's Book Map lists 262 chapters and links each to the sections that teach its main topics. The text, programs and exercises are original; nothing is copied from the books.
+
+1. *The C Programming Language*, Brian W. Kernighan and Dennis M. Ritchie (2nd ed., 1988)
+2. *C Programming: A Modern Approach*, K. N. King (2nd ed., 2008)
+3. *C Primer Plus*, Stephen Prata (6th ed., 2013)
+4. *Modern C*, Jens Gustedt (2nd ed., 2019)
+5. *Effective C*, Robert C. Seacord (2nd ed., 2024)
+6. *21st Century C*, Ben Klemens (2nd ed., 2014)
+7. *Expert C Programming: Deep C Secrets*, Peter van der Linden (1994)
+8. *C Traps and Pitfalls*, Andrew Koenig (1989)
+9. *Understanding and Using C Pointers*, Richard Reese (2013)
+10. *C: A Reference Manual*, Samuel P. Harbison III and Guy L. Steele Jr. (5th ed., 2002)
+11. *The Practice of Programming*, Brian W. Kernighan and Rob Pike (1999)
+12. *C Interfaces and Implementations*, David R. Hanson (1996)
+13. *Secure Coding in C and C++*, Robert C. Seacord (2nd ed., 2013)
+14. *Algorithms in C, Parts 1–4*, Robert Sedgewick (3rd ed., 1998)
+15. *Computer Systems: A Programmer's Perspective*, Randal E. Bryant and David R. O'Hallaron (3rd ed., 2015)
+16. *Advanced Programming in the UNIX Environment*, W. Richard Stevens and Stephen A. Rago (3rd ed., 2013)
+17. *The Linux Programming Interface*, Michael Kerrisk (2010)
+18. *Linkers and Loaders*, John R. Levine (1999)
+19. *Crafting Interpreters, Part III*, Robert Nystrom (2021)
+20. *Beej's Guide to Network Programming*, Brian "Beej" Hall (online, kept up to date)
 
 ## What makes it different
 
@@ -55,6 +80,10 @@ An exhaustive, interactive, open C course in **25 modules (~240 hours)**. It tak
 | 23 | Linking, Libraries and the ABI | V |
 | 24 | Network Programming with Sockets | V |
 | 25 | C in Practice: Variadics, Non-local Jumps, Unicode, Modern C and Embedded | V |
+| 26 | Balanced Trees, Radix Sorting and Tries | VI |
+| 27 | Files, Daemons, Shared Memory and Terminals | VI |
+| 28 | Interfaces, Atoms, Exceptions and Big Numbers | VI |
+| 29 | Objects, Closures and Garbage Collection in C | VI |
 
 ## Repository layout
 

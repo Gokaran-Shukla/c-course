@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Files, Daemons, Shared Memory and Terminals · C Mastery</title>
+<meta name="description" content="An interactive C programming course from beginner to systems level, with tutorials, diagrams and step-by-step memory visualizations, single- and multiple-answer quizzes and an auto-graded exercise for every concept, and an ambitious project after every module, all with line-by-line solutions. Readers compile and run C in the browser. Similar to an online textbook or tutorial site.">
+<meta name="description" content="Learn C from the bits up: memory, pointers, data structures and systems programming">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232856b6'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>C</text></svg>">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<link rel="stylesheet" href="../assets/booklayer.css">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">C</span> <span>C Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../book-map.html">Book Map</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-how-c-works.html" data-mod="01-how-c-works"><span class="mnum">1</span><span class="mtitle">How C Works: From Source Code to a Running Program</span><span class="mprog" data-mod="01-how-c-works"></span></a></li><li class=""><a href="../modules/02-types-and-data.html" data-mod="02-types-and-data"><span class="mnum">2</span><span class="mtitle">Data in Memory: Integers, Floating Point and Characters</span><span class="mprog" data-mod="02-types-and-data"></span></a></li><li class=""><a href="../modules/03-operators-and-expressions.html" data-mod="03-operators-and-expressions"><span class="mnum">3</span><span class="mtitle">Operators, Expressions and Bit Manipulation</span><span class="mprog" data-mod="03-operators-and-expressions"></span></a></li><li class=""><a href="../modules/04-control-flow.html" data-mod="04-control-flow"><span class="mnum">4</span><span class="mtitle">Control Flow: Decisions and Loops</span><span class="mprog" data-mod="04-control-flow"></span></a></li><li class=""><a href="../modules/05-functions-and-the-stack.html" data-mod="05-functions-and-the-stack"><span class="mnum">5</span><span class="mtitle">Functions and the Call Stack</span><span class="mprog" data-mod="05-functions-and-the-stack"></span></a></li><li class="side-part">Part II · Memory and Pointers</li><li class=""><a href="../modules/06-arrays.html" data-mod="06-arrays"><span class="mnum">6</span><span class="mtitle">Arrays: Contiguous Memory</span><span class="mprog" data-mod="06-arrays"></span></a></li><li class=""><a href="../modules/07-pointers.html" data-mod="07-pointers"><span class="mnum">7</span><span class="mtitle">Pointers: Addresses You Can Hold</span><span class="mprog" data-mod="07-pointers"></span></a></li><li class=""><a href="../modules/08-strings.html" data-mod="08-strings"><span class="mnum">8</span><span class="mtitle">Strings: Characters, Terminators and Text Processing</span><span class="mprog" data-mod="08-strings"></span></a></li><li class=""><a href="../modules/09-dynamic-memory.html" data-mod="09-dynamic-memory"><span class="mnum">9</span><span class="mtitle">Dynamic Memory: The Heap, Ownership and Leaks</span><span class="mprog" data-mod="09-dynamic-memory"></span></a></li><li class=""><a href="../modules/10-structs-unions-enums.html" data-mod="10-structs-unions-enums"><span class="mnum">10</span><span class="mtitle">Structs, Unions and Enums: Building Your Own Types</span><span class="mprog" data-mod="10-structs-unions-enums"></span></a></li><li class=""><a href="../modules/11-advanced-pointers.html" data-mod="11-advanced-pointers"><span class="mnum">11</span><span class="mtitle">Advanced Pointers: Function Pointers, void * and Multi-level Indirection</span><span class="mprog" data-mod="11-advanced-pointers"></span></a></li><li class="side-part">Part III · Building Real Programs</li><li class=""><a href="../modules/12-preprocessor-and-modules.html" data-mod="12-preprocessor-and-modules"><span class="mnum">12</span><span class="mtitle">The Preprocessor, Multi-File Programs and Build Tools</span><span class="mprog" data-mod="12-preprocessor-and-modules"></span></a></li><li class=""><a href="../modules/13-input-output-and-files.html" data-mod="13-input-output-and-files"><span class="mnum">13</span><span class="mtitle">Input, Output and Files</span><span class="mprog" data-mod="13-input-output-and-files"></span></a></li><li class=""><a href="../modules/14-data-structures-linear.html" data-mod="14-data-structures-linear"><span class="mnum">14</span><span class="mtitle">Data Structures I: Linear Structures</span><span class="mprog" data-mod="14-data-structures-linear"></span></a></li><li class=""><a href="../modules/15-data-structures-nonlinear.html" data-mod="15-data-structures-nonlinear"><span class="mnum">15</span><span class="mtitle">Data Structures II: Hashing, Trees, Heaps and Graphs</span><span class="mprog" data-mod="15-data-structures-nonlinear"></span></a></li><li class=""><a href="../modules/16-algorithms.html" data-mod="16-algorithms"><span class="mnum">16</span><span class="mtitle">Algorithms and Complexity</span><span class="mprog" data-mod="16-algorithms"></span></a></li><li class=""><a href="../modules/17-undefined-behaviour-security-testing.html" data-mod="17-undefined-behaviour-security-testing"><span class="mnum">17</span><span class="mtitle">Undefined Behaviour, Security and Testing</span><span class="mprog" data-mod="17-undefined-behaviour-security-testing"></span></a></li><li class=""><a href="../modules/18-performance.html" data-mod="18-performance"><span class="mnum">18</span><span class="mtitle">Performance Engineering</span><span class="mprog" data-mod="18-performance"></span></a></li><li class="side-part">Part IV · Systems and Expert</li><li class=""><a href="../modules/19-concurrency.html" data-mod="19-concurrency"><span class="mnum">19</span><span class="mtitle">Concurrency with Threads and Atomics</span><span class="mprog" data-mod="19-concurrency"></span></a></li><li class=""><a href="../modules/20-posix-systems-programming.html" data-mod="20-posix-systems-programming"><span class="mnum">20</span><span class="mtitle">Systems Programming with POSIX</span><span class="mprog" data-mod="20-posix-systems-programming"></span></a></li><li class=""><a href="../modules/21-capstone-language.html" data-mod="21-capstone-language"><span class="mnum">21</span><span class="mtitle">Capstone: Building a Programming Language</span><span class="mprog" data-mod="21-capstone-language"></span></a></li><li class="side-part">Part V · Professional C</li><li class=""><a href="../modules/22-debugging-and-tooling.html" data-mod="22-debugging-and-tooling"><span class="mnum">22</span><span class="mtitle">Debugging, Profiling and Build Tooling</span><span class="mprog" data-mod="22-debugging-and-tooling"></span></a></li><li class=""><a href="../modules/23-linking-libraries-abi.html" data-mod="23-linking-libraries-abi"><span class="mnum">23</span><span class="mtitle">Linking, Libraries and the ABI</span><span class="mprog" data-mod="23-linking-libraries-abi"></span></a></li><li class=""><a href="../modules/24-network-programming.html" data-mod="24-network-programming"><span class="mnum">24</span><span class="mtitle">Network Programming with Sockets</span><span class="mprog" data-mod="24-network-programming"></span></a></li><li class=""><a href="../modules/25-c-in-practice.html" data-mod="25-c-in-practice"><span class="mnum">25</span><span class="mtitle">C in Practice: Variadics, Non-local Jumps, Unicode, Modern C and Embedded</span><span class="mprog" data-mod="25-c-in-practice"></span></a></li><li class="side-part">Part VI · Going Further</li><li class=""><a href="../modules/26-ordered-structures.html" data-mod="26-ordered-structures"><span class="mnum">26</span><span class="mtitle">Balanced Trees, Radix Sorting and Tries</span><span class="mprog" data-mod="26-ordered-structures"></span></a></li><li class="active"><a href="../modules/27-files-daemons-ipc.html" data-mod="27-files-daemons-ipc"><span class="mnum">27</span><span class="mtitle">Files, Daemons, Shared Memory and Terminals</span><span class="mprog" data-mod="27-files-daemons-ipc"></span></a></li><li class=""><a href="../modules/28-interfaces-and-big-numbers.html" data-mod="28-interfaces-and-big-numbers"><span class="mnum">28</span><span class="mtitle">Interfaces, Atoms, Exceptions and Big Numbers</span><span class="mprog" data-mod="28-interfaces-and-big-numbers"></span></a></li><li class=""><a href="../modules/29-objects-closures-gc.html" data-mod="29-objects-closures-gc"><span class="mnum">29</span><span class="mtitle">Objects, Closures and Garbage Collection in C</span><span class="mprog" data-mod="29-objects-closures-gc"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../book-map.html">Book map</a> · <a href="../glossary.html">Glossary</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="27-files-daemons-ipc">
+  <div class="module-hero">
+    <div class="kicker">Module 27 <span class="pill focus">★★ Useful</span><span class="pill">⏱ 8 h</span><span class="pill">6 quizzes</span><span class="pill">3 exercises</span><span class="pill">0 memory diagrams</span></div>
+    <h1>Files, Daemons, Shared Memory and Terminals</h1>
+    <p class="lede">Asking the system about files with stat; walking directories; the environment and user database; process groups, sessions and daemons; file locks; shared memory and semaphores between processes; and controlling the terminal. Project — a small disk-usage tool.</p>
+    <div class="mod-score" data-mod="27-files-daemons-ipc"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#27-1-stat-and-directories">27.1 stat and directories</a></li><li><a href="#27-2-the-environment-users-and-limits">27.2 The environment, users and limits</a></li><li><a href="#27-3-process-groups-sessions-and-daemons">27.3 Process groups, sessions and daemons</a></li><li><a href="#27-4-locking-files">27.4 Locking files</a></li><li><a href="#27-5-shared-memory-and-semaphores">27.5 Shared memory and semaphores</a></li><li><a href="#27-6-the-terminal">27.6 The terminal</a></li><li><a href="#module-project-disk-usage">Module project: disk usage</a></li><li><a href="#twenty-books-one-chapter">Twenty books, one chapter</a></li></ol></details>
+  <p>Module 20 covered descriptors, <code>fork</code>, <code>exec</code>, pipes and signals. This module adds what real Unix programs need next. All the programs are for Linux and other POSIX systems.</p>
+<div class="startcard" data-second="27.6"><div class="sc-h">In plain words</div><p>Module 20 taught files and processes. This one goes further: directories, background services, memory shared between processes, file locks, and the terminal itself.</p><div class="sc-h">When you finish, you can</div><ul><li>walk through a directory tree</li><li>turn a program into a background service</li><li>let two processes share memory safely</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="daemon">daemon</button><button type="button" class="gl chip" data-g="shared-memory">shared memory</button><button type="button" class="gl chip" data-g="semaphore">semaphore</button><button type="button" class="gl chip" data-g="environment-variable">environment variable</button><button type="button" class="gl chip" data-g="terminal">terminal</button><button type="button" class="gl chip" data-g="process">process</button></div></div>
+
+<h2 id="27-1-stat-and-directories"><a class="anchor" href="#27-1-stat-and-directories">#</a>27.1 stat and directories</h2>
+<p><code>stat</code> fills a struct with everything the system knows about a file: its type, size, owner, permissions and times. The name is <em>not</em> in there. A file can have several names, and names live in <strong>directories</strong>, which are lists of (name, file number) pairs.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;dirent.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/stat.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">FILE</span><span class="w"> </span><span class="o">*</span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fopen</span><span class="p">(</span><span class="s">"note.txt"</span><span class="p">,</span><span class="w"> </span><span class="s">"w"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">f</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">fputs</span><span class="p">(</span><span class="s">"hello</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">fclose</span><span class="p">(</span><span class="n">f</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">stat</span><span class="w"> </span><span class="n">st</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">stat</span><span class="p">(</span><span class="s">"note.txt"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">st</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">perror</span><span class="p">(</span><span class="s">"stat"</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"size %lld, regular file: %s, owner may write: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">st</span><span class="p">.</span><span class="n">st_size</span><span class="p">,</span>
+</span><span class="ln"><span class="w">           </span><span class="n">S_ISREG</span><span class="p">(</span><span class="n">st</span><span class="p">.</span><span class="n">st_mode</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">,</span><span class="w"> </span><span class="n">st</span><span class="p">.</span><span class="n">st_mode</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="n">S_IWUSR</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">DIR</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">opendir</span><span class="p">(</span><span class="s">"."</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">dirent</span><span class="w"> </span><span class="o">*</span><span class="n">e</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">((</span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">readdir</span><span class="p">(</span><span class="n">d</span><span class="p">))</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="n">n</span><span class="o">++</span><span class="p">;</span><span class="w">            </span><span class="cm">/* includes "." and ".." */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">closedir</span><span class="p">(</span><span class="n">d</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"at least 3 entries here: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">unlink</span><span class="p">(</span><span class="s">"note.txt"</span><span class="p">);</span><span class="w">                              </span><span class="cm">/* removes the name; the file goes with its last name */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#define _POSIX_C_SOURCE 200809L
+#include &lt;dirent.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;sys/stat.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    FILE *f = fopen(&quot;note.txt&quot;, &quot;w&quot;);
+    if (!f) return 1;
+    fputs(&quot;hello\n&quot;, f);
+    fclose(f);
+    struct stat st;
+    if (stat(&quot;note.txt&quot;, &amp;st) != 0) { perror(&quot;stat&quot;); return 1; }
+    printf(&quot;size %lld, regular file: %s, owner may write: %s\n&quot;, (long long)st.st_size,
+           S_ISREG(st.st_mode) ? &quot;yes&quot; : &quot;no&quot;, st.st_mode &amp; S_IWUSR ? &quot;yes&quot; : &quot;no&quot;);
+    DIR *d = opendir(&quot;.&quot;);
+    if (!d) return 1;
+    int n = 0;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL) n++;            /* includes &quot;.&quot; and &quot;..&quot; */
+    closedir(d);
+    printf(&quot;at least 3 entries here: %s\n&quot;, n &gt;= 3 ? &quot;yes&quot; : &quot;no&quot;);
+    unlink(&quot;note.txt&quot;);                              /* removes the name; the file goes with its last name */
+    return 0;
+}</textarea></div>
+<p>Use <code>lstat</code> when you walk through a tree. <code>stat</code> follows symbolic links, and a link to a parent directory would send you round in circles.</p>
+<aside class="callout warn"><div class="callout-title">Checking first and using later</div><p>"If the file isn't there, create it" is a race: another process can act between your check and your use. Let one call do both. <code>open(name, O_CREAT | O_EXCL, 0600)</code> creates the file or fails if it exists.</p></aside>
+<div class="quiz" data-qid="27-files-daemons-ipc-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>unlink("a.txt")</code> succeeds while another program still has the file open. What happens?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q1"><span class="opt-text">The other program crashes at its next read</span></label><label class="opt" data-correct="1"><input type="radio" name="27-files-daemons-ipc-q1"><span class="opt-text">The name disappears, but the file's data stay until the last descriptor is closed</span></label><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q1"><span class="opt-text">The data are erased at once</span></label><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q1"><span class="opt-text"><code>unlink</code> waits until the file is closed</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A file is deleted when it has no names and no open descriptors. Programs use this for temporary files that clean up after themselves.</p></div></div>
+<div class="exercise" data-eid="27-files-daemons-ipc-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">The type of a path</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>char path_type(const char *path)</code> that returns <code>'f'</code> for a regular file, <code>'d'</code> for a directory, <code>'l'</code> for a symbolic link, <code>'o'</code> for anything else and <code>'-'</code> if nothing is there.</p></div><textarea class="ex-starter" hidden>#define _POSIX_C_SOURCE 200809L
+#include &lt;sys/stat.h&gt;
+#include &lt;unistd.h&gt;
+
+char path_type(const char *path) {
+    struct stat st;
+    return stat(path, &amp;st) == 0 ? &#x27;f&#x27; : &#x27;-&#x27;;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    FILE *f = fopen(&quot;pt_a&quot;, &quot;w&quot;);
+    if (f) fclose(f);
+    CHECK_INT(symlink(&quot;pt_a&quot;, &quot;pt_b&quot;), 0);
+    CHECK_INT(path_type(&quot;pt_a&quot;), &#x27;f&#x27;);
+    CHECK_INT(path_type(&quot;.&quot;), &#x27;d&#x27;);
+    CHECK_INT(path_type(&quot;pt_b&quot;), &#x27;l&#x27;);
+    CHECK_INT(path_type(&quot;/dev/null&quot;), &#x27;o&#x27;);
+    CHECK_INT(path_type(&quot;no such file&quot;), &#x27;-&#x27;);
+    unlink(&quot;pt_a&quot;); unlink(&quot;pt_b&quot;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(symlink(&quot;pt_a&quot;, &quot;pt_b&quot;), 0);</code></li><li><code>CHECK_INT(path_type(&quot;pt_a&quot;), &#x27;f&#x27;);</code></li><li><code>CHECK_INT(path_type(&quot;.&quot;), &#x27;d&#x27;);</code></li><li><code>CHECK_INT(path_type(&quot;pt_b&quot;), &#x27;l&#x27;);</code></li><li><code>CHECK_INT(path_type(&quot;/dev/null&quot;), &#x27;o&#x27;);</code></li><li><code>CHECK_INT(path_type(&quot;no such file&quot;), &#x27;-&#x27;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">FILE</span><span class="w"> </span><span class="o">*</span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fopen</span><span class="p">(</span><span class="s">"pt_a"</span><span class="p">,</span><span class="w"> </span><span class="s">"w"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="w"> </span><span class="n">fclose</span><span class="p">(</span><span class="n">f</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">symlink</span><span class="p">(</span><span class="s">"pt_a"</span><span class="p">,</span><span class="w"> </span><span class="s">"pt_b"</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">path_type</span><span class="p">(</span><span class="s">"pt_a"</span><span class="p">),</span><span class="w"> </span><span class="sc">'f'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">path_type</span><span class="p">(</span><span class="s">"."</span><span class="p">),</span><span class="w"> </span><span class="sc">'d'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">path_type</span><span class="p">(</span><span class="s">"pt_b"</span><span class="p">),</span><span class="w"> </span><span class="sc">'l'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">path_type</span><span class="p">(</span><span class="s">"/dev/null"</span><span class="p">),</span><span class="w"> </span><span class="sc">'o'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">path_type</span><span class="p">(</span><span class="s">"no such file"</span><span class="p">),</span><span class="w"> </span><span class="sc">'-'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">unlink</span><span class="p">(</span><span class="s">"pt_a"</span><span class="p">);</span><span class="w"> </span><span class="n">unlink</span><span class="p">(</span><span class="s">"pt_b"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    FILE *f = fopen(&quot;pt_a&quot;, &quot;w&quot;);
+    if (f) fclose(f);
+    CHECK_INT(symlink(&quot;pt_a&quot;, &quot;pt_b&quot;), 0);
+    CHECK_INT(path_type(&quot;pt_a&quot;), &#x27;f&#x27;);
+    CHECK_INT(path_type(&quot;.&quot;), &#x27;d&#x27;);
+    CHECK_INT(path_type(&quot;pt_b&quot;), &#x27;l&#x27;);
+    CHECK_INT(path_type(&quot;/dev/null&quot;), &#x27;o&#x27;);
+    CHECK_INT(path_type(&quot;no such file&quot;), &#x27;-&#x27;);
+    unlink(&quot;pt_a&quot;); unlink(&quot;pt_b&quot;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/stat.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">char</span><span class="w"> </span><span class="nf">path_type</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">path</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">stat</span><span class="w"> </span><span class="n">st</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">lstat</span><span class="p">(</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">st</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="sc">'-'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">S_ISREG</span><span class="p">(</span><span class="n">st</span><span class="p">.</span><span class="n">st_mode</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="sc">'f'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">S_ISDIR</span><span class="p">(</span><span class="n">st</span><span class="p">.</span><span class="n">st_mode</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="sc">'d'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">S_ISLNK</span><span class="p">(</span><span class="n">st</span><span class="p">.</span><span class="n">st_mode</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="sc">'l'</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="sc">'o'</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#define _POSIX_C_SOURCE 200809L
+#include &lt;sys/stat.h&gt;
+#include &lt;unistd.h&gt;
+
+char path_type(const char *path) {
+    struct stat st;
+    if (lstat(path, &amp;st) != 0) return &#x27;-&#x27;;
+    if (S_ISREG(st.st_mode)) return &#x27;f&#x27;;
+    if (S_ISDIR(st.st_mode)) return &#x27;d&#x27;;
+    if (S_ISLNK(st.st_mode)) return &#x27;l&#x27;;
+    return &#x27;o&#x27;;
+}</textarea></div><ul>
+<li><strong>L7</strong> <code>lstat</code> describes the link itself. With <code>stat</code> a link would look like the file it points to.</li>
+<li><strong>L8–L10</strong> The type is hidden in some bits of <code>st_mode</code>; the macros take it out.</li>
+<li><strong>L11</strong> Devices, sockets and named pipes are left.</li>
+</ul></div></details></div>
+<h2 id="27-2-the-environment-users-and-limits"><a class="anchor" href="#27-2-the-environment-users-and-limits">#</a>27.2 The environment, users and limits</h2>
+<p>A new process inherits a list of <code>NAME=value</code> texts from its parent: the <strong>environment</strong>. Read one with <code>getenv</code>. The result may be NULL, and it belongs to the system, so don't free or change it. <code>setenv</code> changes the environment of your own process and of children started later, never of the parent. That is why <code>cd</code> and <code>export</code> must be built into the shell.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/resource.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/wait.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">setenv</span><span class="p">(</span><span class="s">"COURSE_MODE"</span><span class="p">,</span><span class="w"> </span><span class="s">"parent"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">pid_t</span><span class="w"> </span><span class="n">pid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fork</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pid</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">setenv</span><span class="p">(</span><span class="s">"COURSE_MODE"</span><span class="p">,</span><span class="w"> </span><span class="s">"child"</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"child sees  %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">getenv</span><span class="p">(</span><span class="s">"COURSE_MODE"</span><span class="p">));</span>
+</span><span class="ln"><span class="w">        </span><span class="n">fflush</span><span class="p">(</span><span class="n">stdout</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">_exit</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">waitpid</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"parent sees %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">getenv</span><span class="p">(</span><span class="s">"COURSE_MODE"</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">rlimit</span><span class="w"> </span><span class="n">lim</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">getrlimit</span><span class="p">(</span><span class="n">RLIMIT_NOFILE</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lim</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"a limit on open files exists: %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">lim</span><span class="p">.</span><span class="n">rlim_cur</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"no"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#define _POSIX_C_SOURCE 200809L
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;sys/resource.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    setenv(&quot;COURSE_MODE&quot;, &quot;parent&quot;, 1);
+    pid_t pid = fork();
+    if (pid == 0) {
+        setenv(&quot;COURSE_MODE&quot;, &quot;child&quot;, 1);
+        printf(&quot;child sees  %s\n&quot;, getenv(&quot;COURSE_MODE&quot;));
+        fflush(stdout);
+        _exit(0);
+    }
+    waitpid(pid, NULL, 0);
+    printf(&quot;parent sees %s\n&quot;, getenv(&quot;COURSE_MODE&quot;));
+    struct rlimit lim;
+    if (getrlimit(RLIMIT_NOFILE, &amp;lim) == 0)
+        printf(&quot;a limit on open files exists: %s\n&quot;, lim.rlim_cur &gt; 0 ? &quot;yes&quot; : &quot;no&quot;);
+    return 0;
+}</textarea></div>
+<p>User names live in a database that <code>getpwuid(getuid())</code> reads. The kernel itself knows only numbers.</p>
+<div class="quiz" data-qid="27-files-daemons-ipc-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program calls <code>setenv("PATH", "/tmp", 1)</code> and exits. What does the shell's <code>PATH</code> look like afterwards?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="27-files-daemons-ipc-q2"><span class="opt-text">Unchanged</span></label><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q2"><span class="opt-text"><code>/tmp</code></span></label><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q2"><span class="opt-text"><code>/tmp</code> in front of the old value</span></label><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q2"><span class="opt-text">Undefined</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The program changed its own copy. Nothing a child does can change the environment of its parent.</p></div></div>
+<h2 id="27-3-process-groups-sessions-and-daemons"><a class="anchor" href="#27-3-process-groups-sessions-and-daemons">#</a>27.3 Process groups, sessions and daemons</h2>
+<p>When you press Ctrl+C, every program in <code>ls | sort | less</code> receives the signal, not just one. The shell has put them into one <strong>process group</strong>. All groups started from one terminal form a <strong>session</strong>. When the terminal closes, its session gets the signal SIGHUP, and most programs end.</p>
+<p>A <strong>daemon</strong> must survive that. The classic recipe has a reason for each step:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>fork</code>, the parent exits</td>
+<td>the shell gets its prompt back; the child isn't a group leader</td>
+</tr>
+<tr>
+<td><code>setsid()</code> in the child</td>
+<td>a new session without a terminal</td>
+</tr>
+<tr>
+<td><code>chdir("/")</code></td>
+<td>don't keep a disk busy that someone wants to remove</td>
+</tr>
+<tr>
+<td>redirect 0, 1, 2 to <code>/dev/null</code> or a log</td>
+<td>there is no terminal to write to</td>
+</tr>
+</tbody>
+</table>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;fcntl.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/wait.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pipe</span><span class="p">(</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">pid_t</span><span class="w"> </span><span class="n">pid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fork</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pid</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">close</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">pid_t</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">setsid</span><span class="p">();</span><span class="w">                        </span><span class="cm">/* works: a fresh child leads no group */</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">leader</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">getpid</span><span class="p">()</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">getpgrp</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">getpid</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">no_terminal</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open</span><span class="p">(</span><span class="s">"/dev/tty"</span><span class="p">,</span><span class="w"> </span><span class="n">O_RDWR</span><span class="p">)</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">     </span><span class="cm">/* "my terminal" */</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">msg</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{(</span><span class="kt">char</span><span class="p">)(</span><span class="sc">'0'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">leader</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="p">)(</span><span class="sc">'0'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">no_terminal</span><span class="p">)};</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">write</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">msg</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="n">_exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">_exit</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">close</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">msg</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">read</span><span class="p">(</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">msg</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">waitpid</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"leads its own session: %c, has no terminal: %c</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">msg</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">msg</span><span class="p">[</span><span class="mi">1</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#define _POSIX_C_SOURCE 200809L
+#include &lt;fcntl.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    int p[2];
+    if (pipe(p) != 0) return 1;
+    pid_t pid = fork();
+    if (pid == 0) {
+        close(p[0]);
+        pid_t s = setsid();                        /* works: a fresh child leads no group */
+        int leader = s == getpid() &amp;&amp; getpgrp() == getpid();
+        int no_terminal = open(&quot;/dev/tty&quot;, O_RDWR) &lt; 0;     /* &quot;my terminal&quot; */
+        char msg[2] = {(char)(&#x27;0&#x27; + leader), (char)(&#x27;0&#x27; + no_terminal)};
+        if (write(p[1], msg, 2) != 2) _exit(1);
+        _exit(0);
+    }
+    close(p[1]);
+    char msg[2] = {0};
+    if (read(p[0], msg, 2) != 2) return 1;
+    waitpid(pid, NULL, 0);
+    printf(&quot;leads its own session: %c, has no terminal: %c\n&quot;, msg[0], msg[1]);
+    return 0;
+}</textarea></div>
+<p>On systems with systemd, let the system do this work: write an ordinary program that stays in the foreground, and a small service file. The recipe above is still what happens underneath.</p>
+<div class="quiz" data-qid="27-files-daemons-ipc-q3" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Why does a daemon call <code>fork</code> before <code>setsid</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="27-files-daemons-ipc-q3"><span class="opt-text"><code>setsid</code> fails for a process that already leads a process group</span></label><label class="opt" data-correct="1"><input type="checkbox" name="27-files-daemons-ipc-q3"><span class="opt-text">The shell that started the program can go on</span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-files-daemons-ipc-q3"><span class="opt-text">Because a child process has more rights</span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-files-daemons-ipc-q3"><span class="opt-text">To double its speed</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A program started from a shell normally leads its own group. Its child has a new number and leads nothing, so <code>setsid</code> works there.</p></div></div>
+<h2 id="27-4-locking-files"><a class="anchor" href="#27-4-locking-files">#</a>27.4 Locking files</h2>
+<p>Two processes that both read a counter from a file, add one and write it back will lose updates, just like threads without a mutex. <code>fcntl</code> can lock a file or a range of bytes. The lock is <strong>advisory</strong>: it only stops programs that also ask for it.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;fcntl.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/wait.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">add</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">flock</span><span class="w"> </span><span class="n">lk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">l_type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">F_WRLCK</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">l_whence</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SEEK_SET</span><span class="p">};</span><span class="w">     </span><span class="cm">/* l_len 0: the whole file */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fcntl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">F_SETLKW</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lk</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w">                       </span><span class="cm">/* W: wait for the lock */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pread</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="p">(</span><span class="kt">ssize_t</span><span class="p">)</span><span class="k">sizeof</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">v</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pwrite</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="p">(</span><span class="kt">ssize_t</span><span class="p">)</span><span class="k">sizeof</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="n">perror</span><span class="p">(</span><span class="s">"pwrite"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">lk</span><span class="p">.</span><span class="n">l_type</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">F_UNLCK</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">fcntl</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="n">F_SETLK</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lk</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">fd</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">open</span><span class="p">(</span><span class="s">"counter.bin"</span><span class="p">,</span><span class="w"> </span><span class="n">O_RDWR</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_CREAT</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">O_TRUNC</span><span class="p">,</span><span class="w"> </span><span class="mo">0600</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fd</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fork</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">500</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">add</span><span class="p">(</span><span class="n">fd</span><span class="p">);</span><span class="w"> </span><span class="n">_exit</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">wait</span><span class="p">(</span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pread</span><span class="p">(</span><span class="n">fd</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="p">(</span><span class="kt">ssize_t</span><span class="p">)</span><span class="k">sizeof</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"4 processes x 500 = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">close</span><span class="p">(</span><span class="n">fd</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">unlink</span><span class="p">(</span><span class="s">"counter.bin"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#define _POSIX_C_SOURCE 200809L
+#include &lt;fcntl.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+static void add(int fd) {
+    struct flock lk = {.l_type = F_WRLCK, .l_whence = SEEK_SET};     /* l_len 0: the whole file */
+    if (fcntl(fd, F_SETLKW, &amp;lk) != 0) return;                       /* W: wait for the lock */
+    int v = 0;
+    if (pread(fd, &amp;v, sizeof v, 0) != (ssize_t)sizeof v) v = 0;
+    v++;
+    if (pwrite(fd, &amp;v, sizeof v, 0) != (ssize_t)sizeof v) perror(&quot;pwrite&quot;);
+    lk.l_type = F_UNLCK;
+    fcntl(fd, F_SETLK, &amp;lk);
+}
+
+int main(void) {
+    int fd = open(&quot;counter.bin&quot;, O_RDWR | O_CREAT | O_TRUNC, 0600);
+    if (fd &lt; 0) return 1;
+    for (int c = 0; c &lt; 4; c++)
+        if (fork() == 0) { for (int i = 0; i &lt; 500; i++) add(fd); _exit(0); }
+    while (wait(NULL) &gt; 0) {}
+    int v = 0;
+    if (pread(fd, &amp;v, sizeof v, 0) != (ssize_t)sizeof v) return 1;
+    printf(&quot;4 processes x 500 = %d\n&quot;, v);
+    close(fd);
+    unlink(&quot;counter.bin&quot;);
+    return 0;
+}</textarea></div>
+<div class="quiz" data-qid="27-files-daemons-ipc-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does an <em>advisory</em> lock mean?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q4"><span class="opt-text">The kernel blocks every write to the file</span></label><label class="opt" data-correct="1"><input type="radio" name="27-files-daemons-ipc-q4"><span class="opt-text">Only programs that check the lock are held back</span></label><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q4"><span class="opt-text">The lock is only a comment in the file</span></label><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q4"><span class="opt-text">It works only between threads</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A text editor that never asks for the lock can still overwrite the file. All programs that share the file must agree to use it.</p></div></div>
+<h2 id="27-5-shared-memory-and-semaphores"><a class="anchor" href="#27-5-shared-memory-and-semaphores">#</a>27.5 Shared memory and semaphores</h2>
+<p>Pipes copy each byte twice. <strong>Shared memory</strong> copies nothing: two processes see the same bytes. <code>mmap</code> with <code>MAP_SHARED | MAP_ANONYMOUS</code> before <code>fork</code> is the simplest way. Between unrelated programs, use <code>shm_open</code> with a name.</p>
+<p>Shared memory brings back the data races of module 19. A <strong>semaphore</strong> is a counter with two operations: <code>sem_wait</code> subtracts one, and sleeps while the counter is zero; <code>sem_post</code> adds one and wakes a sleeper. Two semaphores make a clean handover: one counts empty places, one counts full ones.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define _DEFAULT_SOURCE</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;semaphore.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/mman.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/wait.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">sem_t</span><span class="w"> </span><span class="n">empty</span><span class="p">,</span><span class="w"> </span><span class="n">full</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">slot</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Shared</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Shared</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mmap</span><span class="p">(</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">PROT_READ</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">PROT_WRITE</span><span class="p">,</span><span class="w"> </span><span class="n">MAP_SHARED</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">MAP_ANONYMOUS</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MAP_FAILED</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">sem_init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s</span><span class="o">-&gt;</span><span class="n">empty</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span><span class="w">                      </span><span class="cm">/* second argument 1: shared between processes */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">sem_init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s</span><span class="o">-&gt;</span><span class="n">full</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">fork</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                              </span><span class="cm">/* producer */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">sem_wait</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s</span><span class="o">-&gt;</span><span class="n">empty</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">s</span><span class="o">-&gt;</span><span class="n">slot</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">sem_post</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s</span><span class="o">-&gt;</span><span class="n">full</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">_exit</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                </span><span class="cm">/* consumer */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sem_wait</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s</span><span class="o">-&gt;</span><span class="n">full</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">s</span><span class="o">-&gt;</span><span class="n">slot</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">4</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sem_post</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s</span><span class="o">-&gt;</span><span class="n">empty</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">wait</span><span class="p">(</span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"sum = %ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">munmap</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#define _DEFAULT_SOURCE
+#include &lt;semaphore.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;sys/mman.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+typedef struct { sem_t empty, full; int slot[4]; } Shared;
+
+int main(void) {
+    Shared *s = mmap(NULL, sizeof *s, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    if (s == MAP_FAILED) return 1;
+    sem_init(&amp;s-&gt;empty, 1, 4);                      /* second argument 1: shared between processes */
+    sem_init(&amp;s-&gt;full, 1, 0);
+    if (fork() == 0) {                              /* producer */
+        for (int i = 1; i &lt;= 100; i++) {
+            sem_wait(&amp;s-&gt;empty);
+            s-&gt;slot[i % 4] = i;
+            sem_post(&amp;s-&gt;full);
+        }
+        _exit(0);
+    }
+    long sum = 0;
+    for (int i = 1; i &lt;= 100; i++) {                /* consumer */
+        sem_wait(&amp;s-&gt;full);
+        sum += s-&gt;slot[i % 4];
+        sem_post(&amp;s-&gt;empty);
+    }
+    wait(NULL);
+    printf(&quot;sum = %ld\n&quot;, sum);
+    munmap(s, sizeof *s);
+    return 0;
+}</textarea></div>
+<table>
+<thead>
+<tr>
+<th>Way to communicate</th>
+<th>Use it when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pipe</td>
+<td>parent and child, one direction, simple</td>
+</tr>
+<tr>
+<td>Unix socket</td>
+<td>both directions, unrelated programs, or to pass an open descriptor</td>
+</tr>
+<tr>
+<td>shared memory</td>
+<td>large data, highest speed; you must synchronise</td>
+</tr>
+<tr>
+<td>message queue</td>
+<td>separate messages with priorities</td>
+</tr>
+<tr>
+<td>file with a lock</td>
+<td>the data must survive a restart</td>
+</tr>
+</tbody>
+</table>
+<div class="quiz" data-qid="27-files-daemons-ipc-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the program above, why can the producer never overwrite a slot that hasn't been read?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q5"><span class="opt-text">Because the consumer is faster</span></label><label class="opt" data-correct="1"><input type="radio" name="27-files-daemons-ipc-q5"><span class="opt-text">Because it waits on <code>empty</code>, which grows only after the consumer has read a slot</span></label><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q5"><span class="opt-text">Because <code>mmap</code> protects the memory</span></label><label class="opt" data-correct="0"><input type="radio" name="27-files-daemons-ipc-q5"><span class="opt-text">Because integers are atomic</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>empty</code> counts slots that may be written. It starts at 4 and every read gives one back.</p></div></div>
+<div class="exercise" data-eid="27-files-daemons-ipc-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Add up an array with two processes</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long parallel_sum(const int *a, size_t n)</code>. A child process adds up the second half and stores its result in shared memory; the parent adds the first half, waits, and returns the total. Return −1 if a system call fails.</p></div><textarea class="ex-starter" hidden>#define _DEFAULT_SOURCE
+#include &lt;stddef.h&gt;
+#include &lt;sys/mman.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+long parallel_sum(const int *a, size_t n) {
+    long sum = 0;
+    if (fork() == 0) {
+        for (size_t i = n / 2; i &lt; n; i++) sum += a[i];
+        _exit(0);
+    }
+    for (size_t i = 0; i &lt; n / 2; i++) sum += a[i];
+    wait(NULL);
+    return sum;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int a[1001];
+    long want = 0;
+    for (int i = 0; i &lt; 1001; i++) { a[i] = i * 3 - 100; want += a[i]; }
+    CHECK_INT(parallel_sum(a, 1001), want);
+    CHECK_INT(parallel_sum(a, 1), -100);
+    CHECK_INT(parallel_sum(a, 0), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(parallel_sum(a, 1001), want);</code></li><li><code>CHECK_INT(parallel_sum(a, 1), -100);</code></li><li><code>CHECK_INT(parallel_sum(a, 0), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">1001</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">want</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1001</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span><span class="w"> </span><span class="n">want</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parallel_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">1001</span><span class="p">),</span><span class="w"> </span><span class="n">want</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parallel_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">-100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">parallel_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int a[1001];
+    long want = 0;
+    for (int i = 0; i &lt; 1001; i++) { a[i] = i * 3 - 100; want += a[i]; }
+    CHECK_INT(parallel_sum(a, 1001), want);
+    CHECK_INT(parallel_sum(a, 1), -100);
+    CHECK_INT(parallel_sum(a, 0), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define _DEFAULT_SOURCE</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/mman.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/wait.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">parallel_sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">size_t</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">shared</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mmap</span><span class="p">(</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">shared</span><span class="p">,</span><span class="w"> </span><span class="n">PROT_READ</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">PROT_WRITE</span><span class="p">,</span><span class="w"> </span><span class="n">MAP_SHARED</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">MAP_ANONYMOUS</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">shared</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MAP_FAILED</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">pid_t</span><span class="w"> </span><span class="n">pid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fork</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pid</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">munmap</span><span class="p">(</span><span class="n">shared</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">shared</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">pid</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="o">*</span><span class="n">shared</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">_exit</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">waitpid</span><span class="p">(</span><span class="n">pid</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="o">*</span><span class="n">shared</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">munmap</span><span class="p">(</span><span class="n">shared</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">shared</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">sum</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#define _DEFAULT_SOURCE
+#include &lt;stddef.h&gt;
+#include &lt;sys/mman.h&gt;
+#include &lt;sys/wait.h&gt;
+#include &lt;unistd.h&gt;
+
+long parallel_sum(const int *a, size_t n) {
+    long *shared = mmap(NULL, sizeof *shared, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
+    if (shared == MAP_FAILED) return -1;
+    pid_t pid = fork();
+    if (pid &lt; 0) { munmap(shared, sizeof *shared); return -1; }
+    long sum = 0;
+    if (pid == 0) {
+        for (size_t i = n / 2; i &lt; n; i++) sum += a[i];
+        *shared = sum;
+        _exit(0);
+    }
+    for (size_t i = 0; i &lt; n / 2; i++) sum += a[i];
+    waitpid(pid, NULL, 0);
+    sum += *shared;
+    munmap(shared, sizeof *shared);
+    return sum;
+}</textarea></div><ul>
+<li><strong>L8–L9</strong> One <code>long</code> that both processes will see. The starter's <code>sum</code> was copied by <code>fork</code>, so the child's work was lost.</li>
+<li><strong>L10–L11</strong> Clean up if <code>fork</code> fails.</li>
+<li><strong>L13–L17</strong> The child writes its part and leaves with <code>_exit</code>, so that buffered output isn't printed twice.</li>
+<li><strong>L19</strong> Waiting for the child also orders the memory: after <code>waitpid</code> its result is there.</li>
+</ul></div></details></div>
+<h2 id="27-6-the-terminal"><a class="anchor" href="#27-6-the-terminal">#</a>27.6 The terminal</h2>
+<p>A terminal driver normally collects a line, handles Backspace itself and passes the text on when you press Enter. That is <strong>canonical mode</strong>. Editors and games need each key at once and don't want it printed: they switch the mode with <code>tcgetattr</code> and <code>tcsetattr</code>, and switch back at the end, even after a signal.</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">termios</span><span class="w"> </span><span class="n">old</span><span class="p">,</span><span class="w"> </span><span class="n">raw</span><span class="p">;</span>
+</span><span class="ln"><span class="n">tcgetattr</span><span class="p">(</span><span class="n">STDIN_FILENO</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">old</span><span class="p">);</span>
+</span><span class="ln"><span class="n">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">old</span><span class="p">;</span>
+</span><span class="ln"><span class="n">raw</span><span class="p">.</span><span class="n">c_lflag</span><span class="w"> </span><span class="o">&amp;=</span><span class="w"> </span><span class="o">~</span><span class="p">(</span><span class="kt">unsigned</span><span class="p">)(</span><span class="n">ICANON</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">ECHO</span><span class="p">);</span><span class="w">   </span><span class="cm">/* key by key, and don't print it */</span>
+</span><span class="ln"><span class="n">raw</span><span class="p">.</span><span class="n">c_cc</span><span class="p">[</span><span class="n">VMIN</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">                          </span><span class="cm">/* read returns after one byte */</span>
+</span><span class="ln"><span class="n">raw</span><span class="p">.</span><span class="n">c_cc</span><span class="p">[</span><span class="n">VTIME</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="n">tcsetattr</span><span class="p">(</span><span class="n">STDIN_FILENO</span><span class="p">,</span><span class="w"> </span><span class="n">TCSAFLUSH</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">raw</span><span class="p">);</span>
+</span><span class="ln"><span class="cm">/* ... read keys ... */</span>
+</span><span class="ln"><span class="n">tcsetattr</span><span class="p">(</span><span class="n">STDIN_FILENO</span><span class="p">,</span><span class="w"> </span><span class="n">TCSAFLUSH</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">old</span><span class="p">);</span><span class="w">    </span><span class="cm">/* always restore */</span>
+</span></code></pre><textarea class="raw" hidden>struct termios old, raw;
+tcgetattr(STDIN_FILENO, &amp;old);
+raw = old;
+raw.c_lflag &amp;= ~(unsigned)(ICANON | ECHO);   /* key by key, and don&#x27;t print it */
+raw.c_cc[VMIN] = 1;                          /* read returns after one byte */
+raw.c_cc[VTIME] = 0;
+tcsetattr(STDIN_FILENO, TCSAFLUSH, &amp;raw);
+/* ... read keys ... */
+tcsetattr(STDIN_FILENO, TCSAFLUSH, &amp;old);    /* always restore */</textarea></div>
+<p>A <strong>pseudo-terminal</strong> is a pair of connected ends. A program at one end believes it talks to a real terminal; at the other end sits another program: a terminal window, <code>ssh</code> or <code>tmux</code>. That is how programs inside a window keep their colours and line editing.</p>
+<p>Programs often behave differently when their output goes to a file. <code>isatty(STDOUT_FILENO)</code> tells which case it is. That is how <code>ls</code> decides on columns and colours.</p>
+<div class="quiz" data-qid="27-files-daemons-ipc-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="27-files-daemons-ipc-q6"><span class="opt-text">In canonical mode, <code>read</code> returns only after Enter</span></label><label class="opt" data-correct="1"><input type="checkbox" name="27-files-daemons-ipc-q6"><span class="opt-text">A program that switches off echo must switch it on again before it ends</span></label><label class="opt" data-correct="0"><input type="checkbox" name="27-files-daemons-ipc-q6"><span class="opt-text"><code>isatty</code> returns true when the output goes to a pipe</span></label><label class="opt" data-correct="1"><input type="checkbox" name="27-files-daemons-ipc-q6"><span class="opt-text"><code>ssh</code> gives the remote shell a pseudo-terminal</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A pipe isn't a terminal, so <code>isatty</code> returns 0 there. After a crash with echo off, the command <code>stty sane</code> repairs the terminal.</p></div></div>
+<h2 id="module-project-disk-usage"><a class="anchor" href="#module-project-disk-usage">#</a>Module project: disk usage</h2>
+<p>The command <code>du</code> adds up the size of everything below a directory. You need directories, <code>lstat</code>, recursion and careful path handling.</p>
+<div class="exercise" data-eid="27-files-daemons-ipc-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A small du</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long long tree_size(const char *path)</code>: the sum of <code>st_size</code> over all <em>regular files</em> in the tree that starts at <code>path</code>. Don't follow symbolic links, skip what can't be read, and return −1 only if <code>path</code> itself doesn't exist. If <code>path</code> is a regular file, return its size.</p></div><textarea class="ex-starter" hidden>#define _POSIX_C_SOURCE 200809L
+#include &lt;dirent.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;sys/stat.h&gt;
+#include &lt;unistd.h&gt;
+
+long long tree_size(const char *path) {
+    struct stat st;
+    if (lstat(path, &amp;st) != 0) return -1;
+    return st.st_size;
+}</textarea><textarea class="ex-tests" hidden>static void put(const char *name, int bytes) {
+    FILE *f = fopen(name, &quot;w&quot;);
+    if (!f) exit(1);
+    for (int i = 0; i &lt; bytes; i++) fputc(&#x27;x&#x27;, f);
+    fclose(f);
+}
+int main(void) {
+    mkdir(&quot;ds&quot;, 0700); mkdir(&quot;ds/sub&quot;, 0700); mkdir(&quot;ds/empty&quot;, 0700);
+    put(&quot;ds/a&quot;, 100); put(&quot;ds/sub/b&quot;, 2500);
+    CHECK_INT(symlink(&quot;..&quot;, &quot;ds/sub/up&quot;), 0);
+    CHECK_INT(tree_size(&quot;ds&quot;), 2600);
+    CHECK_INT(tree_size(&quot;ds/a&quot;), 100);
+    CHECK_INT(tree_size(&quot;ds/empty&quot;), 0);
+    CHECK_INT(tree_size(&quot;ds/nothing&quot;), -1);
+    unlink(&quot;ds/sub/up&quot;); unlink(&quot;ds/sub/b&quot;); unlink(&quot;ds/a&quot;);
+    rmdir(&quot;ds/sub&quot;); rmdir(&quot;ds/empty&quot;); rmdir(&quot;ds&quot;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(symlink(&quot;..&quot;, &quot;ds/sub/up&quot;), 0);</code></li><li><code>CHECK_INT(tree_size(&quot;ds&quot;), 2600);</code></li><li><code>CHECK_INT(tree_size(&quot;ds/a&quot;), 100);</code></li><li><code>CHECK_INT(tree_size(&quot;ds/empty&quot;), 0);</code></li><li><code>CHECK_INT(tree_size(&quot;ds/nothing&quot;), -1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">put</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">bytes</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">FILE</span><span class="w"> </span><span class="o">*</span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fopen</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="s">"w"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">f</span><span class="p">)</span><span class="w"> </span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">bytes</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">fputc</span><span class="p">(</span><span class="sc">'x'</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">fclose</span><span class="p">(</span><span class="n">f</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">mkdir</span><span class="p">(</span><span class="s">"ds"</span><span class="p">,</span><span class="w"> </span><span class="mo">0700</span><span class="p">);</span><span class="w"> </span><span class="n">mkdir</span><span class="p">(</span><span class="s">"ds/sub"</span><span class="p">,</span><span class="w"> </span><span class="mo">0700</span><span class="p">);</span><span class="w"> </span><span class="n">mkdir</span><span class="p">(</span><span class="s">"ds/empty"</span><span class="p">,</span><span class="w"> </span><span class="mo">0700</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">put</span><span class="p">(</span><span class="s">"ds/a"</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span><span class="w"> </span><span class="n">put</span><span class="p">(</span><span class="s">"ds/sub/b"</span><span class="p">,</span><span class="w"> </span><span class="mi">2500</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">symlink</span><span class="p">(</span><span class="s">".."</span><span class="p">,</span><span class="w"> </span><span class="s">"ds/sub/up"</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_size</span><span class="p">(</span><span class="s">"ds"</span><span class="p">),</span><span class="w"> </span><span class="mi">2600</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_size</span><span class="p">(</span><span class="s">"ds/a"</span><span class="p">),</span><span class="w"> </span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_size</span><span class="p">(</span><span class="s">"ds/empty"</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_size</span><span class="p">(</span><span class="s">"ds/nothing"</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">unlink</span><span class="p">(</span><span class="s">"ds/sub/up"</span><span class="p">);</span><span class="w"> </span><span class="n">unlink</span><span class="p">(</span><span class="s">"ds/sub/b"</span><span class="p">);</span><span class="w"> </span><span class="n">unlink</span><span class="p">(</span><span class="s">"ds/a"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rmdir</span><span class="p">(</span><span class="s">"ds/sub"</span><span class="p">);</span><span class="w"> </span><span class="n">rmdir</span><span class="p">(</span><span class="s">"ds/empty"</span><span class="p">);</span><span class="w"> </span><span class="n">rmdir</span><span class="p">(</span><span class="s">"ds"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>static void put(const char *name, int bytes) {
+    FILE *f = fopen(name, &quot;w&quot;);
+    if (!f) exit(1);
+    for (int i = 0; i &lt; bytes; i++) fputc(&#x27;x&#x27;, f);
+    fclose(f);
+}
+int main(void) {
+    mkdir(&quot;ds&quot;, 0700); mkdir(&quot;ds/sub&quot;, 0700); mkdir(&quot;ds/empty&quot;, 0700);
+    put(&quot;ds/a&quot;, 100); put(&quot;ds/sub/b&quot;, 2500);
+    CHECK_INT(symlink(&quot;..&quot;, &quot;ds/sub/up&quot;), 0);
+    CHECK_INT(tree_size(&quot;ds&quot;), 2600);
+    CHECK_INT(tree_size(&quot;ds/a&quot;), 100);
+    CHECK_INT(tree_size(&quot;ds/empty&quot;), 0);
+    CHECK_INT(tree_size(&quot;ds/nothing&quot;), -1);
+    unlink(&quot;ds/sub/up&quot;); unlink(&quot;ds/sub/b&quot;); unlink(&quot;ds/a&quot;);
+    rmdir(&quot;ds/sub&quot;); rmdir(&quot;ds/empty&quot;); rmdir(&quot;ds&quot;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define _POSIX_C_SOURCE 200809L</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;dirent.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sys/stat.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">tree_size</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">path</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">stat</span><span class="w"> </span><span class="n">st</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">lstat</span><span class="p">(</span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">st</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">S_ISREG</span><span class="p">(</span><span class="n">st</span><span class="p">.</span><span class="n">st_mode</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">st</span><span class="p">.</span><span class="n">st_size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">S_ISDIR</span><span class="p">(</span><span class="n">st</span><span class="p">.</span><span class="n">st_mode</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">DIR</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">opendir</span><span class="p">(</span><span class="n">path</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">d</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">struct</span><span class="w"> </span><span class="nc">dirent</span><span class="w"> </span><span class="o">*</span><span class="n">e</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">((</span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">readdir</span><span class="p">(</span><span class="n">d</span><span class="p">))</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">e</span><span class="o">-&gt;</span><span class="n">d_name</span><span class="p">,</span><span class="w"> </span><span class="s">"."</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">strcmp</span><span class="p">(</span><span class="n">e</span><span class="o">-&gt;</span><span class="n">d_name</span><span class="p">,</span><span class="w"> </span><span class="s">".."</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">size_t</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">path</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">strlen</span><span class="p">(</span><span class="n">e</span><span class="o">-&gt;</span><span class="n">d_name</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">sub</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">len</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">sub</span><span class="p">)</span><span class="w"> </span><span class="k">break</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">snprintf</span><span class="p">(</span><span class="n">sub</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="s">"%s/%s"</span><span class="p">,</span><span class="w"> </span><span class="n">path</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="o">-&gt;</span><span class="n">d_name</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tree_size</span><span class="p">(</span><span class="n">sub</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">free</span><span class="p">(</span><span class="n">sub</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">closedir</span><span class="p">(</span><span class="n">d</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">total</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#define _POSIX_C_SOURCE 200809L
+#include &lt;dirent.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;sys/stat.h&gt;
+#include &lt;unistd.h&gt;
+
+long long tree_size(const char *path) {
+    struct stat st;
+    if (lstat(path, &amp;st) != 0) return -1;
+    if (S_ISREG(st.st_mode)) return st.st_size;
+    if (!S_ISDIR(st.st_mode)) return 0;
+    DIR *d = opendir(path);
+    if (!d) return 0;
+    long long total = 0;
+    struct dirent *e;
+    while ((e = readdir(d)) != NULL) {
+        if (strcmp(e-&gt;d_name, &quot;.&quot;) == 0 || strcmp(e-&gt;d_name, &quot;..&quot;) == 0) continue;
+        size_t len = strlen(path) + strlen(e-&gt;d_name) + 2;
+        char *sub = malloc(len);
+        if (!sub) break;
+        snprintf(sub, len, &quot;%s/%s&quot;, path, e-&gt;d_name);
+        long long s = tree_size(sub);
+        if (s &gt; 0) total += s;
+        free(sub);
+    }
+    closedir(d);
+    return total;
+}</textarea></div><ul>
+<li><strong>L11</strong> Nothing there: the only error the caller hears about.</li>
+<li><strong>L12–L13</strong> A file counts with its size; links, sockets and devices count nothing. Because of <code>lstat</code>, the link to <code>..</code> isn't followed.</li>
+<li><strong>L19</strong> Every directory lists itself and its parent. Without this line the recursion would never end.</li>
+<li><strong>L20–L23</strong> Build the longer path in memory of exactly the right size: two texts, a slash and the zero.</li>
+<li><strong>L24–L25</strong> A file can vanish between <code>readdir</code> and <code>lstat</code>. Then the call returns −1, and we skip it.</li>
+<li><strong>L28</strong> Close the directory, or a deep tree runs out of descriptors.</li>
+</ul></div></details></div>
+<h2 id="twenty-books-one-chapter"><a class="anchor" href="#twenty-books-one-chapter">#</a>Twenty books, one chapter</h2>
+<div class="mergebox"><div class="sc-h">What they agree on</div><p>Ask the system for facts instead of guessing, check every call, and assume other processes change files behind your back.</p><div class="sc-h">What each book adds</div><ul class="mergelist"><li><a href="../book-map.html#book-apue"><b>APUE</b></a> gives a chapter to each of these subjects, with a complete database as the example.<div class="chaps"><span class="chap">Ch. 4: Files and Directories <span class="muted">→ 27.1</span></span><span class="chap">Ch. 6: System Data Files and Information <span class="muted">→ 27.2</span></span><span class="chap">Ch. 7: Process Environment <span class="muted">→ 27.2</span></span><span class="chap">Ch. 9: Process Relationships <span class="muted">→ 27.3</span></span><span class="chap">Ch. 13: Daemon Processes <span class="muted">→ 27.3</span></span><span class="chap">Ch. 14: Advanced I/O <span class="muted">→ 27.4</span></span><span class="chap">Ch. 15: Interprocess Communication <span class="muted">→ 27.5</span></span><span class="chap">Ch. 17: Advanced IPC <span class="muted">→ 27.5</span></span><span class="chap">Ch. 18: Terminal I/O <span class="muted">→ 27.6</span></span><span class="chap">Ch. 19: Pseudo Terminals <span class="muted">→ 27.6</span></span><span class="chap">Ch. 20: A Database Library <span class="muted">→ 27.4</span></span></div></li><li><a href="../book-map.html#book-tlpi"><b>Linux Programming Interface</b></a> is the best source for details: it treats each call's errors one by one.<div class="chaps"></div></li><li><a href="../book-map.html#book-secure"><b>Secure Coding</b></a> explains races on files: the time between checking and using.<div class="chaps"><span class="chap">Ch. 8: File I/O <span class="muted">→ 27.1, 27.4</span></span></div></li><li><a href="../book-map.html#book-kr"><b>K&amp;R</b></a> lists a directory with a program of two pages.<div class="chaps"><span class="chap">Ch. 8: The UNIX System Interface <span class="muted">→ 27.1</span></span></div></li><li><a href="../book-map.html#book-expert"><b>Expert C</b></a> shows how to read single keys from the terminal.<div class="chaps"><span class="chap">Ch. 8: Why Programmers Can&#x27;t Tell Halloween from Christmas Day <span class="muted">→ 27.6</span></span></div></li></ul><div class="sc-h">Where they differ</div><p><em>Stevens</em> prefers the older System V calls in places; <em>Kerrisk</em> recommends the POSIX ones, and so does this module.</p><p class="small muted">"Ch. 3 → 5.1" means: the main topics of Chapter 3 of that book are taught in section 5.1 here.</p></div>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="27-files-daemons-ipc">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="26-ordered-structures.html">← 26. Balanced Trees, Radix Sorting and Tries</a><a class="next" href="28-interfaces-and-big-numbers.html">28. Interfaces, Atoms, Exceptions and Big Numbers →</a></nav>
+</article><footer class="tenfoot"><details><summary><b>The twenty books behind this course</b></summary><ol><li><a href="../book-map.html#book-kr">The C Programming Language</a> <span class="muted">Brian W. Kernighan and Dennis M. Ritchie</span></li><li><a href="../book-map.html#book-king">C Programming: A Modern Approach</a> <span class="muted">K. N. King</span></li><li><a href="../book-map.html#book-prata">C Primer Plus</a> <span class="muted">Stephen Prata</span></li><li><a href="../book-map.html#book-modern">Modern C</a> <span class="muted">Jens Gustedt</span></li><li><a href="../book-map.html#book-effective">Effective C</a> <span class="muted">Robert C. Seacord</span></li><li><a href="../book-map.html#book-c21">21st Century C</a> <span class="muted">Ben Klemens</span></li><li><a href="../book-map.html#book-expert">Expert C Programming: Deep C Secrets</a> <span class="muted">Peter van der Linden</span></li><li><a href="../book-map.html#book-traps">C Traps and Pitfalls</a> <span class="muted">Andrew Koenig</span></li><li><a href="../book-map.html#book-reese">Understanding and Using C Pointers</a> <span class="muted">Richard Reese</span></li><li><a href="../book-map.html#book-harbison">C: A Reference Manual</a> <span class="muted">Samuel P. Harbison III and Guy L. Steele Jr.</span></li><li><a href="../book-map.html#book-tpop">The Practice of Programming</a> <span class="muted">Brian W. Kernighan and Rob Pike</span></li><li><a href="../book-map.html#book-hanson">C Interfaces and Implementations</a> <span class="muted">David R. Hanson</span></li><li><a href="../book-map.html#book-secure">Secure Coding in C and C++</a> <span class="muted">Robert C. Seacord</span></li><li><a href="../book-map.html#book-sedgewick">Algorithms in C, Parts 1–4</a> <span class="muted">Robert Sedgewick</span></li><li><a href="../book-map.html#book-csapp">Computer Systems: A Programmer&#x27;s Perspective</a> <span class="muted">Randal E. Bryant and David R. O&#x27;Hallaron</span></li><li><a href="../book-map.html#book-apue">Advanced Programming in the UNIX Environment</a> <span class="muted">W. Richard Stevens and Stephen A. Rago</span></li><li><a href="../book-map.html#book-tlpi">The Linux Programming Interface</a> <span class="muted">Michael Kerrisk</span></li><li><a href="../book-map.html#book-levine">Linkers and Loaders</a> <span class="muted">John R. Levine</span></li><li><a href="../book-map.html#book-nystrom">Crafting Interpreters, Part III</a> <span class="muted">Robert Nystrom</span></li><li><a href="../book-map.html#book-beej">Beej&#x27;s Guide to Network Programming</a> <span class="muted">Brian &quot;Beej&quot; Hall</span></li></ol></details></footer></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/memviz.js" defer></script>
+<script src="../assets/widgets.js" defer></script>
+<script src="../assets/app.js" defer></script>
+<script src="../assets/glossary.js" defer></script>
+<script src="../assets/booklayer.js" defer></script>
+</body>
+</html>

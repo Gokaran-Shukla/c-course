@@ -1,0 +1,282 @@
+= kr | K&R | The C Programming Language | Brian W. Kernighan and Dennis M. Ritchie | 2nd ed., 1988 | the language in its inventors' own words: short, exact, and full of small programs worth typing in
+1 | A Tutorial Introduction | 1.2 1.4 4.4 6.1 8.1
+2 | Types, Operators, and Expressions | 2.1 2.6 3.1 3.3 3.5
+3 | Control Flow | 4.1 4.2 4.3 4.4 4.5
+4 | Functions and Program Structure | 5.1 5.5 12.2 12.4
+5 | Pointers and Arrays | 7.1 7.3 7.4 11.1 11.4 11.5
+6 | Structures | 10.1 10.3 10.5 10.6 15.1 15.3
+7 | Input and Output | 13.1 13.2 13.3 25.1
+8 | The UNIX System Interface | 9.6 20.1 27.1
+= king | King | C Programming: A Modern Approach | K. N. King | 2nd ed., 2008 | the clearest first textbook: slow, complete, with hundreds of graded exercises
+1 | Introducing C | 1.1
+2 | C Fundamentals | 1.2 1.3
+3 | Formatted Input/Output | 1.4 13.2
+4 | Expressions | 3.1 3.4 3.5
+5 | Selection Statements | 3.2 4.1 4.2
+6 | Loops | 4.3 4.4 4.5
+7 | Basic Types | 2.1 2.4 2.5 2.6
+8 | Arrays | 6.1 6.4
+9 | Functions | 5.1 5.2 5.4
+10 | Program Organization | 5.5
+11 | Pointers | 7.1 7.2
+12 | Pointers and Arrays | 7.3 7.4
+13 | Strings | 8.1 8.2 8.4
+14 | The Preprocessor | 12.1 12.2 12.3
+15 | Writing Large Programs | 12.4 12.5
+16 | Structures, Unions, and Enumerations | 10.1 10.4 10.5
+17 | Advanced Uses of Pointers | 9.1 11.1 14.2 14.3
+18 | Declarations | 5.5 11.5
+19 | Program Design | 14.5 28.1
+20 | Low-Level Programming | 3.3 10.6 13.5
+21 | The Standard Library | 12.4 23.5
+22 | Input/Output | 13.1 13.3 13.4
+23 | Library Support for Numbers and Character Data | 2.4 8.5
+24 | Error Handling | 13.6 17.4 20.5 25.2
+25 | International Features | 8.6 25.3
+26 | Miscellaneous Library Functions | 11.2 16.5 25.1
+27 | Additional C99 Support for Mathematics | 2.4
+= prata | Prata | C Primer Plus | Stephen Prata | 6th ed., 2013 | a patient self-study course with review questions after every chapter
+1 | Getting Ready | 1.1 1.3
+2 | Introducing C | 1.2 1.5
+3 | Data and C | 2.1 2.4 2.5
+4 | Character Strings and Formatted Input/Output | 1.4 8.1 13.2
+5 | Operators, Expressions, and Statements | 3.1 3.4 3.5
+6 | C Control Statements: Looping | 4.3 4.4
+7 | C Control Statements: Branching and Jumps | 4.1 4.2 4.5
+8 | Character Input/Output and Input Validation | 13.1 13.2
+9 | Functions | 5.1 5.2 5.4
+10 | Arrays and Pointers | 6.1 6.3 7.3 7.4 7.5
+11 | Character Strings and String Functions | 8.1 8.2 8.4
+12 | Storage Classes, Linkage, and Memory Management | 5.5 9.1 9.2 12.4
+13 | File Input/Output | 13.3 13.4
+14 | Structures and Other Data Forms | 10.1 10.4 10.5 11.1
+15 | Bit Fiddling | 3.3 10.6
+16 | The C Preprocessor and the C Library | 12.1 12.2 12.3 11.2
+17 | Advanced Data Representation | 14.2 14.6 15.3
+= modern | Modern C | Modern C | Jens Gustedt | 2nd ed., 2019 | how to think in today's C, from a member of the standards committee | free https://gustedt.gitlabpages.inria.fr/modern-c/
+1 | Getting started | 1.2 1.3 1.5
+2 | The principal structure of a program | 1.2 5.1
+3 | Everything is about control | 4.1 4.2 4.3 4.4
+4 | Expressing computations | 3.1 3.4 3.5
+5 | Basic values and data | 2.1 2.3 2.4 2.6
+6 | Derived data types | 6.1 8.1 10.1 10.3
+7 | Functions | 5.1 5.4
+8 | C library functions | 13.1 13.2 13.6 17.4
+9 | Style | 12.5
+10 | Organization and documentation | 12.4 28.1
+11 | Pointers | 7.1 7.4 7.5 11.1
+12 | The C memory model | 10.5 11.3 11.5 17.1
+13 | Storage | 5.5 9.1 9.3 9.5
+14 | More involved processing and IO | 8.5 8.6 13.4 25.3
+15 | Program failure | 9.4 17.1 17.4
+16 | Performance | 11.5 18.2 18.3
+17 | Functionlike macros | 12.2 12.3 25.1 25.4
+18 | Variations in control flow | 4.5 20.5 25.2
+19 | Threads | 19.1 19.2 19.3 19.4
+20 | Atomic access and memory consistency | 19.5
+= effective | Effective C | Effective C | Robert C. Seacord | 2nd ed., 2024 | short, current and professional: what a careful C23 programmer does by habit
+1 | Getting Started with C | 1.2 1.3 1.5
+2 | Objects, Functions, and Types | 2.1 5.1 5.5 7.5
+3 | Arithmetic Types | 2.1 2.3 2.4 2.6
+4 | Expressions and Operators | 3.3 3.4 3.5
+5 | Control Flow | 4.1 4.2 4.3 4.5
+6 | Dynamically Allocated Memory | 9.1 9.2 9.4 10.6
+7 | Characters and Strings | 8.1 8.2 8.6 25.3
+8 | Input/Output | 13.1 13.3 13.4
+9 | Preprocessor | 12.1 12.2 12.3
+10 | Program Structure | 12.4 23.1 28.1
+11 | Debugging, Testing, and Analysis | 17.2 17.4 17.5 22.1
+= c21 | 21st Century C | 21st Century C | Ben Klemens | 2nd ed., 2014 | the tools and habits around the language: building, testing, packaging, libraries
+1 | Set Yourself Up for Easy Compilation | 1.3 12.5 22.5
+2 | Debug, Test, Document | 17.5 22.1 22.3
+3 | Packaging Your Project | 22.5 23.3
+4 | Version Control | 22.5
+5 | Playing Nice with Others | 23.5
+6 | Your Pal the Pointer | 7.1 9.1 9.3
+7 | Inessential C Syntax that Textbooks Spend a Lot of Time Covering | 4.2 4.5 10.4
+8 | Important C Syntax that Textbooks Often Do Not Cover | 12.2 12.3 25.4
+9 | Easier Text Handling | 8.5 8.6 25.3
+10 | Better Structures | 10.1 25.1 25.4
+11 | Object-Oriented Programming in C | 28.1 29.1 29.4
+12 | Parallel Threads | 19.1 19.5
+13 | Libraries | 23.3 24.4
+= expert | Expert C | Expert C Programming: Deep C Secrets | Peter van der Linden | 1994 | arrays against pointers, declarations and linking, told with real stories and good humour
+1 | C Through the Mists of Time | 1.1 25.4
+2 | It's Not a Bug, It's a Language Feature | 3.5 4.2
+3 | Unscrambling Declarations in C | 11.5
+4 | The Shocking Truth: C Arrays and Pointers Are NOT the Same! | 6.3 7.4
+5 | Thinking of Linking | 23.1 23.3
+6 | Poetry in Motion: Runtime Data Structures | 5.3 20.6 25.2
+7 | Thanks for the Memory | 9.4 9.6 18.1
+8 | Why Programmers Can't Tell Halloween from Christmas Day | 2.6 27.6
+9 | More about Arrays | 6.3 7.4
+10 | More about Pointers | 6.4 11.4
+11 | You Know C, So C++ is Easy! | 29.1
+= traps | Traps and Pitfalls | C Traps and Pitfalls | Andrew Koenig | 1989 | a thin catalogue of the mistakes that good programmers still make
+1 | Lexical pitfalls | 1.5 3.5
+2 | Syntactic pitfalls | 3.5 4.5 11.5
+3 | Semantic pitfalls | 6.2 7.4 3.4
+4 | Linkage | 12.4 23.1
+5 | Library functions | 13.1 13.6 20.5
+6 | The preprocessor | 12.2
+7 | Portability pitfalls | 2.1 2.6 13.5
+8 | Advice and answers | 17.4
+= reese | Reese | Understanding and Using C Pointers | Richard Reese | 2013 | one subject, drawn slowly: every kind of pointer with a picture of memory
+1 | Introduction | 7.1 7.2 7.5
+2 | Dynamic Memory Management in C | 9.1 9.2 9.4
+3 | Pointers and Functions | 5.2 7.6 11.1
+4 | Pointers and Arrays | 7.3 7.4 11.4
+5 | Pointers and Strings | 8.1 8.2 11.2
+6 | Pointers and Structures | 10.2 14.2 14.6
+7 | Security Issues and the Improper Use of Pointers | 9.4 17.2 17.3
+8 | Odds and Ends | 11.3 11.5 29.1
+= harbison | Harbison & Steele | C: A Reference Manual | Samuel P. Harbison III and Guy L. Steele Jr. | 5th ed., 2002 | the place to look up the exact rule when two compilers disagree
+1 | Introduction | 1.1
+2 | Lexical Elements | 1.2 2.5
+3 | The C Preprocessor | 12.1 12.2 12.3
+4 | Declarations | 5.5 11.5
+5 | Types | 2.1 10.1 10.5
+6 | Conversions and Representations | 2.6 13.5
+7 | Expressions | 3.1 3.5
+8 | Statements | 4.1 4.2 4.5
+9 | Functions | 5.1 25.1
+10 | Introduction to the Libraries | 12.4
+11 | Standard Language Additions | 11.3 17.4
+12 | Character Processing | 2.5
+13 | String Processing | 8.2
+14 | Memory Functions | 6.6
+15 | Input/Output Facilities | 13.1 13.3
+16 | General Utilities | 8.5 11.2
+17 | Mathematical Functions | 2.4
+18 | Time and Date Functions | 18.2
+19 | Control Functions | 20.5 25.2
+20 | Locale | 25.3
+21 | Extended Integer Types | 2.1
+22 | Floating-Point Environment | 2.4
+23 | Complex Arithmetic | 25.4
+24 | Wide and Multibyte Facilities | 25.3
+= tpop | Practice of Programming | The Practice of Programming | Brian W. Kernighan and Rob Pike | 1999 | how to write, test and debug real programs; as useful in any other language
+1 | Style | 12.2 12.5
+2 | Algorithms and Data Structures | 14.1 14.2 15.1 16.4
+3 | Design and Implementation | 15.1 28.2
+4 | Interfaces | 23.5 28.1
+5 | Debugging | 22.1 22.2
+6 | Testing | 17.5 17.6
+7 | Performance | 18.2 22.4
+8 | Portability | 2.1 13.5
+9 | Notation | 21.4 25.1
+= hanson | Hanson | C Interfaces and Implementations | David R. Hanson | 1996 | how to build reusable modules in C, each with a contract you can rely on
+1 | Introduction | 28.1
+2 | Interfaces and Implementations | 28.1 12.4
+3 | Atoms | 28.2
+4 | Exceptions and Assertions | 28.3 17.4 25.2
+5 | Memory Management | 9.4 22.3
+6 | More Memory Management | 9.6
+7 | Lists | 14.2 14.3
+8 | Tables | 15.1
+9 | Sets | 15.1 28.4
+10 | Dynamic Arrays | 14.1
+11 | Sequences | 14.6
+12 | Rings | 14.4
+13 | Bit Vectors | 28.4
+14 | Formatting | 25.1
+15 | Low-Level Strings | 8.4
+16 | High-Level Strings | 8.4 28.1
+17 | Extended-Precision Arithmetic | 28.5
+18 | Arbitrary-Precision Arithmetic | 28.5
+19 | Multiple-Precision Arithmetic | 28.5
+20 | Threads | 19.1 19.4
+= secure | Secure Coding | Secure Coding in C and C++ | Robert C. Seacord | 2nd ed., 2013 | how each kind of memory bug becomes an attack, and how to close it
+1 | Running with Scissors | 17.3
+2 | Strings | 8.3 17.3
+3 | Pointer Subterfuge | 11.1 17.3
+4 | Dynamic Memory Management | 9.4 17.2
+5 | Integer Security | 2.3 17.1
+6 | Formatted Output | 25.1 17.3
+7 | Concurrency | 19.2 19.3
+8 | File I/O | 27.1 27.4
+9 | Recommended Practices | 17.5 17.6
+= sedgewick | Sedgewick | Algorithms in C, Parts 1–4 | Robert Sedgewick | 3rd ed., 1998 | data structures, sorting and searching with short C programs and careful measurements
+1 | Introduction | 26.5
+2 | Principles of Algorithm Analysis | 16.1
+3 | Elementary Data Structures | 14.1 14.2 6.4
+4 | Abstract Data Types | 14.5 14.6 28.1
+5 | Recursion and Trees | 5.4 16.6 16.7 15.5
+6 | Elementary Sorting Methods | 16.2
+7 | Quicksort | 16.4
+8 | Merging and Mergesort | 16.3
+9 | Priority Queues and Heapsort | 15.4
+10 | Radix Sorting | 26.1
+11 | Special-Purpose Sorting Methods | 26.4
+12 | Symbol Tables and Binary Search Trees | 15.3 16.5
+13 | Balanced Trees | 26.2
+14 | Hashing | 15.1 15.2
+15 | Radix Search | 26.3
+16 | External Searching | 26.4
+= csapp | CS:APP | Computer Systems: A Programmer's Perspective | Randal E. Bryant and David R. O'Hallaron | 3rd ed., 2015 | what your C program becomes: bytes, machine code, caches, processes, sockets | https://csapp.cs.cmu.edu/
+1 | A Tour of Computer Systems | 1.3 18.1
+2 | Representing and Manipulating Information | 2.1 2.2 2.3 2.4 13.5
+3 | Machine-Level Representation of Programs | 5.3 10.2 17.3 23.4
+4 | Processor Architecture | 18.5
+5 | Optimizing Program Performance | 18.3 18.5 22.4
+6 | The Memory Hierarchy | 18.1 18.4
+7 | Linking | 23.1 23.2 23.3
+8 | Exceptional Control Flow | 20.3 20.4 20.5 25.2
+9 | Virtual Memory | 9.6 20.6 29.3
+10 | System-Level I/O | 13.1 20.1 20.2
+11 | Network Programming | 24.1 24.2 24.4
+12 | Concurrent Programming | 19.1 19.2 19.4 24.5
+= apue | APUE | Advanced Programming in the UNIX Environment | W. Richard Stevens and Stephen A. Rago | 3rd ed., 2013 | the classic on talking to the operating system, with a complete example for each call
+1 | UNIX System Overview | 20.1 20.3
+2 | UNIX Standardization and Implementations | 25.4
+3 | File I/O | 20.1 20.2
+4 | Files and Directories | 27.1
+5 | Standard I/O Library | 13.1 13.3
+6 | System Data Files and Information | 27.2
+7 | Process Environment | 27.2 1.6 25.2
+8 | Process Control | 20.3 20.4
+9 | Process Relationships | 27.3
+10 | Signals | 20.5
+11 | Threads | 19.1 19.3 19.4
+12 | Thread Control | 19.3
+13 | Daemon Processes | 27.3
+14 | Advanced I/O | 24.5 27.4 20.6
+15 | Interprocess Communication | 20.4 27.5
+16 | Network IPC: Sockets | 24.1 24.2
+17 | Advanced IPC | 27.5
+18 | Terminal I/O | 27.6
+19 | Pseudo Terminals | 27.6
+20 | A Database Library | 27.4 15.1
+21 | Communicating with a Network Printer | 24.4
+= tlpi | Linux Programming Interface | The Linux Programming Interface | Michael Kerrisk | 2010 | the complete map of Linux and POSIX system calls: 64 chapters, used as an encyclopedia | https://man7.org/tlpi/
+= levine | Levine | Linkers and Loaders | John R. Levine | 1999 | the step between compiler and running program that most books skip
+1 | Linking and Loading | 1.3 23.1
+2 | Architectural Issues | 23.4
+3 | Object Files | 23.2
+4 | Storage Allocation | 23.2 10.2
+5 | Symbol Management | 23.1
+6 | Libraries | 23.3
+7 | Relocation | 23.1
+8 | Loading and Overlays | 23.2 20.4
+9 | Shared Libraries | 23.3
+10 | Dynamic Linking and Loading | 23.3
+11 | Advanced Techniques | 23.5
+= nystrom | Crafting Interpreters | Crafting Interpreters, Part III | Robert Nystrom | 2021 | a whole language in C, one readable step at a time | free https://craftinginterpreters.com/
+14 | Chunks of Bytecode | 21.4
+15 | A Virtual Machine | 21.4
+16 | Scanning on Demand | 21.1
+17 | Compiling Expressions | 21.2 21.5
+18 | Types of Values | 10.5
+19 | Strings | 28.2 10.6
+20 | Hash Tables | 15.2
+21 | Global Variables | 21.5
+22 | Local Variables | 21.5
+23 | Jumping Back and Forth | 21.5
+24 | Calls and Functions | 21.4
+25 | Closures | 29.2
+26 | Garbage Collection | 29.3
+27 | Classes and Instances | 29.1
+28 | Methods and Initializers | 29.1
+29 | Superclasses | 29.1
+30 | Optimization | 18.2 21.6
+= beej | Beej's Guide | Beej's Guide to Network Programming | Brian "Beej" Hall | online, kept up to date | your first socket program, explained by a friend | free https://beej.us/guide/bgnet/

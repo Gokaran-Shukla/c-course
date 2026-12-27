@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Objects, Closures and Garbage Collection in C · C Mastery</title>
+<meta name="description" content="An interactive C programming course from beginner to systems level, with tutorials, diagrams and step-by-step memory visualizations, single- and multiple-answer quizzes and an auto-graded exercise for every concept, and an ambitious project after every module, all with line-by-line solutions. Readers compile and run C in the browser. Similar to an online textbook or tutorial site.">
+<meta name="description" content="Learn C from the bits up: memory, pointers, data structures and systems programming">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232856b6'/><text x='50' y='72' font-size='64' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold'>C</text></svg>">
+<script>try{var t=localStorage.getItem('cm-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css">
+<link rel="stylesheet" href="../assets/pygments.css">
+<link rel="stylesheet" href="../assets/booklayer.css">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">C</span> <span>C Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../book-map.html">Book Map</a>
+    <a href="../glossary.html">Glossary</a>
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="../modules/01-how-c-works.html" data-mod="01-how-c-works"><span class="mnum">1</span><span class="mtitle">How C Works: From Source Code to a Running Program</span><span class="mprog" data-mod="01-how-c-works"></span></a></li><li class=""><a href="../modules/02-types-and-data.html" data-mod="02-types-and-data"><span class="mnum">2</span><span class="mtitle">Data in Memory: Integers, Floating Point and Characters</span><span class="mprog" data-mod="02-types-and-data"></span></a></li><li class=""><a href="../modules/03-operators-and-expressions.html" data-mod="03-operators-and-expressions"><span class="mnum">3</span><span class="mtitle">Operators, Expressions and Bit Manipulation</span><span class="mprog" data-mod="03-operators-and-expressions"></span></a></li><li class=""><a href="../modules/04-control-flow.html" data-mod="04-control-flow"><span class="mnum">4</span><span class="mtitle">Control Flow: Decisions and Loops</span><span class="mprog" data-mod="04-control-flow"></span></a></li><li class=""><a href="../modules/05-functions-and-the-stack.html" data-mod="05-functions-and-the-stack"><span class="mnum">5</span><span class="mtitle">Functions and the Call Stack</span><span class="mprog" data-mod="05-functions-and-the-stack"></span></a></li><li class="side-part">Part II · Memory and Pointers</li><li class=""><a href="../modules/06-arrays.html" data-mod="06-arrays"><span class="mnum">6</span><span class="mtitle">Arrays: Contiguous Memory</span><span class="mprog" data-mod="06-arrays"></span></a></li><li class=""><a href="../modules/07-pointers.html" data-mod="07-pointers"><span class="mnum">7</span><span class="mtitle">Pointers: Addresses You Can Hold</span><span class="mprog" data-mod="07-pointers"></span></a></li><li class=""><a href="../modules/08-strings.html" data-mod="08-strings"><span class="mnum">8</span><span class="mtitle">Strings: Characters, Terminators and Text Processing</span><span class="mprog" data-mod="08-strings"></span></a></li><li class=""><a href="../modules/09-dynamic-memory.html" data-mod="09-dynamic-memory"><span class="mnum">9</span><span class="mtitle">Dynamic Memory: The Heap, Ownership and Leaks</span><span class="mprog" data-mod="09-dynamic-memory"></span></a></li><li class=""><a href="../modules/10-structs-unions-enums.html" data-mod="10-structs-unions-enums"><span class="mnum">10</span><span class="mtitle">Structs, Unions and Enums: Building Your Own Types</span><span class="mprog" data-mod="10-structs-unions-enums"></span></a></li><li class=""><a href="../modules/11-advanced-pointers.html" data-mod="11-advanced-pointers"><span class="mnum">11</span><span class="mtitle">Advanced Pointers: Function Pointers, void * and Multi-level Indirection</span><span class="mprog" data-mod="11-advanced-pointers"></span></a></li><li class="side-part">Part III · Building Real Programs</li><li class=""><a href="../modules/12-preprocessor-and-modules.html" data-mod="12-preprocessor-and-modules"><span class="mnum">12</span><span class="mtitle">The Preprocessor, Multi-File Programs and Build Tools</span><span class="mprog" data-mod="12-preprocessor-and-modules"></span></a></li><li class=""><a href="../modules/13-input-output-and-files.html" data-mod="13-input-output-and-files"><span class="mnum">13</span><span class="mtitle">Input, Output and Files</span><span class="mprog" data-mod="13-input-output-and-files"></span></a></li><li class=""><a href="../modules/14-data-structures-linear.html" data-mod="14-data-structures-linear"><span class="mnum">14</span><span class="mtitle">Data Structures I: Linear Structures</span><span class="mprog" data-mod="14-data-structures-linear"></span></a></li><li class=""><a href="../modules/15-data-structures-nonlinear.html" data-mod="15-data-structures-nonlinear"><span class="mnum">15</span><span class="mtitle">Data Structures II: Hashing, Trees, Heaps and Graphs</span><span class="mprog" data-mod="15-data-structures-nonlinear"></span></a></li><li class=""><a href="../modules/16-algorithms.html" data-mod="16-algorithms"><span class="mnum">16</span><span class="mtitle">Algorithms and Complexity</span><span class="mprog" data-mod="16-algorithms"></span></a></li><li class=""><a href="../modules/17-undefined-behaviour-security-testing.html" data-mod="17-undefined-behaviour-security-testing"><span class="mnum">17</span><span class="mtitle">Undefined Behaviour, Security and Testing</span><span class="mprog" data-mod="17-undefined-behaviour-security-testing"></span></a></li><li class=""><a href="../modules/18-performance.html" data-mod="18-performance"><span class="mnum">18</span><span class="mtitle">Performance Engineering</span><span class="mprog" data-mod="18-performance"></span></a></li><li class="side-part">Part IV · Systems and Expert</li><li class=""><a href="../modules/19-concurrency.html" data-mod="19-concurrency"><span class="mnum">19</span><span class="mtitle">Concurrency with Threads and Atomics</span><span class="mprog" data-mod="19-concurrency"></span></a></li><li class=""><a href="../modules/20-posix-systems-programming.html" data-mod="20-posix-systems-programming"><span class="mnum">20</span><span class="mtitle">Systems Programming with POSIX</span><span class="mprog" data-mod="20-posix-systems-programming"></span></a></li><li class=""><a href="../modules/21-capstone-language.html" data-mod="21-capstone-language"><span class="mnum">21</span><span class="mtitle">Capstone: Building a Programming Language</span><span class="mprog" data-mod="21-capstone-language"></span></a></li><li class="side-part">Part V · Professional C</li><li class=""><a href="../modules/22-debugging-and-tooling.html" data-mod="22-debugging-and-tooling"><span class="mnum">22</span><span class="mtitle">Debugging, Profiling and Build Tooling</span><span class="mprog" data-mod="22-debugging-and-tooling"></span></a></li><li class=""><a href="../modules/23-linking-libraries-abi.html" data-mod="23-linking-libraries-abi"><span class="mnum">23</span><span class="mtitle">Linking, Libraries and the ABI</span><span class="mprog" data-mod="23-linking-libraries-abi"></span></a></li><li class=""><a href="../modules/24-network-programming.html" data-mod="24-network-programming"><span class="mnum">24</span><span class="mtitle">Network Programming with Sockets</span><span class="mprog" data-mod="24-network-programming"></span></a></li><li class=""><a href="../modules/25-c-in-practice.html" data-mod="25-c-in-practice"><span class="mnum">25</span><span class="mtitle">C in Practice: Variadics, Non-local Jumps, Unicode, Modern C and Embedded</span><span class="mprog" data-mod="25-c-in-practice"></span></a></li><li class="side-part">Part VI · Going Further</li><li class=""><a href="../modules/26-ordered-structures.html" data-mod="26-ordered-structures"><span class="mnum">26</span><span class="mtitle">Balanced Trees, Radix Sorting and Tries</span><span class="mprog" data-mod="26-ordered-structures"></span></a></li><li class=""><a href="../modules/27-files-daemons-ipc.html" data-mod="27-files-daemons-ipc"><span class="mnum">27</span><span class="mtitle">Files, Daemons, Shared Memory and Terminals</span><span class="mprog" data-mod="27-files-daemons-ipc"></span></a></li><li class=""><a href="../modules/28-interfaces-and-big-numbers.html" data-mod="28-interfaces-and-big-numbers"><span class="mnum">28</span><span class="mtitle">Interfaces, Atoms, Exceptions and Big Numbers</span><span class="mprog" data-mod="28-interfaces-and-big-numbers"></span></a></li><li class="active"><a href="../modules/29-objects-closures-gc.html" data-mod="29-objects-closures-gc"><span class="mnum">29</span><span class="mtitle">Objects, Closures and Garbage Collection in C</span><span class="mprog" data-mod="29-objects-closures-gc"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a> · <a href="../book-map.html">Book map</a> · <a href="../glossary.html">Glossary</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="29-objects-closures-gc">
+  <div class="module-hero">
+    <div class="kicker">Module 29 <span class="pill focus">★ Optional, and fun</span><span class="pill">⏱ 8 h</span><span class="pill">3 quizzes</span><span class="pill">3 exercises</span><span class="pill">0 memory diagrams</span></div>
+    <h1>Objects, Closures and Garbage Collection in C</h1>
+    <p class="lede">How other languages work inside, built by hand in C — objects with a table of methods, functions that remember variables, a mark-and-sweep garbage collector, and reference counting with its famous weakness. Project — a tiny list language&#x27;s memory with a collector that frees cycles.</p>
+    <div class="mod-score" data-mod="29-objects-closures-gc"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#29-1-objects-and-methods">29.1 Objects and methods</a></li><li><a href="#29-2-closures-functions-that-remember">29.2 Closures: functions that remember</a></li><li><a href="#29-3-mark-and-sweep">29.3 Mark and sweep</a></li><li><a href="#29-4-reference-counting">29.4 Reference counting</a></li><li><a href="#module-project-memory-for-a-small-language">Module project: memory for a small language</a></li><li><a href="#twenty-books-one-chapter">Twenty books, one chapter</a></li></ol></details>
+  <p>Python, Java and JavaScript offer objects, closures and automatic memory. Their implementations are often written in C or C++. Build each of the three once, and they stop being magic.</p>
+<div class="startcard" data-second="29.4"><div class="sc-h">In plain words</div><p>Other languages have objects, closures and automatic memory. C has none of them, yet all three can be built from structs and function pointers. Building them once shows you how those languages work inside.</p><div class="sc-h">When you finish, you can</div><ul><li>give a struct its own methods</li><li>make a function that remembers a value</li><li>write a small garbage collector</li></ul><div class="sc-h">Words you will meet <span class="sc-tip">tap one for its meaning</span></div><div class="chips"><button type="button" class="gl chip" data-g="vtable">vtable</button><button type="button" class="gl chip" data-g="closure">closure</button><button type="button" class="gl chip" data-g="garbage-collection">garbage collection</button><button type="button" class="gl chip" data-g="reference-counting">reference counting</button><button type="button" class="gl chip" data-g="function-pointer">function pointer</button></div></div>
+
+<h2 id="29-1-objects-and-methods"><a class="anchor" href="#29-1-objects-and-methods">#</a>29.1 Objects and methods</h2>
+<p>An object is data plus the functions that belong to it. In C, that's a struct with a pointer to a table of function pointers, the <strong>vtable</strong>. All objects of one class share one table. A "subclass" puts the parent struct <strong>first</strong>, so that a pointer to the child is also a valid pointer to the parent.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Shape</span><span class="w"> </span><span class="n">Shape</span><span class="p">;</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">area</span><span class="p">)(</span><span class="k">const</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">*</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Class</span><span class="p">;</span>
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">Shape</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Class</span><span class="w"> </span><span class="o">*</span><span class="n">cls</span><span class="p">;</span><span class="w"> </span><span class="p">};</span><span class="w">                       </span><span class="cm">/* the base: only the class pointer */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="n">base</span><span class="p">;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">r</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Circle</span><span class="p">;</span><span class="w">          </span><span class="cm">/* base first */</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="n">base</span><span class="p">;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">w</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Rect</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">circle_area</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Circle</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">s</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mf">3.14159265</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">r</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">rect_area</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w">   </span><span class="p">{</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Rect</span><span class="w"> </span><span class="o">*</span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Rect</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">s</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="o">-&gt;</span><span class="n">w</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">r</span><span class="o">-&gt;</span><span class="n">h</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Class</span><span class="w"> </span><span class="n">CIRCLE</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"circle"</span><span class="p">,</span><span class="w"> </span><span class="n">circle_area</span><span class="p">},</span><span class="w"> </span><span class="n">RECT</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"rect"</span><span class="p">,</span><span class="w"> </span><span class="n">rect_area</span><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Circle</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{{</span><span class="o">&amp;</span><span class="n">CIRCLE</span><span class="p">},</span><span class="w"> </span><span class="mf">1.0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Rect</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{{</span><span class="o">&amp;</span><span class="n">RECT</span><span class="p">},</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mf">3.5</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="n">Shape</span><span class="w"> </span><span class="o">*</span><span class="n">all</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">c</span><span class="p">.</span><span class="n">base</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">r</span><span class="p">.</span><span class="n">base</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w">                           </span><span class="cm">/* no switch, no if: the object knows */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-6s %.3f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">all</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">-&gt;</span><span class="n">cls</span><span class="o">-&gt;</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">all</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">-&gt;</span><span class="n">cls</span><span class="o">-&gt;</span><span class="n">area</span><span class="p">(</span><span class="n">all</span><span class="p">[</span><span class="n">i</span><span class="p">]));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+typedef struct Shape Shape;
+typedef struct { const char *name; double (*area)(const Shape *); } Class;
+struct Shape { const Class *cls; };                       /* the base: only the class pointer */
+
+typedef struct { Shape base; double r; } Circle;          /* base first */
+typedef struct { Shape base; double w, h; } Rect;
+
+static double circle_area(const Shape *s) { const Circle *c = (const Circle *)s; return 3.14159265 * c-&gt;r * c-&gt;r; }
+static double rect_area(const Shape *s)   { const Rect *r = (const Rect *)s; return r-&gt;w * r-&gt;h; }
+static const Class CIRCLE = {&quot;circle&quot;, circle_area}, RECT = {&quot;rect&quot;, rect_area};
+
+int main(void) {
+    Circle c = {{&amp;CIRCLE}, 1.0};
+    Rect r = {{&amp;RECT}, 2.0, 3.5};
+    const Shape *all[] = {&amp;c.base, &amp;r.base};
+    for (int i = 0; i &lt; 2; i++)                           /* no switch, no if: the object knows */
+        printf(&quot;%-6s %.3f\n&quot;, all[i]-&gt;cls-&gt;name, all[i]-&gt;cls-&gt;area(all[i]));
+    return 0;
+}</textarea></div>
+<p>To add a triangle you write one function and one table. The loop doesn't change. This is how the Linux kernel handles file systems: <code>read</code> calls whatever function the file's table holds.</p>
+<div class="quiz" data-qid="29-objects-closures-gc-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why must <code>base</code> be the <em>first</em> member of <code>Circle</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="29-objects-closures-gc-q1"><span class="opt-text">The compiler sorts members by name</span></label><label class="opt" data-correct="1"><input type="radio" name="29-objects-closures-gc-q1"><span class="opt-text">C guarantees that a pointer to a struct also points to its first member, so the conversion between <code>Circle *</code> and <code>Shape *</code> is valid</span></label><label class="opt" data-correct="0"><input type="radio" name="29-objects-closures-gc-q1"><span class="opt-text">Otherwise the vtable would be copied</span></label><label class="opt" data-correct="0"><input type="radio" name="29-objects-closures-gc-q1"><span class="opt-text">It is only a matter of style</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>If <code>base</code> came second, the address would have to be shifted at each conversion.</p></div></div>
+<div class="exercise" data-eid="29-objects-closures-gc-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Animals with a default method</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>Animal</code> objects have a class with <code>name</code>, <code>speak</code> and <code>parent</code>. Write <code>const char *say(const Animal *a)</code>: call the class's <code>speak</code>; if it is NULL, look in the parent class, and so on; return <code>"..."</code> if no class has one. That is inheritance.</p></div><textarea class="ex-starter" hidden>#include &lt;stddef.h&gt;
+typedef struct Animal Animal;
+typedef struct AClass { const char *name; const char *(*speak)(const Animal *); const struct AClass *parent; } AClass;
+struct Animal { const AClass *cls; const char *pet_name; };
+
+const char *say(const Animal *a) {
+    return a-&gt;cls-&gt;speak ? a-&gt;cls-&gt;speak(a) : &quot;...&quot;;
+}</textarea><textarea class="ex-tests" hidden>static const char *woof(const Animal *a) { (void)a; return &quot;woof&quot;; }
+static const char *own(const Animal *a) { return a-&gt;pet_name; }
+int main(void) {
+    AClass thing = {&quot;thing&quot;, NULL, NULL}, dog = {&quot;dog&quot;, woof, &amp;thing}, puppy = {&quot;puppy&quot;, NULL, &amp;dog}, parrot = {&quot;parrot&quot;, own, &amp;thing};
+    Animal a = {&amp;dog, &quot;Rex&quot;}, b = {&amp;puppy, &quot;Bo&quot;}, c = {&amp;parrot, &quot;Polly&quot;}, d = {&amp;thing, &quot;x&quot;};
+    CHECK_STR(say(&amp;a), &quot;woof&quot;);
+    CHECK_STR(say(&amp;b), &quot;woof&quot;);
+    CHECK_STR(say(&amp;c), &quot;Polly&quot;);
+    CHECK_STR(say(&amp;d), &quot;...&quot;);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_STR(say(&amp;a), &quot;woof&quot;);</code></li><li><code>CHECK_STR(say(&amp;b), &quot;woof&quot;);</code></li><li><code>CHECK_STR(say(&amp;c), &quot;Polly&quot;);</code></li><li><code>CHECK_STR(say(&amp;d), &quot;...&quot;);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">woof</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Animal</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">a</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="s">"woof"</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">own</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Animal</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">pet_name</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">AClass</span><span class="w"> </span><span class="n">thing</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"thing"</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">},</span><span class="w"> </span><span class="n">dog</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"dog"</span><span class="p">,</span><span class="w"> </span><span class="n">woof</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">thing</span><span class="p">},</span><span class="w"> </span><span class="n">puppy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"puppy"</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">dog</span><span class="p">},</span><span class="w"> </span><span class="n">parrot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"parrot"</span><span class="p">,</span><span class="w"> </span><span class="n">own</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">thing</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Animal</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">dog</span><span class="p">,</span><span class="w"> </span><span class="s">"Rex"</span><span class="p">},</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">puppy</span><span class="p">,</span><span class="w"> </span><span class="s">"Bo"</span><span class="p">},</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">parrot</span><span class="p">,</span><span class="w"> </span><span class="s">"Polly"</span><span class="p">},</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">&amp;</span><span class="n">thing</span><span class="p">,</span><span class="w"> </span><span class="s">"x"</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">say</span><span class="p">(</span><span class="o">&amp;</span><span class="n">a</span><span class="p">),</span><span class="w"> </span><span class="s">"woof"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">say</span><span class="p">(</span><span class="o">&amp;</span><span class="n">b</span><span class="p">),</span><span class="w"> </span><span class="s">"woof"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">say</span><span class="p">(</span><span class="o">&amp;</span><span class="n">c</span><span class="p">),</span><span class="w"> </span><span class="s">"Polly"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_STR</span><span class="p">(</span><span class="n">say</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">),</span><span class="w"> </span><span class="s">"..."</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>static const char *woof(const Animal *a) { (void)a; return &quot;woof&quot;; }
+static const char *own(const Animal *a) { return a-&gt;pet_name; }
+int main(void) {
+    AClass thing = {&quot;thing&quot;, NULL, NULL}, dog = {&quot;dog&quot;, woof, &amp;thing}, puppy = {&quot;puppy&quot;, NULL, &amp;dog}, parrot = {&quot;parrot&quot;, own, &amp;thing};
+    Animal a = {&amp;dog, &quot;Rex&quot;}, b = {&amp;puppy, &quot;Bo&quot;}, c = {&amp;parrot, &quot;Polly&quot;}, d = {&amp;thing, &quot;x&quot;};
+    CHECK_STR(say(&amp;a), &quot;woof&quot;);
+    CHECK_STR(say(&amp;b), &quot;woof&quot;);
+    CHECK_STR(say(&amp;c), &quot;Polly&quot;);
+    CHECK_STR(say(&amp;d), &quot;...&quot;);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Animal</span><span class="w"> </span><span class="n">Animal</span><span class="p">;</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">AClass</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="p">(</span><span class="o">*</span><span class="n">speak</span><span class="p">)(</span><span class="k">const</span><span class="w"> </span><span class="n">Animal</span><span class="w"> </span><span class="o">*</span><span class="p">);</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">AClass</span><span class="w"> </span><span class="o">*</span><span class="n">parent</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">AClass</span><span class="p">;</span>
+</span><span class="ln"><span class="k">struct</span><span class="w"> </span><span class="nc">Animal</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">AClass</span><span class="w"> </span><span class="o">*</span><span class="n">cls</span><span class="p">;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">pet_name</span><span class="p">;</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="nf">say</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Animal</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">AClass</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="o">-&gt;</span><span class="n">cls</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">parent</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="o">-&gt;</span><span class="n">speak</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="o">-&gt;</span><span class="n">speak</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"..."</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stddef.h&gt;
+typedef struct Animal Animal;
+typedef struct AClass { const char *name; const char *(*speak)(const Animal *); const struct AClass *parent; } AClass;
+struct Animal { const AClass *cls; const char *pet_name; };
+
+const char *say(const Animal *a) {
+    for (const AClass *c = a-&gt;cls; c; c = c-&gt;parent)
+        if (c-&gt;speak) return c-&gt;speak(a);
+    return &quot;...&quot;;
+}</textarea></div><ul>
+<li><strong>L7</strong> Start at the object's own class and climb.</li>
+<li><strong>L8</strong> The first class that has the method wins, so a child overrides its parent. The method receives the <em>object</em>, which may belong to a deeper class.</li>
+<li><strong>L9</strong> Nobody in the chain knows how to speak.</li>
+</ul></div></details></div>
+<h2 id="29-2-closures-functions-that-remember"><a class="anchor" href="#29-2-closures-functions-that-remember">#</a>29.2 Closures: functions that remember</h2>
+<p>A C function pointer is only an address. A <strong>closure</strong> is a function together with the variables it uses from its surroundings, its <strong>environment</strong>. In C you carry the environment yourself. That is what the <code>void *ctx</code> parameter in many libraries is for.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">fn</span><span class="p">)(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">env</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">);</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">env</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Closure</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">call</span><span class="p">(</span><span class="n">Closure</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="n">fn</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="n">env</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">AdderEnv</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">adder_fn</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">env</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">((</span><span class="n">AdderEnv</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">env</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">amount</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">Closure</span><span class="w"> </span><span class="nf">make_adder</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">amount</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">AdderEnv</span><span class="w"> </span><span class="o">*</span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">e</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* must outlive this function: heap, not stack */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">e</span><span class="o">-&gt;</span><span class="n">amount</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">amount</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">Closure</span><span class="p">){</span><span class="n">adder_fn</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">};</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">total</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">CountEnv</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">count_fn</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">env</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">((</span><span class="n">CountEnv</span><span class="w"> </span><span class="o">*</span><span class="p">)</span><span class="n">env</span><span class="p">)</span><span class="o">-&gt;</span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Closure</span><span class="w"> </span><span class="n">add5</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_adder</span><span class="p">(</span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="n">add100</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_adder</span><span class="p">(</span><span class="mi">100</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">call</span><span class="p">(</span><span class="n">add5</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">call</span><span class="p">(</span><span class="n">add100</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">));</span><span class="w">   </span><span class="cm">/* one function, two environments */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CountEnv</span><span class="w"> </span><span class="n">ce</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Closure</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">count_fn</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">ce</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">call</span><span class="p">(</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">call</span><span class="p">(</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">));</span><span class="w">                     </span><span class="cm">/* state survives between the calls */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">add5</span><span class="p">.</span><span class="n">env</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">add100</span><span class="p">.</span><span class="n">env</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+typedef struct { int (*fn)(void *env, int x); void *env; } Closure;
+static int call(Closure c, int x) { return c.fn(c.env, x); }
+
+typedef struct { int amount; } AdderEnv;
+static int adder_fn(void *env, int x) { return x + ((AdderEnv *)env)-&gt;amount; }
+static Closure make_adder(int amount) {
+    AdderEnv *e = malloc(sizeof *e);                 /* must outlive this function: heap, not stack */
+    if (!e) exit(1);
+    e-&gt;amount = amount;
+    return (Closure){adder_fn, e};
+}
+
+typedef struct { int total; } CountEnv;
+static int count_fn(void *env, int x) { return ((CountEnv *)env)-&gt;total += x; }
+
+int main(void) {
+    Closure add5 = make_adder(5), add100 = make_adder(100);
+    printf(&quot;%d %d\n&quot;, call(add5, 1), call(add100, 1));   /* one function, two environments */
+    CountEnv ce = {0};
+    Closure count = {count_fn, &amp;ce};
+    call(count, 10);
+    printf(&quot;%d\n&quot;, call(count, 32));                     /* state survives between the calls */
+    free(add5.env);
+    free(add100.env);
+    return 0;
+}</textarea></div>
+<p>The comment in <code>make_adder</code> is the heart of the matter. In languages with closures, a local variable can live longer than its function. So it can't stay on the stack, and somebody must find out when it is no longer needed. Usually that somebody is a garbage collector.</p>
+<div class="quiz" data-qid="29-objects-closures-gc-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>qsort</code> takes a comparison function but no <code>ctx</code>. What follows?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="29-objects-closures-gc-q2"><span class="opt-text">A comparison that depends on a run-time setting needs a global variable</span></label><label class="opt" data-correct="0"><input type="radio" name="29-objects-closures-gc-q2"><span class="opt-text"><code>qsort</code> can't sort structs</span></label><label class="opt" data-correct="0"><input type="radio" name="29-objects-closures-gc-q2"><span class="opt-text">The comparison function may not call others</span></label><label class="opt" data-correct="0"><input type="radio" name="29-objects-closures-gc-q2"><span class="opt-text">Nothing, since functions can see the caller's local variables</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>That's why many systems offer a variant such as <code>qsort_r</code> with an extra argument. When you design an interface with a callback, always add the context.</p></div></div>
+<h2 id="29-3-mark-and-sweep"><a class="anchor" href="#29-3-mark-and-sweep">#</a>29.3 Mark and sweep</h2>
+<p>A <strong>garbage collector</strong> answers one question: which blocks can the program still reach? It starts at the <strong>roots</strong> (global and local variables) and follows every pointer, marking what it finds. Then it walks over <em>all</em> blocks and frees the unmarked ones.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Obj</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">;</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">all</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">marked</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Obj</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">heap_list</span><span class="p">;</span><span class="w">                                </span><span class="cm">/* every object, through the 'all' links */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">live</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="nf">new_obj</span><span class="p">(</span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">o</span><span class="p">)</span><span class="w"> </span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">Obj</span><span class="p">){</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">heap_list</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">heap_list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">live</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">o</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">mark</span><span class="p">(</span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">o</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">o</span><span class="o">-&gt;</span><span class="n">marked</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w">                      </span><span class="cm">/* 'marked' also stops us in a cycle */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">o</span><span class="o">-&gt;</span><span class="n">marked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">mark</span><span class="p">(</span><span class="n">o</span><span class="o">-&gt;</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">mark</span><span class="p">(</span><span class="n">o</span><span class="o">-&gt;</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">collect</span><span class="p">(</span><span class="n">Obj</span><span class="w"> </span><span class="o">**</span><span class="n">roots</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">mark</span><span class="p">(</span><span class="n">roots</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Obj</span><span class="w"> </span><span class="o">**</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">heap_list</span><span class="p">;</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">;)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">o</span><span class="o">-&gt;</span><span class="n">marked</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">o</span><span class="o">-&gt;</span><span class="n">marked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">o</span><span class="o">-&gt;</span><span class="n">all</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="o">-&gt;</span><span class="n">all</span><span class="p">;</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">o</span><span class="p">);</span><span class="w"> </span><span class="n">live</span><span class="o">--</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">new_obj</span><span class="p">(</span><span class="n">new_obj</span><span class="p">(</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">),</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span><span class="w">   </span><span class="cm">/* 2 objects we can reach */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">new_obj</span><span class="p">(</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">),</span><span class="w"> </span><span class="o">*</span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">new_obj</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">x</span><span class="o">-&gt;</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">;</span><span class="w">                                         </span><span class="cm">/* x and y point at each other */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span><span class="w">                                     </span><span class="cm">/* now nobody else knows them */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"before: %d objects</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">live</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">collect</span><span class="p">(</span><span class="o">&amp;</span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"after:  %d objects</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">live</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">collect</span><span class="p">(</span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">                                 </span><span class="cm">/* no roots: everything goes */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"end:    %d objects</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">live</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+typedef struct Obj { struct Obj *a, *b; struct Obj *all; int marked; } Obj;
+static Obj *heap_list;                                /* every object, through the &#x27;all&#x27; links */
+static int live;
+
+static Obj *new_obj(Obj *a, Obj *b) {
+    Obj *o = malloc(sizeof *o);
+    if (!o) exit(1);
+    *o = (Obj){a, b, heap_list, 0};
+    heap_list = o;
+    live++;
+    return o;
+}
+static void mark(Obj *o) {
+    if (!o || o-&gt;marked) return;                      /* &#x27;marked&#x27; also stops us in a cycle */
+    o-&gt;marked = 1;
+    mark(o-&gt;a);
+    mark(o-&gt;b);
+}
+static void collect(Obj **roots, int n) {
+    for (int i = 0; i &lt; n; i++) mark(roots[i]);
+    for (Obj **p = &amp;heap_list; *p;) {
+        Obj *o = *p;
+        if (o-&gt;marked) { o-&gt;marked = 0; p = &amp;o-&gt;all; }
+        else { *p = o-&gt;all; free(o); live--; }
+    }
+}
+
+int main(void) {
+    Obj *root = new_obj(new_obj(NULL, NULL), NULL);   /* 2 objects we can reach */
+    Obj *x = new_obj(NULL, NULL), *y = new_obj(x, NULL);
+    x-&gt;a = y;                                         /* x and y point at each other */
+    x = y = NULL;                                     /* now nobody else knows them */
+    printf(&quot;before: %d objects\n&quot;, live);
+    collect(&amp;root, 1);
+    printf(&quot;after:  %d objects\n&quot;, live);
+    collect(NULL, 0);                                 /* no roots: everything goes */
+    printf(&quot;end:    %d objects\n&quot;, live);
+    return 0;
+}</textarea></div>
+<p>The loop with <code>Obj **p</code> is the pointer-to-pointer idiom from 14.3. A real collector also has to find the roots on the stack, avoid deep recursion in <code>mark</code>, and decide when to run. A common rule: collect when the heap has doubled since the last time.</p>
+<div class="quiz" data-qid="29-objects-closures-gc-q3" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about mark and sweep are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="29-objects-closures-gc-q3"><span class="opt-text">It frees groups of objects that only point at each other</span></label><label class="opt" data-correct="1"><input type="checkbox" name="29-objects-closures-gc-q3"><span class="opt-text">The marking work grows with the number of <em>reachable</em> objects</span></label><label class="opt" data-correct="0"><input type="checkbox" name="29-objects-closures-gc-q3"><span class="opt-text">It frees an object at the moment its last reference disappears</span></label><label class="opt" data-correct="1"><input type="checkbox" name="29-objects-closures-gc-q3"><span class="opt-text">The program must be able to list its roots</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Garbage waits until the next collection. That's the reason for the pauses such languages are known for, and for the clever methods that shorten them.</p></div></div>
+<h2 id="29-4-reference-counting"><a class="anchor" href="#29-4-reference-counting">#</a>29.4 Reference counting</h2>
+<p>The other method keeps a counter in each object: how many pointers lead here? Copying a pointer adds one, dropping one subtracts one, and at zero the object is freed at once. It is simple, it works without a list of roots, and there are no pauses.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Node</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">refs</span><span class="p">;</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Node</span><span class="w"> </span><span class="o">*</span><span class="n">next</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Node</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">live</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="nf">retain</span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">refs</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">--</span><span class="n">n</span><span class="o">-&gt;</span><span class="n">refs</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                     </span><span class="cm">/* a loop, so that long lists don't fill the stack */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">next</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">free</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">live</span><span class="o">--</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="nf">cons</span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">next</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="cm">/* takes its own reference to next */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">Node</span><span class="p">){</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">retain</span><span class="p">(</span><span class="n">next</span><span class="p">)};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">live</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">tail</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cons</span><span class="p">(</span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cons</span><span class="p">(</span><span class="n">tail</span><span class="p">),</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cons</span><span class="p">(</span><span class="n">tail</span><span class="p">);</span><span class="w">            </span><span class="cm">/* two lists share one tail */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">release</span><span class="p">(</span><span class="n">tail</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d live, the tail has %d references</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">live</span><span class="p">,</span><span class="w"> </span><span class="n">tail</span><span class="o">-&gt;</span><span class="n">refs</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">release</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d live</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">live</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">release</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d live</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">live</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+typedef struct Node { int refs; struct Node *next; } Node;
+static int live;
+
+static Node *retain(Node *n) { if (n) n-&gt;refs++; return n; }
+static void release(Node *n) {
+    while (n &amp;&amp; --n-&gt;refs == 0) {                     /* a loop, so that long lists don&#x27;t fill the stack */
+        Node *next = n-&gt;next;
+        free(n);
+        live--;
+        n = next;
+    }
+}
+static Node *cons(Node *next) {                       /* takes its own reference to next */
+    Node *n = malloc(sizeof *n);
+    if (!n) exit(1);
+    *n = (Node){1, retain(next)};
+    live++;
+    return n;
+}
+
+int main(void) {
+    Node *tail = cons(NULL);
+    Node *a = cons(tail), *b = cons(tail);            /* two lists share one tail */
+    release(tail);
+    printf(&quot;%d live, the tail has %d references\n&quot;, live, tail-&gt;refs);
+    release(a);
+    printf(&quot;%d live\n&quot;, live);
+    release(b);
+    printf(&quot;%d live\n&quot;, live);
+    return 0;
+}</textarea></div>
+<p>Its weakness is the <strong>cycle</strong>: two objects that point at each other keep each other's count at one for ever. Python counts references and adds a separate collector for cycles. C++ and Rust leave it to you to break cycles with <em>weak</em> references.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Mark and sweep</th>
+<th>Reference counting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>frees cycles</td>
+<td>yes</td>
+<td>no</td>
+</tr>
+<tr>
+<td>frees at once</td>
+<td>no</td>
+<td>yes</td>
+</tr>
+<tr>
+<td>cost</td>
+<td>in bursts</td>
+<td>a little at each pointer copy</td>
+</tr>
+<tr>
+<td>needs</td>
+<td>the roots</td>
+<td>discipline: one <code>retain</code>, one <code>release</code></td>
+</tr>
+</tbody>
+</table>
+<div class="exercise" data-eid="29-objects-closures-gc-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Replace a reference safely</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>void set_ref(Obj **field, Obj *value)</code>: make <code>*field</code> refer to <code>value</code> and keep the counts right. Either pointer may be NULL, and <code>value</code> may already be what <code>*field</code> refers to. The functions <code>retain</code> and <code>release</code> are given.</p></div><textarea class="ex-starter" hidden>#include &lt;stdlib.h&gt;
+typedef struct { int refs; } Obj;
+static int freed;
+static void retain(Obj *o)  { if (o) o-&gt;refs++; }
+static void release(Obj *o) { if (o &amp;&amp; --o-&gt;refs == 0) { free(o); freed++; } }
+
+void set_ref(Obj **field, Obj *value) {
+    release(*field);
+    *field = value;
+    (void)retain;
+}</textarea><textarea class="ex-tests" hidden>static Obj *mk(void) { Obj *o = malloc(sizeof *o); if (!o) exit(1); o-&gt;refs = 1; return o; }
+int main(void) {
+    Obj *a = mk(), *b = mk(), *f = NULL;
+    set_ref(&amp;f, a);
+    CHECK_INT(a-&gt;refs, 2);
+    set_ref(&amp;f, b);
+    CHECK_INT(a-&gt;refs, 1); CHECK_INT(b-&gt;refs, 2);
+    release(b);
+    CHECK_INT(b-&gt;refs, 1);
+    set_ref(&amp;f, f);
+    CHECK_INT(freed, 0);
+    CHECK_INT(f-&gt;refs, 1);
+    set_ref(&amp;f, NULL);
+    CHECK_INT(freed, 1);
+    CHECK(f == NULL);
+    release(a);
+    CHECK_INT(freed, 2);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 8 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(a-&gt;refs, 2);</code></li><li><code>CHECK_INT(a-&gt;refs, 1); CHECK_INT(b-&gt;refs, 2);</code></li><li><code>CHECK_INT(b-&gt;refs, 1);</code></li><li><code>CHECK_INT(freed, 0);</code></li><li><code>CHECK_INT(f-&gt;refs, 1);</code></li><li><code>CHECK_INT(freed, 1);</code></li><li><code>CHECK(f == NULL);</code></li><li><code>CHECK_INT(freed, 2);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="nf">mk</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="p">);</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">o</span><span class="p">)</span><span class="w"> </span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="n">o</span><span class="o">-&gt;</span><span class="n">refs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">o</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mk</span><span class="p">(),</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mk</span><span class="p">(),</span><span class="w"> </span><span class="o">*</span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">set_ref</span><span class="p">(</span><span class="o">&amp;</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="o">-&gt;</span><span class="n">refs</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">set_ref</span><span class="p">(</span><span class="o">&amp;</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">a</span><span class="o">-&gt;</span><span class="n">refs</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">b</span><span class="o">-&gt;</span><span class="n">refs</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">release</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">b</span><span class="o">-&gt;</span><span class="n">refs</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">set_ref</span><span class="p">(</span><span class="o">&amp;</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">freed</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">f</span><span class="o">-&gt;</span><span class="n">refs</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">set_ref</span><span class="p">(</span><span class="o">&amp;</span><span class="n">f</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">freed</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">f</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">release</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">freed</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>static Obj *mk(void) { Obj *o = malloc(sizeof *o); if (!o) exit(1); o-&gt;refs = 1; return o; }
+int main(void) {
+    Obj *a = mk(), *b = mk(), *f = NULL;
+    set_ref(&amp;f, a);
+    CHECK_INT(a-&gt;refs, 2);
+    set_ref(&amp;f, b);
+    CHECK_INT(a-&gt;refs, 1); CHECK_INT(b-&gt;refs, 2);
+    release(b);
+    CHECK_INT(b-&gt;refs, 1);
+    set_ref(&amp;f, f);
+    CHECK_INT(freed, 0);
+    CHECK_INT(f-&gt;refs, 1);
+    set_ref(&amp;f, NULL);
+    CHECK_INT(freed, 1);
+    CHECK(f == NULL);
+    release(a);
+    CHECK_INT(freed, 2);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">refs</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Obj</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">freed</span><span class="p">;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">retain</span><span class="p">(</span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="p">)</span><span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">o</span><span class="p">)</span><span class="w"> </span><span class="n">o</span><span class="o">-&gt;</span><span class="n">refs</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">release</span><span class="p">(</span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">o</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">--</span><span class="n">o</span><span class="o">-&gt;</span><span class="n">refs</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">o</span><span class="p">);</span><span class="w"> </span><span class="n">freed</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">set_ref</span><span class="p">(</span><span class="n">Obj</span><span class="w"> </span><span class="o">**</span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">value</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">retain</span><span class="p">(</span><span class="n">value</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">release</span><span class="p">(</span><span class="o">*</span><span class="n">field</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">field</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">value</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+typedef struct { int refs; } Obj;
+static int freed;
+static void retain(Obj *o)  { if (o) o-&gt;refs++; }
+static void release(Obj *o) { if (o &amp;&amp; --o-&gt;refs == 0) { free(o); freed++; } }
+
+void set_ref(Obj **field, Obj *value) {
+    retain(value);
+    release(*field);
+    *field = value;
+}</textarea></div><ul>
+<li><strong>L8</strong> Retain first. If <code>value</code> is the object already in the field with a count of 1, releasing first would free it.</li>
+<li><strong>L9–L10</strong> Then drop the old reference and store the new one.</li>
+</ul></div></details></div>
+<h2 id="module-project-memory-for-a-small-language"><a class="anchor" href="#module-project-memory-for-a-small-language">#</a>Module project: memory for a small language</h2>
+<div class="exercise" data-eid="29-objects-closures-gc-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A collector with a shadow stack</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Objects are pairs: a number <code>val</code> and two references. The language keeps its local variables in an array <code>vm-&gt;stack</code>, so the collector knows the roots. Implement <code>Obj *vm_new(VM *vm, int val, Obj *a, Obj *b)</code>: when <code>vm-&gt;count</code> has reached <code>vm-&gt;limit</code>, collect first, with <code>a</code> and <code>b</code> as extra roots, then set the limit to twice the number of survivors (at least 8). Implement <code>void vm_collect(VM *vm)</code> too. Marking must work for a list of 100 000 objects linked through <code>b</code>.</p></div><textarea class="ex-starter" hidden>#include &lt;stdlib.h&gt;
+
+typedef struct Obj { int val, marked; struct Obj *a, *b, *all; } Obj;
+typedef struct { Obj *stack[256]; int sp; Obj *objects; int count, limit; } VM;
+
+void vm_collect(VM *vm) { (void)vm; }
+
+Obj *vm_new(VM *vm, int val, Obj *a, Obj *b) {
+    Obj *o = malloc(sizeof *o);
+    if (!o) exit(1);
+    *o = (Obj){val, 0, a, b, vm-&gt;objects};
+    vm-&gt;objects = o;
+    vm-&gt;count++;
+    return o;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    static VM vm = {.limit = 8};
+    for (int i = 0; i &lt; 1000; i++) vm_new(&amp;vm, i, NULL, NULL);
+    CHECK(vm.count &lt;= 8);
+    Obj *x = vm_new(&amp;vm, 1, NULL, NULL);
+    Obj *y = vm_new(&amp;vm, 2, x, NULL);
+    x-&gt;a = y;
+    vm.stack[vm.sp++] = y;
+    vm_collect(&amp;vm);
+    CHECK_INT(vm.count, 2);
+    CHECK_INT(y-&gt;a-&gt;val, 1);
+    vm.sp = 0;
+    vm_collect(&amp;vm);
+    CHECK_INT(vm.count, 0);
+    Obj *list = NULL;
+    for (int i = 0; i &lt; 100000; i++) list = vm_new(&amp;vm, i, NULL, list);
+    vm.stack[vm.sp++] = list;
+    vm_collect(&amp;vm);
+    CHECK_INT(vm.count, 100000);
+    vm.sp = 0;
+    vm_collect(&amp;vm);
+    CHECK_INT(vm.count, 0);
+    CHECK(vm.objects == NULL);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with GCC + AddressSanitizer · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(vm.count &lt;= 8);</code></li><li><code>CHECK_INT(vm.count, 2);</code></li><li><code>CHECK_INT(y-&gt;a-&gt;val, 1);</code></li><li><code>CHECK_INT(vm.count, 0);</code></li><li><code>CHECK_INT(vm.count, 100000);</code></li><li><code>CHECK_INT(vm.count, 0);</code></li><li><code>CHECK(vm.objects == NULL);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="n">VM</span><span class="w"> </span><span class="n">vm</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">8</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">vm_new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">vm</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">vm</span><span class="p">.</span><span class="n">count</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vm_new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">vm</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vm_new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">vm</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">x</span><span class="o">-&gt;</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vm</span><span class="p">.</span><span class="n">stack</span><span class="p">[</span><span class="n">vm</span><span class="p">.</span><span class="n">sp</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vm_collect</span><span class="p">(</span><span class="o">&amp;</span><span class="n">vm</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">vm</span><span class="p">.</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">y</span><span class="o">-&gt;</span><span class="n">a</span><span class="o">-&gt;</span><span class="n">val</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vm</span><span class="p">.</span><span class="n">sp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vm_collect</span><span class="p">(</span><span class="o">&amp;</span><span class="n">vm</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">vm</span><span class="p">.</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">list</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vm_new</span><span class="p">(</span><span class="o">&amp;</span><span class="n">vm</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">list</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vm</span><span class="p">.</span><span class="n">stack</span><span class="p">[</span><span class="n">vm</span><span class="p">.</span><span class="n">sp</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">list</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vm_collect</span><span class="p">(</span><span class="o">&amp;</span><span class="n">vm</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">vm</span><span class="p">.</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="mi">100000</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vm</span><span class="p">.</span><span class="n">sp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vm_collect</span><span class="p">(</span><span class="o">&amp;</span><span class="n">vm</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">vm</span><span class="p">.</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">vm</span><span class="p">.</span><span class="n">objects</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    static VM vm = {.limit = 8};
+    for (int i = 0; i &lt; 1000; i++) vm_new(&amp;vm, i, NULL, NULL);
+    CHECK(vm.count &lt;= 8);
+    Obj *x = vm_new(&amp;vm, 1, NULL, NULL);
+    Obj *y = vm_new(&amp;vm, 2, x, NULL);
+    x-&gt;a = y;
+    vm.stack[vm.sp++] = y;
+    vm_collect(&amp;vm);
+    CHECK_INT(vm.count, 2);
+    CHECK_INT(y-&gt;a-&gt;val, 1);
+    vm.sp = 0;
+    vm_collect(&amp;vm);
+    CHECK_INT(vm.count, 0);
+    Obj *list = NULL;
+    for (int i = 0; i &lt; 100000; i++) list = vm_new(&amp;vm, i, NULL, list);
+    vm.stack[vm.sp++] = list;
+    vm_collect(&amp;vm);
+    CHECK_INT(vm.count, 100000);
+    vm.sp = 0;
+    vm_collect(&amp;vm);
+    CHECK_INT(vm.count, 0);
+    CHECK(vm.objects == NULL);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Obj</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">val</span><span class="p">,</span><span class="w"> </span><span class="n">marked</span><span class="p">;</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">all</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Obj</span><span class="p">;</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">stack</span><span class="p">[</span><span class="mi">256</span><span class="p">];</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">sp</span><span class="p">;</span><span class="w"> </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">objects</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">limit</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">VM</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">mark</span><span class="p">(</span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">o</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">o</span><span class="o">-&gt;</span><span class="n">marked</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">o</span><span class="o">-&gt;</span><span class="n">marked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">mark</span><span class="p">(</span><span class="n">o</span><span class="o">-&gt;</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="o">-&gt;</span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">sweep</span><span class="p">(</span><span class="n">VM</span><span class="w"> </span><span class="o">*</span><span class="n">vm</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Obj</span><span class="w"> </span><span class="o">**</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">objects</span><span class="p">;</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">;)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">o</span><span class="o">-&gt;</span><span class="n">marked</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">o</span><span class="o">-&gt;</span><span class="n">marked</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">o</span><span class="o">-&gt;</span><span class="n">all</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="o">-&gt;</span><span class="n">all</span><span class="p">;</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">o</span><span class="p">);</span><span class="w"> </span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">count</span><span class="o">--</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">vm_collect</span><span class="p">(</span><span class="n">VM</span><span class="w"> </span><span class="o">*</span><span class="n">vm</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">sp</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">mark</span><span class="p">(</span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">stack</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">sweep</span><span class="p">(</span><span class="n">vm</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="nf">vm_new</span><span class="p">(</span><span class="n">VM</span><span class="w"> </span><span class="o">*</span><span class="n">vm</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">val</span><span class="p">,</span><span class="w"> </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">count</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">limit</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">mark</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">mark</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">vm_collect</span><span class="p">(</span><span class="n">vm</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">count</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">8</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">count</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Obj</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">o</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">o</span><span class="p">)</span><span class="w"> </span><span class="n">exit</span><span class="p">(</span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">Obj</span><span class="p">){</span><span class="n">val</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">objects</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">objects</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">vm</span><span class="o">-&gt;</span><span class="n">count</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">o</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+
+typedef struct Obj { int val, marked; struct Obj *a, *b, *all; } Obj;
+typedef struct { Obj *stack[256]; int sp; Obj *objects; int count, limit; } VM;
+
+static void mark(Obj *o) {
+    while (o &amp;&amp; !o-&gt;marked) {
+        o-&gt;marked = 1;
+        mark(o-&gt;a);
+        o = o-&gt;b;
+    }
+}
+
+static void sweep(VM *vm) {
+    for (Obj **p = &amp;vm-&gt;objects; *p;) {
+        Obj *o = *p;
+        if (o-&gt;marked) { o-&gt;marked = 0; p = &amp;o-&gt;all; }
+        else { *p = o-&gt;all; free(o); vm-&gt;count--; }
+    }
+}
+
+void vm_collect(VM *vm) {
+    for (int i = 0; i &lt; vm-&gt;sp; i++) mark(vm-&gt;stack[i]);
+    sweep(vm);
+}
+
+Obj *vm_new(VM *vm, int val, Obj *a, Obj *b) {
+    if (vm-&gt;count &gt;= vm-&gt;limit) {
+        mark(a);
+        mark(b);
+        vm_collect(vm);
+        vm-&gt;limit = vm-&gt;count * 2 &lt; 8 ? 8 : vm-&gt;count * 2;
+    }
+    Obj *o = malloc(sizeof *o);
+    if (!o) exit(1);
+    *o = (Obj){val, 0, a, b, vm-&gt;objects};
+    vm-&gt;objects = o;
+    vm-&gt;count++;
+    return o;
+}</textarea></div><ul>
+<li><strong>L6–L12</strong> Recursion for <code>a</code>, a loop for <code>b</code>. A long list through <code>b</code> costs no stack. A long chain through <code>a</code> still would; real collectors keep their own work list.</li>
+<li><strong>L14–L20</strong> Free what isn't marked, and clear the marks for the next round.</li>
+<li><strong>L22–L25</strong> The roots are the language's local variables.</li>
+<li><strong>L29–L30</strong> <code>a</code> and <code>b</code> are about to be used but may not be on the stack yet. Forgetting such values is the classic bug of collectors: it strikes only when a collection happens at the wrong moment.</li>
+<li><strong>L32</strong> Doubling keeps the total cost of all collections proportional to the memory allocated.</li>
+</ul></div></details></div>
+<h2 id="twenty-books-one-chapter"><a class="anchor" href="#twenty-books-one-chapter">#</a>Twenty books, one chapter</h2>
+<div class="mergebox"><div class="sc-h">What they agree on</div><p>An object is data plus a table of functions. A closure is a function plus its variables. A garbage collector keeps what can be reached and frees the rest.</p><div class="sc-h">What each book adds</div><ul class="mergelist"><li><a href="../book-map.html#book-nystrom"><b>Crafting Interpreters</b></a> is the main source: closures, classes and a collector, all in C.<div class="chaps"><span class="chap">Ch. 25: Closures <span class="muted">→ 29.2</span></span><span class="chap">Ch. 26: Garbage Collection <span class="muted">→ 29.3</span></span><span class="chap">Ch. 27: Classes and Instances <span class="muted">→ 29.1</span></span><span class="chap">Ch. 28: Methods and Initializers <span class="muted">→ 29.1</span></span><span class="chap">Ch. 29: Superclasses <span class="muted">→ 29.1</span></span></div></li><li><a href="../book-map.html#book-c21"><b>21st Century C</b></a> shows how far object-oriented style is worth taking in C.<div class="chaps"><span class="chap">Ch. 11: Object-Oriented Programming in C <span class="muted">→ 29.1, 29.4</span></span></div></li><li><a href="../book-map.html#book-csapp"><b>CS:APP</b></a> explains the graph of reachable blocks and conservative collection.<div class="chaps"><span class="chap">Ch. 9: Virtual Memory <span class="muted">→ 29.3</span></span></div></li><li><a href="../book-map.html#book-expert"><b>Expert C</b></a> walks from C structs to C++ classes with humour.<div class="chaps"><span class="chap">Ch. 11: You Know C, So C++ is Easy! <span class="muted">→ 29.1</span></span></div></li><li><a href="../book-map.html#book-reese"><b>Reese</b></a> uses function pointers inside structs for simple polymorphism.<div class="chaps"><span class="chap">Ch. 8: Odds and Ends <span class="muted">→ 29.1</span></span></div></li></ul><div class="sc-h">Where they differ</div><p><em>Klemens</em> likes a light style without inheritance; <em>Nystrom</em> needs the full machinery, since he builds a language. For ordinary C programs the light style is enough.</p><p class="small muted">"Ch. 3 → 5.1" means: the main topics of Chapter 3 of that book are taught in section 5.1 here.</p></div>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="29-objects-closures-gc">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="28-interfaces-and-big-numbers.html">← 28. Interfaces, Atoms, Exceptions and Big Numbers</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article><footer class="tenfoot"><details><summary><b>The twenty books behind this course</b></summary><ol><li><a href="../book-map.html#book-kr">The C Programming Language</a> <span class="muted">Brian W. Kernighan and Dennis M. Ritchie</span></li><li><a href="../book-map.html#book-king">C Programming: A Modern Approach</a> <span class="muted">K. N. King</span></li><li><a href="../book-map.html#book-prata">C Primer Plus</a> <span class="muted">Stephen Prata</span></li><li><a href="../book-map.html#book-modern">Modern C</a> <span class="muted">Jens Gustedt</span></li><li><a href="../book-map.html#book-effective">Effective C</a> <span class="muted">Robert C. Seacord</span></li><li><a href="../book-map.html#book-c21">21st Century C</a> <span class="muted">Ben Klemens</span></li><li><a href="../book-map.html#book-expert">Expert C Programming: Deep C Secrets</a> <span class="muted">Peter van der Linden</span></li><li><a href="../book-map.html#book-traps">C Traps and Pitfalls</a> <span class="muted">Andrew Koenig</span></li><li><a href="../book-map.html#book-reese">Understanding and Using C Pointers</a> <span class="muted">Richard Reese</span></li><li><a href="../book-map.html#book-harbison">C: A Reference Manual</a> <span class="muted">Samuel P. Harbison III and Guy L. Steele Jr.</span></li><li><a href="../book-map.html#book-tpop">The Practice of Programming</a> <span class="muted">Brian W. Kernighan and Rob Pike</span></li><li><a href="../book-map.html#book-hanson">C Interfaces and Implementations</a> <span class="muted">David R. Hanson</span></li><li><a href="../book-map.html#book-secure">Secure Coding in C and C++</a> <span class="muted">Robert C. Seacord</span></li><li><a href="../book-map.html#book-sedgewick">Algorithms in C, Parts 1–4</a> <span class="muted">Robert Sedgewick</span></li><li><a href="../book-map.html#book-csapp">Computer Systems: A Programmer&#x27;s Perspective</a> <span class="muted">Randal E. Bryant and David R. O&#x27;Hallaron</span></li><li><a href="../book-map.html#book-apue">Advanced Programming in the UNIX Environment</a> <span class="muted">W. Richard Stevens and Stephen A. Rago</span></li><li><a href="../book-map.html#book-tlpi">The Linux Programming Interface</a> <span class="muted">Michael Kerrisk</span></li><li><a href="../book-map.html#book-levine">Linkers and Loaders</a> <span class="muted">John R. Levine</span></li><li><a href="../book-map.html#book-nystrom">Crafting Interpreters, Part III</a> <span class="muted">Robert Nystrom</span></li><li><a href="../book-map.html#book-beej">Beej&#x27;s Guide to Network Programming</a> <span class="muted">Brian &quot;Beej&quot; Hall</span></li></ol></details></footer></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js" defer></script>
+<script src="../assets/memviz.js" defer></script>
+<script src="../assets/widgets.js" defer></script>
+<script src="../assets/app.js" defer></script>
+<script src="../assets/glossary.js" defer></script>
+<script src="../assets/booklayer.js" defer></script>
+</body>
+</html>

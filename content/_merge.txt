@@ -1,0 +1,404 @@
+@ 01
+plain: A C program is a text file. A tool chain turns that text into instructions the processor can run, in four steps. Here you write a first program, watch it pass through each step, and learn to treat the compiler's complaints as free help.
+can: write, compile and run a small C program
+can: say what the preprocessor, compiler, assembler and linker each do
+can: read an error message and find the line it is about
+words: compiler, preprocessor, linker, object file, header file, exit status
+all: Start with a program that runs, then explain it. Every book opens with a few lines that print something, and every one asks you to turn compiler warnings on from the first day.
+kr | is running real programs within three pages and trusts you to keep up.
+king | explains each line of the first program and which parts you may ignore for now.
+modern | insists on `-Wall` and on understanding every warning before the program counts as correct.
+c21 | spends its first chapter on making compiling painless, with a makefile you can reuse.
+expert | tells where C came from, which explains many of its odd corners.
+differ: *K&R* was written for people who already program and prints no warnings at all. The modern books compile strictly from the start. Old books also show `main()` without a type, which today's C rejects.
+@ 02
+plain: The computer stores only bits. A type tells C how many bits to take and how to read them: as a whole number, a fraction or a letter. Most surprises with numbers come from a type that is too small, or that rounds.
+can: choose a suitable integer or floating type
+can: convert between binary, hexadecimal and decimal
+can: predict what happens when a value doesn't fit
+words: two's complement, integer overflow, floating point, type conversion, undefined behaviour
+second: 2.6
+all: Unsigned numbers wrap around, signed overflow is an error in the program, and most decimal fractions can't be stored exactly. All the books warn about mixing signed and unsigned values.
+csapp | proves the rules from the bits up and shows real bugs caused by each one.
+effective | gives the conversion rules in their exact modern form.
+king | has the most exercises on ranges, constants and format letters.
+traps | shows what happens when a program assumes the size of `int`.
+harbison | lists every type with its guaranteed minimum range.
+differ: Older books allow three ways of storing negative numbers. C23 allows only two's complement, which every machine you'll meet already used. *CS:APP* assumes a 64-bit Linux machine; the C standard promises less.
+@ 03
+plain: An expression combines values into a new value. C has many operators, and a fixed order in which they act. When in doubt, use brackets: they cost nothing.
+can: use arithmetic, comparison and bit operators correctly
+can: set, clear and test single bits
+can: avoid expressions whose result C doesn't define
+words: expression, precedence, short-circuit evaluation, bitwise operator
+second: 3.5
+all: `&&` and `||` stop early, `=` isn't `==`, and changing a variable twice in one expression has no defined meaning.
+kr | gives the classic short table of precedence that most C programmers still remember.
+traps | is at its best here: a page of expressions that look right and aren't.
+king | separates what an expression *returns* from what it *changes*.
+modern | tells you to avoid side effects inside larger expressions altogether.
+differ: *K&R* enjoys compact code such as `while (*s++ = *t++)`. *Modern C* and *Effective C* prefer one effect per line. Learn to read the first style and write the second.
+@ 04
+plain: Programs decide and repeat. `if` and `switch` choose a path; `while` and `for` run a piece of code again and again. The hard part isn't the syntax but knowing what is true at each turn of the loop.
+can: write decisions and loops without off-by-one errors
+can: choose between `while`, `do` and `for`
+can: use the standard loop patterns: count, search, accumulate
+words: invariant, block scope, expression
+all: `for` is a compact `while`, `switch` falls through unless you `break`, and a loop is easiest to check when you can say what stays true at its top.
+king | is the slowest and clearest, with a section on the traps of `=` and `;`.
+prata | has the most practice programs for loops.
+kr | shows the idioms, such as the loop that reads a character and copies it.
+modern | uses only `for` with a declared counter whenever possible.
+expert | argues that fall-through by default was a design mistake, with numbers.
+differ: Opinions on `goto` split the shelf. *K&R* calls it rarely needed; *Hanson* and the Linux world use it for clean-up after an error, which this course shows in module 9.
+@ 05
+plain: A function is a named piece of work. It receives copies of values and gives one value back. Each call gets its own small area of memory, called a stack frame, which disappears when the function returns.
+can: split a problem into functions with clear jobs
+can: draw the stack while a program runs
+can: write a recursive function and say when it stops
+words: prototype, call stack, stack frame, recursion, scope, lifetime, static
+second: 5.4
+all: Arguments are passed by value. Local variables die with the call. A prototype lets the compiler check each use.
+kr | builds a calculator with several functions and files, still a fine exercise.
+king | shows every mistake a missing prototype can cause.
+csapp | opens the frame and shows where the return address lies.
+expert | draws the segments of a program and asks which part your variable is in.
+modern | treats a function as a contract and names pure functions.
+differ: *K&R* explains recursion in two pages, *Sedgewick* in a chapter with trees and cost. The theory is the same; the second is what you need for module 16.
+@ 06
+plain: An array is a row of values of one type, side by side in memory. C doesn't check that you stay inside it. That makes arrays fast and makes you responsible for the limits.
+can: declare, fill and walk through arrays
+can: pass an array to a function together with its length
+can: work with rows and columns
+words: array, array decay, buffer overflow
+second: 6.6
+all: Indices run from 0 to n − 1, the length isn't stored anywhere, and a function receives only a pointer to the first element.
+king | explains initialisers, including the ones with chosen positions.
+prata | goes from one to two dimensions with weather data.
+traps | explains why the range is half-open and why that makes counting easier.
+expert | spends two chapters on when an array *isn't* a pointer.
+modern | presents arrays as a kind of type of their own, with variable length ones treated carefully.
+differ: Variable-length arrays are praised in *Modern C* for function parameters and avoided in *Effective C* for local memory, since a large one can exhaust the stack without warning.
+@ 07
+plain: Every byte in memory has a number, its address. A pointer is a variable that holds such a number. With it you can reach a value that lives somewhere else, and change it.
+can: use `&` and `*` without guessing
+can: walk through an array with a pointer
+can: read `const` in a pointer declaration
+words: pointer, address, dereference, null pointer, pointer arithmetic, const
+second: 7.6
+all: A pointer has a type, adding one moves it by a whole element, and following a pointer that points nowhere is an error the compiler can't catch.
+reese | gives the whole subject at walking pace, with a drawing for each step.
+kr | reaches pointers to pointers and command-line arguments in one famous chapter.
+king | separates the first look from the link with arrays, which helps beginners.
+expert | proves with machine code that an array and a pointer are different things.
+modern | asks you to think of the object first and the pointer second.
+differ: The books place pointers differently: *Reese* starts with them, *King* waits until chapter 11, *Modern C* until the second level. This course puts them in the middle, after arrays and the stack.
+@ 08
+plain: C has no string type. A string is an array of characters with a zero at the end. Nearly every string bug is a missing zero or a missing byte of space.
+can: copy, join and search strings safely
+can: turn text into numbers and notice bad input
+can: explain why one letter may take several bytes
+words: string, null terminator, buffer overflow, UTF-8, token
+second: 8.6
+all: Count the terminating zero, never use `gets`, and check what the library functions promise about space.
+kr | writes `strcpy` in four versions, from plain to one line.
+king | shows how string idioms are built up step by step.
+secure | shows what an attacker does with one byte too many.
+hanson | replaces the library by a safer interface that works with positions.
+effective | sorts characters, wide characters and UTF-8 out properly.
+differ: *K&R* relies on `strcpy` and `sprintf`. *Seacord* wants bounded functions everywhere. The advice has changed because programs now face the internet.
+@ 09
+plain: Sometimes you don't know how much memory you need until the program runs. `malloc` gives you a block, and `free` gives it back. You must do both exactly once.
+can: allocate, grow and free memory correctly
+can: say for every block who has to free it
+can: find leaks and use-after-free with a sanitizer
+words: heap, ownership, memory leak, dangling pointer, sanitizer
+second: 9.6
+all: Check the result, free once, don't touch a block after freeing it, and decide on one owner.
+kr | ends with a small working allocator, the seed of section 9.6.
+reese | shows leaks and dangling pointers as pictures.
+modern | writes initialisation and destruction functions in pairs.
+hanson | hides the allocator behind an interface that reports the file and line of an error.
+csapp | explains how a real allocator arranges its blocks.
+secure | shows how a double free becomes an attack.
+differ: Some books cast the result of `malloc`. In C the cast isn't needed and can hide a mistake; it belongs to C++.
+@ 10
+plain: A struct puts values that belong together under one name. The compiler may leave gaps between them so that the processor can read them fast. An enum names choices; a union lets one place hold different kinds of value.
+can: design structs and pass them to functions
+can: work out the size of a struct, gaps included
+can: build a value that can be one of several types
+words: struct, alignment, padding, typedef, union, bit field
+second: 10.6
+all: Structs are copied by assignment, members keep their order, and a union needs a tag that says which member is valid.
+kr | uses structs to count keywords and builds a first tree and hash table.
+king | explains tags, typedefs and unions with a parts database.
+nystrom | uses a tagged union as the value type of a whole language.
+modern | recommends named initialisers so that no member is forgotten.
+csapp | shows the padding and how to order members to save space.
+differ: Whether to `typedef` a struct divides people. *K&R* and *Hanson* do, the Linux kernel style doesn't. Choose one habit per project.
+@ 11
+plain: A function has an address too, so you can store it, pass it on and call it later. With that you can write one sorting function for every kind of data.
+can: pass a function to another function
+can: use `qsort` and `bsearch`
+can: read a declaration such as `int (*f[3])(void)`
+words: function pointer, callback, dereference, array decay
+second: 11.5
+all: A function pointer has the type of the function it points to, and `void *` can hold any object pointer but forgets its type.
+kr | contains the famous program that translates declarations into English.
+expert | gives a reliable set of rules for reading any declaration.
+king | explains `qsort` with a comparison function in small steps.
+reese | links function pointers to tables of actions.
+modern | adds `restrict` and explains what it promises.
+differ: *K&R* and *van der Linden* read declarations with a program, *Harbison and Steele* with grammar. In daily work a `typedef` is the simplest cure.
+@ 12
+plain: Before the compiler starts, the preprocessor edits your text: it pastes in headers and replaces macros. This module also shows how to split a program into several files that fit together.
+can: write header files with include guards
+can: avoid the traps of function-like macros
+can: build a program from several files with `make`
+words: preprocessor, macro, header file, include guard, linkage, linker
+second: 12.3
+all: Macros replace text and know nothing of C, so bracket every parameter. A header declares, a source file defines.
+king | gives the best explanation of dividing a program into files.
+tpop | shows why most macros should be functions or constants.
+traps | collects the ways a macro surprises you.
+c21 | turns macros into useful tools, such as functions with named arguments.
+modern | shows how to write a macro that behaves like a function.
+hanson | makes the header a contract and hides everything else.
+differ: *Kernighan and Pike* say to avoid macros; *Klemens* enjoys them. Both agree on when they're needed: when the code must see its own name, file or line.
+@ 13
+plain: C sees every file, keyboard and screen as a stream of bytes. Reading is where a program meets the untidy outside world, so check each result.
+can: read and write text and binary files
+can: read lines without overflowing a buffer
+can: save numbers so that another machine can read them
+words: stream, buffer, endianness, little-endian, big-endian, file descriptor
+second: 13.5
+all: Test the return value of every read, close what you open, and remember that output waits in a buffer.
+kr | builds a small version of the standard library on top of system calls.
+prata | is the best on checking what a user types.
+king | explains the modes and the end-of-file rules clearly.
+apue | shows what the library does underneath, with timings for buffer sizes.
+harbison | lists every format letter and its exact effect.
+differ: Beginners' books read numbers with `scanf`. *Klemens*, *King* and this course read a whole line first and take it apart afterwards, since `scanf` leaves bad input behind.
+@ 14
+plain: C has no ready-made lists. You build them from memory blocks and pointers: an array that grows, a chain of nodes, a stack, a queue. Each is quick at some things and slow at others.
+can: build a growing array and a linked list
+can: choose between them by cost
+can: use a sentinel to remove special cases
+words: linked list, amortised cost, ring buffer, sentinel, invariant
+second: 14.4
+all: An array is best when you go through everything; a list is best when you insert and remove in the middle and already hold the place.
+sedgewick | compares the structures by measuring them.
+hanson | has a finished, tested module for each one.
+king | removes a node with a pointer to a pointer, explained slowly.
+tpop | says when each is worth using, in a few pages.
+prata | develops a list as an abstract type with its own interface.
+differ: Older books praise linked lists for speed. On today's processors an array often wins even for insertion, because of the cache (module 18).
+@ 15
+plain: To find things fast you need structure. A hash table jumps to the right place, a tree halves the search at each step, a heap keeps the smallest on top, and a graph describes connections.
+can: write a hash table and a search tree
+can: keep a priority queue in an array
+can: search a graph in breadth and in depth
+words: hash table, hash function, binary search tree, binary heap, balanced tree
+second: 15.2
+all: Hash tables are fastest on average, trees keep order, and a plain tree becomes a list when the input is already sorted.
+kr | has a complete table and a word-counting tree in a few pages.
+sedgewick | derives the costs and shows the tables of measurements.
+nystrom | builds an open-addressing table with care for deleted entries.
+hanson | wraps the table in an interface that works for any key.
+tpop | uses a hash table to write random but readable text.
+differ: *K&R* and *Hanson* chain entries in lists; *Nystrom* keeps them in one array. The second uses the cache better, the first is simpler to delete from. Balanced trees get their own section, 26.2.
+@ 16
+plain: An algorithm is a method with a known cost. Doubling the data may double the work, or make it four times as much. Choosing the right method matters more than any trick.
+can: estimate how the running time grows
+can: write merge sort, quicksort and binary search correctly
+can: recognise problems for backtracking and dynamic programming
+words: quicksort, binary search, recursion, invariant
+second: 16.7
+all: Simple sorts are fine for small data, quicksort is the usual choice, and binary search is easy to describe and hard to get right.
+sedgewick | is the main source: every method with program, picture and measurement.
+tpop | shows how far one hash table, one sort and one search take you.
+kr | contains short versions of quicksort and shell sort.
+king | builds quicksort step by step for beginners.
+hanson | offers sorting behind a clean interface.
+differ: *Sedgewick* counts operations exactly; most other books only give the order of growth. For real programs you need both, and a stopwatch.
+@ 17
+plain: Some mistakes don't crash; they do something worse and stay silent. This module shows how memory bugs turn into attacks, and the tools that find them before anyone else does.
+can: name the common kinds of undefined behaviour
+can: run a program under sanitizers and a fuzzer
+can: write unit tests in plain C
+words: undefined behaviour, sanitizer, buffer overflow, assertion, unit test, fuzzing
+second: 17.6
+all: Undefined behaviour gives the compiler permission to do anything, and testing with checks switched on is the cheapest defence.
+secure | follows each bug from the wrong line to the working attack and the fix.
+effective | gives a short, practical list of tools and flags.
+csapp | runs a real attack on the stack in a safe exercise.
+tpop | explains what to test first and why the edges matter.
+traps | shows how innocent the dangerous line usually looks.
+c21 | sets up a testing framework in a few minutes.
+differ: Early books say the behaviour "depends on the machine". That is wrong today: optimisers use the rules actively and can delete your check. Trust the newer books here.
+@ 18
+plain: Processors are fast and memory is slow. A program that uses nearby data, and asks for it in order, can be ten times faster than one that jumps around.
+can: measure a program without fooling yourself
+can: arrange data so that the cache helps
+can: read the effect of a compiler option
+words: cache, cache line, profiler
+second: 18.5
+all: Measure first, change one thing, measure again. Most of the time goes into a small part of the code.
+csapp | is the main source, with the memory mountain and step-by-step tuning.
+tpop | gives a calm method: is it really too slow, and where?
+expert | tells what goes wrong with virtual memory and caches in practice.
+modern | shows how to help the optimiser with inline and restrict.
+nystrom | speeds a language up by changing how one value is stored.
+differ: Old advice about shifting instead of dividing, or `register`, is out of date. Compilers do that. What they can't do is change your data layout.
+@ 19
+plain: A thread is a second line of work in the same program. Threads share memory, which makes them quick to cooperate and easy to get wrong. A lock lets one of them work at a time.
+can: start threads and collect their results
+can: protect shared data with a mutex
+can: let a thread wait without wasting time
+words: thread, data race, mutex, deadlock, condition variable, atomic operation
+second: 19.5
+all: Two threads that touch the same data need an agreement. A race may stay hidden for a million runs.
+apue | explains threads and mutexes with complete programs.
+csapp | builds a thread pool and proves things with progress graphs.
+modern | uses the threads of the C standard and explains memory order.
+tlpi | discusses every option of a mutex and its cost.
+hanson | hides threads behind a small interface.
+secure | shows how a race becomes a security hole.
+differ: *Stevens* and *Kerrisk* use POSIX threads, *Gustedt* the `<threads.h>` of C11. The ideas carry over one to one; the first is found on more systems.
+@ 20
+plain: Your program can't touch the disk or start another program by itself. It asks the operating system. This module teaches the requests that a shell is made of.
+can: read and write with file descriptors
+can: start another program and wait for it
+can: connect two programs with a pipe
+words: system call, file descriptor, process, fork, pipe, signal, memory-mapped file
+second: 20.6
+all: Everything is a file descriptor, `fork` copies the process, `exec` replaces it, and every call can fail.
+apue | is the standard source for each call, with a program for each.
+tlpi | adds the Linux details and the history of every odd rule.
+csapp | explains why processes and signals behave as they do.
+kr | shows the raw calls beneath the standard library in one chapter.
+expert | draws the memory of a process while it runs.
+differ: *Stevens* covers all Unix systems and says where they differ. *Kerrisk* concentrates on Linux and goes deeper. More on files, daemons and terminals is in module 27.
+@ 21
+plain: A programming language is a program like any other. It cuts text into words, builds a tree from them, turns the tree into simple instructions, and carries those out. You'll write all four parts.
+can: write a scanner and a parser by hand
+can: represent a program as a tree
+can: run bytecode on a small virtual machine
+words: lexer, token, parser, abstract syntax tree, bytecode, virtual machine
+second: 21.6
+all: Do one step at a time, with a clear form of the program between the steps.
+nystrom | is the main source: a full language in C, each line explained.
+kr | has the small calculator from which many such courses grew.
+tpop | shows how little languages save work, such as patterns and formats.
+csapp | tells what a real machine does with the instructions.
+differ: *Nystrom* compiles straight to bytecode without a tree. This course builds the tree first, since it makes optimising and error messages easier to see.
+@ 22
+plain: Every programmer makes mistakes. Good ones find them faster, because they use tools instead of guessing. You'll meet the debugger, the memory checker and the profiler.
+can: stop a program and look at its variables
+can: find out where a crashed program died
+can: see where the time goes
+words: core dump, profiler, sanitizer, call stack
+second: 22.5
+all: Reproduce the bug, make it small, look at the evidence, change one thing.
+tpop | gives the best advice on *thinking* while debugging: explain your code to someone else.
+c21 | shows how to make the debugger print your own data structures.
+csapp | uses the debugger on machine code.
+effective | lists static checkers and compiler flags for daily use.
+hanson | writes a checking allocator like the project here.
+differ: *Kernighan and Pike* prefer a few well-placed print lines; *Klemens* prefers the debugger. Use prints for what happens over time, and the debugger for the state at one moment.
+@ 23
+plain: Between compiler and running program stands the linker. It joins your files and the libraries, and fills in the addresses. Knowing it turns mysterious "undefined reference" errors into simple ones.
+can: read a symbol table and fix a link error
+can: build and use static and shared libraries
+can: call a C library from Python
+words: linker, linkage, relocation, ELF, shared library, dynamic linking
+second: 23.4
+all: Each symbol needs exactly one definition, and libraries are searched in order.
+levine | is the only full book on the subject and still the clearest.
+csapp | gives the same in one chapter, with exercises.
+expert | tells why libraries come last on the command line.
+c21 | shows how to package a library so that others can install it.
+tpop | explains what makes a library interface good.
+differ: *Levine* describes many systems of 1999. The principles hold; for today's Linux details use *CS:APP* and the tools shown here.
+@ 24
+plain: Two computers talk by sending bytes through a connection called a socket. It works almost like a file, except that data arrives in pieces and the other side may vanish.
+can: write a client and a server
+can: split a stream of bytes into messages
+can: serve several clients at once
+words: socket, buffer, big-endian, file descriptor
+second: 24.5
+all: The calls always come in the same order, numbers travel big-endian, and one read isn't one message.
+beej | is the friendliest start, with programs you can run at once.
+apue | explains the calls and their options with care.
+tlpi | covers local and internet sockets, and how to watch thousands of them.
+csapp | builds a small web server.
+c21 | uses ready libraries for web requests, often the better choice.
+differ: *CS:APP* wraps the calls in helper functions; *Beej* shows them bare. Learn the bare ones once, then use the helpers.
+@ 25
+plain: Real C code uses a few features that courses often skip: functions like `printf`, jumps out of deep calls, text in all languages, and new additions to the standard. This module collects them.
+can: write a function with a variable number of arguments
+can: tell which features need which C standard
+can: explain what changes on a small chip without an operating system
+words: variadic function, UTF-8, volatile, undefined behaviour
+second: 25.2
+all: These tools are sharp. Use them where nothing simpler works, and keep them in one place.
+kr | writes a tiny `printf`, the model for the project here.
+hanson | designs a safer, extensible version of formatting.
+c21 | makes modern additions such as compound literals pay off every day.
+modern | explains type-generic macros and what each standard added.
+harbison | documents locale and wide characters completely.
+effective | is the only one of the twenty that follows C23.
+differ: The older books are silent about C11 and later. When a book and your compiler disagree, check the year of both.
+@ 26
+plain: Module 15's search tree becomes slow when the data arrive in order. Here you learn trees that repair themselves, sorting that never compares, and what to do when the data don't fit in memory.
+can: sort millions of numbers digit by digit
+can: keep a search tree balanced
+can: store words in a trie and merge sorted files
+words: radix sort, balanced tree, rotation, treap, trie, binary search tree
+second: 26.4
+all: The shape of a tree decides its speed, and randomness is a cheap way to a good shape.
+sedgewick | is the source of the module's plan: radix sorting, balanced trees, radix search and external searching are four of its chapters.
+tlpi | explains the file calls that external sorting rests on.
+differ: Textbooks often start with red-black trees, whose rules are hard to remember. This module uses a treap: a dozen lines for the same expected speed. *Sedgewick* treats both.
+@ 27
+plain: Module 20 taught files and processes. This one goes further: directories, background services, memory shared between processes, file locks, and the terminal itself.
+can: walk through a directory tree
+can: turn a program into a background service
+can: let two processes share memory safely
+words: daemon, shared memory, semaphore, environment variable, terminal, process
+second: 27.6
+all: Ask the system for facts instead of guessing, check every call, and assume other processes change files behind your back.
+apue | gives a chapter to each of these subjects, with a complete database as the example.
+tlpi | is the best source for details: it treats each call's errors one by one.
+secure | explains races on files: the time between checking and using.
+kr | lists a directory with a program of two pages.
+expert | shows how to read single keys from the terminal.
+differ: *Stevens* prefers the older System V calls in places; *Kerrisk* recommends the POSIX ones, and so does this module.
+@ 28
+plain: A good module shows what it can do and hides how. Here you build such modules in C: text stored only once, errors that jump to a handler, sets of bits, and whole numbers with hundreds of digits.
+can: hide a type's contents from its users
+can: compare texts by comparing addresses
+can: compute 100! exactly
+words: interface, opaque type, interning, invariant, assertion
+second: 28.3
+all: The header is a contract. Whoever uses the module should never need to read the source file.
+hanson | is the source of this module's idea: every chapter of it is one interface and its implementation.
+tpop | designs an interface twice and shows why the second is better.
+nystrom | interns the strings of a language to make name lookup fast.
+modern | writes down who may change what as part of the header.
+king | explains information hiding for beginners in one chapter.
+differ: *Hanson* reports programming errors by raising an exception, most C libraries by returning a code. Exceptions built on `setjmp` save typing but leak memory if you forget to clean up.
+@ 29
+plain: Other languages have objects, closures and automatic memory. C has none of them, yet all three can be built from structs and function pointers. Building them once shows you how those languages work inside.
+can: give a struct its own methods
+can: make a function that remembers a value
+can: write a small garbage collector
+words: vtable, closure, garbage collection, reference counting, function pointer
+second: 29.4
+all: An object is data plus a table of functions. A closure is a function plus its variables. A garbage collector keeps what can be reached and frees the rest.
+nystrom | is the main source: closures, classes and a collector, all in C.
+c21 | shows how far object-oriented style is worth taking in C.
+csapp | explains the graph of reachable blocks and conservative collection.
+expert | walks from C structs to C++ classes with humour.
+reese | uses function pointers inside structs for simple polymorphism.
+differ: *Klemens* likes a light style without inheritance; *Nystrom* needs the full machinery, since he builds a language. For ordinary C programs the light style is enough.

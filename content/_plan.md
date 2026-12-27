@@ -1,14 +1,15 @@
 ## Study plan and how the course is weighted
 
-The course runs to about **240 hours** and is deliberately **unequal**. C is the language of memory, so the heaviest weight goes to what makes C programmers effective and safe: **how data is laid out in memory, pointers, the heap and ownership, data structures built by hand, undefined behaviour and performance**. Part II (memory and pointers) and Part III (real programs) together make up more than half of the course.
+The course runs to about **270 hours** and is deliberately **unequal**. C is the language of memory, so the heaviest weight goes to what makes C programmers effective and safe: **how data is laid out in memory, pointers, the heap and ownership, data structures built by hand, undefined behaviour and performance**. Part II (memory and pointers) and Part III (real programs) together make up more than half of the course.
 
-| Part | Modules | Level | Hours | Share |
-|---|---|---|---|---|
-| I · Foundations | 01–05 | Beginner | 38 h | 16% |
-| II · Memory and Pointers ★ | 06–11 | Intermediate | 56 h | 23% |
-| III · Building Real Programs ★ | 12–18 | Advanced | 70 h | 29% |
-| IV · Systems and Expert | 19–21 | Expert | 36 h | 15% |
-| V · Professional C | 22–25 | Expert | 40 h | 17% |
+| Part | Modules | Level | Hours |
+|---|---|---|---|
+| I · Foundations | 01–05 | Beginner | 38 h |
+| II · Memory and Pointers ★ | 06–11 | Intermediate | 56 h |
+| III · Building Real Programs ★ | 12–18 | Advanced | 70 h |
+| IV · Systems and Expert | 19–21 | Expert | 36 h |
+| V · Professional C | 22–25 | Expert | 40 h |
+| VI · Going Further | 26–29 | Advanced | 32 h |
 
 **Choose a pace**
 
